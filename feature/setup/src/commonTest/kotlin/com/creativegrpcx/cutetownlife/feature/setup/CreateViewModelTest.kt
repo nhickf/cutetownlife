@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.common.NameProblem
 import com.creativegrpcx.cutetownlife.core.data.NewGame
 import com.creativegrpcx.cutetownlife.core.render.CreatorFamily
 import com.creativegrpcx.cutetownlife.core.render.LookOption
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.Politics
@@ -72,6 +73,17 @@ class CreateViewModelTest {
         val drama = game.game.value!!.state.tunables.drama
         assertEquals(Politics.AI_ONLY, drama.politics)
         assertEquals(IncidentLevel.OFF, drama.incidents)
+    }
+
+    @Test
+    fun growthPaceIsChosenAndPassedToTheNewGame() = runTest {
+        val creator = creator()
+        assertEquals(GrowthPace.NORMAL, creator.ui.growthPace)
+        creator.onAction(CreateAction.SetGrowthPace(GrowthPace.FAST))
+        assertEquals(GrowthPace.FAST, creator.ui.growthPace)
+        creator.onAction(CreateAction.SetName("Ana Cruz"))
+        creator.onAction(CreateAction.Create)
+        assertEquals(GrowthPace.FAST, game.setups.single().growthPace)
     }
 
     @Test

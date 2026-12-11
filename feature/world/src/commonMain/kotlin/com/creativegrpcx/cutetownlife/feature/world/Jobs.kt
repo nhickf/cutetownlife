@@ -14,7 +14,9 @@ import com.creativegrpcx.cutetownlife.core.sim.postShiftPay
 import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.shiftPay
 import com.creativegrpcx.cutetownlife.core.sim.startsOf
+import com.creativegrpcx.cutetownlife.core.sim.townLevel
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.jobOpensAtLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.postPayLine
 import com.creativegrpcx.cutetownlife.core.ui.skillUnlocks
@@ -80,7 +82,11 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
         val (name, place) = job.label()
         val wait = next?.let { it.minutes - player.clock.minutes } ?: 0
         // Why it can't be done, most final first: the day's limit, no start left, the stamina, the 02:00 end.
+        val opensAt = job.townLevel?.takeIf { townLevel < it }
         val why: Pair<String, String>? = when {
+            // CTL-996: a town job below its level is locked: "Opens at Town level".
+            opensAt != null -> jobOpensAtLine(opensAt) to "${jobOpensAtLine(opensAt)}: the village isn't there yet."
+
             done -> "Worked today" to "You've worked both shifts today (${t.maxShiftsADay} a day)."
 
             next == null -> "Next: ${starts.first()} tomorrow" to
@@ -113,7 +119,8 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
             detail = why?.second,
         )
     }
-    val rows = Job.entries.filter { it in t.shiftStarts }.map {
+    // The side jobs, then the town jobs (CTL-996), locked below their level.
+    val rows = Job.entries.filter { it in t.shiftStarts || it.townLevel != null }.map {
         row(it, pay, "$hours h · ${cost.stamina} stamina · paid tonight")
     }
     val post = player.post?.let {
@@ -135,7 +142,7 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
 }
 
 /** A job's name and where it is worked (D-204). */
-private fun Job.label(): Pair<String, String> = when (this) {
+internal fun Job.label(): Pair<String, String> = when (this) {
     Job.PORTER -> "Porter" to "Wholesale market"
     Job.CONSTRUCTION -> "Construction helper" to "Town project site"
     Job.DELIVERY -> "Delivery rider" to "Around the village"

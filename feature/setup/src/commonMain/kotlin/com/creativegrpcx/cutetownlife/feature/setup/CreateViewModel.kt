@@ -16,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.render.creatorChoices
 import com.creativegrpcx.cutetownlife.core.render.creatorRows
 import com.creativegrpcx.cutetownlife.core.render.stepCreatorColour
 import com.creativegrpcx.cutetownlife.core.render.stepCreatorStyle
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.PetKind
@@ -66,6 +67,7 @@ data class CreateUiState(
     /** CTL-960: the world's drama settings, chosen here and kept in the new world. */
     val politics: Politics = Politics.DRAMA,
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
+    val growthPace: GrowthPace = GrowthPace.NORMAL,
     val busy: Boolean = false,
     /** CTL-988: making a character in a joined world: no village name, pet or world rules. */
     val joining: Boolean = false,
@@ -114,6 +116,9 @@ sealed interface CreateAction {
 
     /** The World row's Incidents chip (CTL-960). */
     data class SetIncidents(val incidents: IncidentLevel) : CreateAction
+
+    /** The World row's Growth pace chip (CTL-996). */
+    data class SetGrowthPace(val pace: GrowthPace) : CreateAction
 
     /** The next ([step] 1) or previous (-1) style in [family], wrapping round. */
     data class StepStyle(val family: String, val step: Int) : CreateAction
@@ -171,6 +176,8 @@ class CreateViewModel(
             is CreateAction.SetPolitics -> local.update { it.copy(politics = action.politics) }
 
             is CreateAction.SetIncidents -> local.update { it.copy(incidents = action.incidents) }
+
+            is CreateAction.SetGrowthPace -> local.update { it.copy(growthPace = action.pace) }
 
             is CreateAction.StepStyle -> local.update {
                 it.copy(choices = stepCreatorStyle(it.creator, it.choices, action.family, action.step))
@@ -238,6 +245,7 @@ class CreateViewModel(
                 petName = if (withPet) Names.clean(ui.petName) else "",
                 politics = ui.politics,
                 incidents = ui.incidents,
+                growthPace = ui.growthPace,
             )
             val result = game.newGame(slot, setup)
             local.update {
@@ -268,6 +276,7 @@ class CreateViewModel(
         val petNameTouched: Boolean = false,
         val politics: Politics = Politics.DRAMA,
         val incidents: IncidentLevel = IncidentLevel.NORMAL,
+        val growthPace: GrowthPace = GrowthPace.NORMAL,
         val creator: List<CreatorFamily> = emptyList(),
         val choices: List<LookOption> = emptyList(),
         val fallbackLook: List<String> = emptyList(),
@@ -293,6 +302,7 @@ class CreateViewModel(
             petName = petName,
             politics = politics,
             incidents = incidents,
+            growthPace = growthPace,
             petNameError = if (pet != PetChoice.NONE && petNameTouched) {
                 Names.problem(petName)?.message("pet name")
             } else {

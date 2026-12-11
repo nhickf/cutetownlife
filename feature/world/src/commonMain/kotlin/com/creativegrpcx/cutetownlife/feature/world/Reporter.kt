@@ -144,7 +144,7 @@ internal fun GameState.openLead(lead: Lead): Boolean = !lead.done && lead.expire
 private fun GameState.playerName(id: String): String = players.firstOrNull { it.id == id }?.name ?: id
 
 private fun GameState.factsOf(kind: LeadKind, subject: String, project: TownProject? = null, pesos: Long = 0) =
-    newsFacts(kind, subject, ::playerName, tunables.news.recordHarvestKg, project, pesos)
+    newsFacts(kind, subject, ::playerName, tunables.news.recordHarvestKg, project, pesos, townLevel)
 
 private fun GameState.factsOf(lead: Lead) = factsOf(lead.kind, lead.subject, lead.project, lead.pesos)
 

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 
@@ -58,3 +59,84 @@ fun townLevelLine(level: TownLevel): String = when (level) {
 /** The TOWN_LEVEL notice (args: the [TownLevel] name). An unknown name reads as a plain line. */
 internal fun townLevel(args: List<String>): String =
     TownLevel.entries.firstOrNull { it.name == args.firstOrNull() }?.let(::townLevelLine) ?: "The village grew a level."
+
+// The town board, the level-up card and the growth pace (CTL-996, D-1504).
+
+/** The growth pace setting's label (Settings → World, character creation's World row). */
+const val GROWTH_PACE_LABEL: String = "Growth pace"
+
+/** The pace's chip: "Slow", "Normal", "Fast". */
+fun GrowthPace.title(): String = when (this) {
+    GrowthPace.SLOW -> "Slow"
+    GrowthPace.NORMAL -> "Normal"
+    GrowthPace.FAST -> "Fast"
+}
+
+/** The line under the pace chips and on the town board: "Normal pace: a Town in about two years." */
+val GrowthPace.line: String
+    get() = when (this) {
+        GrowthPace.SLOW -> "Slow pace: a Town in about four years."
+        GrowthPace.NORMAL -> "Normal pace: a Town in about two years."
+        GrowthPace.FAST -> "Fast pace: a Town in a little over a year."
+    }
+
+/** The town board's button at the Hall's chief desk, and its sheet's title. */
+const val TOWN_BOARD_BUTTON: String = "Town board"
+
+/** The town board's heading: "Bagong Nayon · Village". */
+fun townBoardHeading(village: String, level: TownLevel): String = "$village · ${level.title()}"
+
+/** The residents against the next level: "214 of 300 residents". */
+fun residentsLine(population: Int, needed: Int): String = "${count(population)} of ${count(needed)} residents"
+
+/** What the next level needs: "Town · 300 residents and 3 projects", "City · 1,000 residents and 3 legacy projects". */
+fun nextLevelLine(next: TownLevel, population: Int, projects: Int): String = when (next) {
+    TownLevel.CITY -> "City · ${count(population)} residents and $projects legacy projects"
+    else -> "${next.title()} · ${count(population)} residents and $projects projects"
+}
+
+/** The board's line at the top level. */
+const val TOP_LEVEL_LINE: String = "A City: the village can't grow a level more."
+
+/** What the next level opens, under the board's rows. */
+fun levelOpensLine(next: TownLevel): String = when (next) {
+    TownLevel.CITY -> "A City opens room for more residents."
+    else -> "A Town opens a Mayor, two new jobs and the legacy projects."
+}
+
+/** A required project not running nor built. */
+const val PROJECT_NOT_STARTED: String = "Not started"
+
+/** A required project built. */
+const val PROJECT_BUILT: String = "Built ✓"
+
+/** The board's donation button (opens the Fund sheet's Donate tab). */
+const val GIVE_TO_FUND: String = "Give to the Fund"
+
+/** The level-up card's title: "We're a Town! 300 residents and three projects." */
+fun townLevelUpTitle(level: TownLevel, population: Int): String = when (level) {
+    TownLevel.VILLAGE -> "We're a Village."
+    TownLevel.TOWN -> "We're a Town! ${count(population)} residents and three projects."
+    TownLevel.CITY -> "We're a City! ${count(population)} residents and three legacy projects."
+}
+
+/** The level-up card's "New:" line, naming the Mayor: "New: Mayor Rosa, jobs at the restaurant and the repair shop, ...". */
+fun townLevelUpNew(level: TownLevel, mayor: String): List<String> = when (level) {
+    TownLevel.VILLAGE -> emptyList()
+
+    TownLevel.TOWN -> listOf(
+        "New: Mayor $mayor, jobs at the restaurant and the repair shop,",
+        "and the legacy projects.",
+    )
+
+    TownLevel.CITY -> listOf("New: room to grow, and Mayor $mayor runs a City.")
+}
+
+/** The level-up card's buttons. */
+const val SEE_WHAT_OPENED: String = "See what opened"
+const val OPEN_JOBS_BOARD: String = "Open the Jobs Board"
+
+/** A town job's card on the jobs board below its level: "Opens at Town level". */
+fun jobOpensAtLine(level: TownLevel): String = "Opens at ${level.title()} level"
+
+private fun count(n: Int): String = n.toString().reversed().chunked(3).joinToString(",").reversed()

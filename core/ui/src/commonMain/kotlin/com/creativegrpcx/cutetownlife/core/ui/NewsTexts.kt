@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.Page
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 
 // The reporter's words (CTL-942, D-1403): Nora's pitch and answers, the Notebook's lead lines, what a witness says
@@ -53,6 +54,8 @@ data class NewsFacts(
     val kg: Long = 0,
     val villager: String = "",
     val pesos: Long = 0,
+    /** CTL-996: the village's level; from Town the seat is the Mayor's, so "Chief" in a line reads "Mayor". */
+    val level: TownLevel = TownLevel.VILLAGE,
 )
 
 /**
@@ -68,6 +71,16 @@ fun newsFacts(
     kg: Long = 0,
     project: TownProject? = null,
     pesos: Long = 0,
+    level: TownLevel = TownLevel.VILLAGE,
+): NewsFacts = newsFactsOf(kind, subject, playerName, kg, project, pesos).copy(level = level)
+
+private fun newsFactsOf(
+    kind: LeadKind,
+    subject: String,
+    playerName: (String) -> String,
+    kg: Long,
+    project: TownProject?,
+    pesos: Long,
 ): NewsFacts = when (kind) {
     LeadKind.PROJECT_STARTED, LeadKind.PROJECT_FINISHED ->
         NewsFacts(project = TownProject.entries.firstOrNull { it.name == subject }?.title?.lowercase() ?: "project")
@@ -325,7 +338,7 @@ fun leadNotebookLine(kind: LeadKind, facts: NewsFacts, villagerId: String? = nul
  * weddings (in their voices), the organiser for a contest, and a tip's villager in their own voice.
  */
 fun witnessLine(kind: LeadKind, witnessId: String, facts: NewsFacts): String {
-    if (kind == LeadKind.TIP) tip(witnessId)?.let { return it.witness }
+    if (kind == LeadKind.TIP) tip(witnessId)?.let { return mayorWords(it.witness, facts.level) }
     return fill(KIND_TEXTS.getValue(kind).witness, facts)
 }
 
@@ -344,7 +357,7 @@ fun storyHeadline(
     val tip = if (kind == LeadKind.TIP) villagerId?.let(::tip) else null
     val texts = kindTexts(kind, strong)
     return when {
-        tip != null -> if (bold) tip.boldHeadline else tip.headline
+        tip != null -> mayorWords(if (bold) tip.boldHeadline else tip.headline, facts.level)
         else -> fill(if (bold) texts.boldHeadline else texts.headline, facts)
     }
 }
@@ -372,9 +385,13 @@ internal fun storyTopic(kind: LeadKind, subject: String): String = when (kind) {
     LeadKind.SCANDAL -> "the skimmed fund"
 }
 
+/** [text] with the seat's title for [level] ("Chief" before Town, "Mayor" from it). */
+private fun mayorWords(text: String, level: TownLevel): String =
+    if (level >= TownLevel.TOWN) text.replace("Chief", chiefTitle(level)) else text
+
 private fun fill(template: String, facts: NewsFacts): String {
     val project = facts.project
-    return template
+    return mayorWords(template, facts.level)
         .replace("{name}", facts.name)
         .replace("{NAME}", facts.name.uppercase())
         .replace("{project}", project)

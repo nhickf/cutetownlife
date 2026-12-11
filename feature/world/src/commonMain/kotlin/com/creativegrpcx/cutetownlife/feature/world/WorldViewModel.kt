@@ -81,6 +81,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
@@ -338,6 +339,15 @@ data class WorldUiState(
     val fundBoard: FundBoardUi? = null,
     val fundBoardButton: Boolean = false,
     /**
+     * The town board at the chief desk (CTL-996, D-1504): [townBoardOpen] while it is open, [townBoard] what it shows;
+     * [townBoardButton] the **Town board** button, exactly when [fundBoardButton] shows; [chiefDeskLabel] the desk
+     * button's name ("Chief's desk", "Mayor's desk" from Town).
+     */
+    val townBoardOpen: Boolean = false,
+    val townBoard: TownBoardUi? = null,
+    val townBoardButton: Boolean = false,
+    val chiefDeskLabel: String = CHIEF_DESK_BUTTON,
+    /**
      * The Offices sheet at the chief desk (CTL-937, D-1401): [officesView] the page and picks chosen while it is open,
      * [offices] what it shows; [officesButton] the **Offices** button while the desk is in reach.
      */
@@ -371,6 +381,12 @@ data class WorldUiState(
      * election results and before the landfall and morning cards.
      */
     val setComplete: List<SetCompleteUi> = emptyList(),
+
+    /**
+     * The town level reached on the night that just ended (CTL-996): "We're a Town!", after the set-complete card and
+     * before the landfall and morning cards. [TownLevelUpUi.showing] is the "what opened" part.
+     */
+    val townLevelUp: TownLevelUpUi? = null,
 
     /** The first-find card (CTL-946): shown for 3 seconds on the first entry of a set, never over a night card. */
     val firstFind: FirstFindUi? = null,
@@ -578,7 +594,7 @@ data class WorldUiState(
             travel != null ||
             pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
-            fundBoard != null || offices != null || chiefDesk != null || casting != null ||
+            fundBoard != null || townBoard != null || offices != null || chiefDesk != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
             festivalStall != null || jeweler != null || hallOfFame != null || hallPhotoCard != null
 }
@@ -840,6 +856,27 @@ sealed interface WorldAction {
 
     /** The chief desk's **Fund board** button (CTL-935): opens the board and unlocks the phone's Village Fund row. */
     data object OpenFundBoard : WorldAction
+
+    /** The chief desk's **Town board** button (CTL-996): opens the board. */
+    data object OpenTownBoard : WorldAction
+
+    /** Closes the town board (Back, Esc). */
+    data object CloseTownBoard : WorldAction
+
+    /** The board's **Give to the Fund**: closes it and opens the Fund sheet on its Donate tab. */
+    data object TownBoardGive : WorldAction
+
+    /** The board's **Projects**: closes it and opens the projects sheet. */
+    data object TownBoardProjects : WorldAction
+
+    /** The level-up card's **OK** (or a first step): puts it away. */
+    data object DismissTownLevelUp : WorldAction
+
+    /** The level-up card's **See what opened**: shows the new jobs. */
+    data object SeeWhatOpened : WorldAction
+
+    /** The level-up card's **Open the Jobs Board**: puts the card away and opens the board. */
+    data object OpenJobsFromLevelUp : WorldAction
 
     /** **Offices** at the chief desk (CTL-937): opens the sheet. */
     data object OpenOffices : WorldAction
@@ -1808,8 +1845,8 @@ class WorldViewModel(
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
         val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
             ui.photoContestResults == null && ui.hearing == null &&
-            ui.electionResults == null && ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null &&
-            !player.mustChooseWake &&
+            ui.electionResults == null && ui.setComplete.isEmpty() && ui.townLevelUp == null && ui.landfall == null &&
+            ui.morning == null && !player.mustChooseWake &&
             player.bedtime == null &&
             menu == null &&
             ui.heartScene == null && ui.caveIn == null && player.mining.floor == null
@@ -1835,6 +1872,7 @@ class WorldViewModel(
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
         val atChiefDesk = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
+            !ui.townBoardOpen &&
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
         val server = running.server
@@ -1877,6 +1915,9 @@ class WorldViewModel(
             scorchedCard = if (cardsAway && ui.scorchedOpen) world.scorchedCard(player) else null,
             projectsButton = atChiefDesk,
             fundBoardButton = atChiefDesk,
+            townBoardButton = atChiefDesk,
+            chiefDeskLabel = chiefDeskTitle(world.townLevel),
+            townBoard = if (ui.townBoardOpen) world.townBoard(player, running.villageName) else null,
             // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
             hallPhotoButton = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
                 ui.shift == null && visit == null && decor == null && ui.photo == null && ui.orePlace == null &&
@@ -2008,7 +2049,7 @@ class WorldViewModel(
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
             tip = if (ui.map == null || ui.night != null || ui.contestResults != null ||
                 ui.photoContestResults != null || ui.electionResults != null || ui.hearing != null ||
-                ui.setComplete.isNotEmpty() || ui.landfall != null || ui.morning != null ||
+                ui.setComplete.isNotEmpty() || ui.townLevelUp != null || ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
                 null
@@ -2019,7 +2060,7 @@ class WorldViewModel(
             firstFind = ui.firstFind?.takeIf {
                 ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
                     ui.electionResults == null && ui.hearing == null &&
-                    ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
+                    ui.setComplete.isEmpty() && ui.townLevelUp == null && ui.landfall == null && ui.morning == null
             },
             goals = goalsFor(running),
             today = todayFor(running),
@@ -2165,6 +2206,9 @@ class WorldViewModel(
                         setComplete = morning.player.setsComplete
                             .filterValues { day -> day == night.night.day }.keys
                             .map { set -> setCompleteUi(set, morning.state.tunables.collection) },
+                        // The level reached on the night that ended (CTL-996), after the set-complete cards.
+                        townLevelUp = night.townLevelUp?.takeIf { morning.player.human }
+                            ?.let { level -> morning.state.townLevelUpCard(level, morning.player) },
                         // The hearing of your own scandal (CTL-961): the scene starts when the cards before it are away.
                         hearing = hearingFor(night.hearing, morning.player),
                         officesView = null,
@@ -2257,14 +2301,15 @@ class WorldViewModel(
             // The council's result (CTL-939) shows once the night summary, the results and the morning card are away.
             local.collect { ui ->
                 if (ui.hearing != null && ui.heartScene == null && ui.night == null && ui.contestResults == null &&
-                    ui.photoContestResults == null && ui.electionResults == null && ui.setComplete.isEmpty()
+                    ui.photoContestResults == null && ui.electionResults == null && ui.setComplete.isEmpty() &&
+                    ui.townLevelUp == null
                 ) {
                     startHearing(ui.hearing)
                     return@collect
                 }
                 val cardsAway = ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
                     ui.electionResults == null && ui.hearing == null && ui.heartScene == null &&
-                    ui.setComplete.isEmpty() && ui.landfall == null && ui.morning == null
+                    ui.setComplete.isEmpty() && ui.townLevelUp == null && ui.landfall == null && ui.morning == null
                 if (!cardsAway) return@collect
                 val message = ui.councilToast
                 if (message != null) {
@@ -2485,6 +2530,7 @@ class WorldViewModel(
                         orePlace = null,
                         projectsOpen = false,
                         fundBoardView = null,
+                        townBoardOpen = false,
                         officesView = null,
                         chiefDeskView = null,
                         cookBatches = null,
@@ -2598,6 +2644,37 @@ class WorldViewModel(
             WorldAction.OpenProjects -> if (state.value.projectsButton) local.update { it.copy(projectsOpen = true) }
 
             WorldAction.OpenFundBoard -> openFundBoard()
+
+            WorldAction.OpenTownBoard -> if (state.value.townBoardButton) {
+                local.update { it.copy(townBoardOpen = true) }
+            }
+
+            WorldAction.CloseTownBoard -> local.update { it.copy(townBoardOpen = false) }
+
+            WorldAction.TownBoardGive -> if (local.value.townBoardOpen) {
+                local.update {
+                    it.copy(
+                        townBoardOpen = false,
+                        orePlace = OrePlace.Fund,
+                        fundTab = FundTab.Donate,
+                        donateAmount = null,
+                    )
+                }
+            }
+
+            WorldAction.TownBoardProjects -> if (local.value.townBoardOpen) {
+                local.update { it.copy(townBoardOpen = false, projectsOpen = true) }
+            }
+
+            WorldAction.DismissTownLevelUp -> local.update { it.copy(townLevelUp = null) }
+
+            WorldAction.SeeWhatOpened -> local.update { ui ->
+                ui.copy(townLevelUp = ui.townLevelUp?.takeIf { it.hasJobs }?.copy(showing = true) ?: ui.townLevelUp)
+            }
+
+            WorldAction.OpenJobsFromLevelUp -> local.update {
+                it.copy(townLevelUp = null, jobsOpen = true, jobsTab = JobsTab.Jobs)
+            }
 
             WorldAction.OpenOffices -> if (state.value.officesButton) {
                 local.update { it.copy(officesView = OfficesView()) }
@@ -3984,6 +4061,8 @@ class WorldViewModel(
 
             ui.fundBoard?.open != null -> onAction(WorldAction.FundBoardBack)
 
+            ui.townBoard != null -> onAction(WorldAction.CloseTownBoard)
+
             // An opened plaque goes back to the Hall of Fame's list first (CTL-949).
             ui.hallOfFame?.open != null -> onAction(WorldAction.SelectPlaque(null))
 
@@ -4072,6 +4151,8 @@ class WorldViewModel(
                 ui.copy(tile = tile, facing = facing, electionResults = null)
             } else if (ui.setComplete.isNotEmpty() && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, setComplete = emptyList())
+            } else if (ui.townLevelUp != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, townLevelUp = null)
             } else if (ui.landfall != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, landfall = null)
             } else {
@@ -6231,6 +6312,7 @@ class WorldViewModel(
                 orePlace = null,
                 projectsOpen = false,
                 fundBoardView = null,
+                townBoardOpen = false,
                 officesView = null,
                 chiefDeskView = null,
                 cookBatches = null,
@@ -6425,7 +6507,7 @@ class WorldViewModel(
                 return@launch
             }
             officesViewed { it.copy(page = OfficesPage.Home) }
-            toast(filedToast(view.seat), ToastType.Positive)
+            toast(filedToast(view.seat, townLevelNow()), ToastType.Positive)
         }
     }
 
@@ -6480,7 +6562,7 @@ class WorldViewModel(
         val player = game.game.value?.player ?: return
         val scene = oathSceneUi(player, OathUi(seat, card.termEnds), ++scenes)
         if (scene == null) {
-            toast(tookOfficeToast(OathUi(seat, card.termEnds)), ToastType.Positive)
+            toast(tookOfficeToast(OathUi(seat, card.termEnds), townLevelNow()), ToastType.Positive)
             local.update { it.copy(electionResults = null) }
             return
         }
@@ -6513,8 +6595,11 @@ class WorldViewModel(
     /** The oath is over or skipped (CTL-937): the scene goes, the toast says the seat and the term. */
     private fun finishOath(oath: OathUi) {
         local.update { it.copy(heartScene = null) }
-        toast(tookOfficeToast(oath), ToastType.Positive)
+        toast(tookOfficeToast(oath, townLevelNow()), ToastType.Positive)
     }
+
+    /** The village's level now (CTL-996), for the words that name the seat. */
+    private fun townLevelNow(): TownLevel = game.game.value?.state?.townLevel ?: TownLevel.VILLAGE
 
     /** Opens the Fund board at the chief desk (CTL-935) and, the first time, unlocks the phone's Village Fund row. */
     private fun openFundBoard() {
@@ -6603,7 +6688,7 @@ class WorldViewModel(
             local.first {
                 it.night == null && it.contestResults == null && it.photoContestResults == null &&
                     it.electionResults == null && it.hearing == null &&
-                    it.setComplete.isEmpty() && it.landfall == null && it.morning == null
+                    it.setComplete.isEmpty() && it.townLevelUp == null && it.landfall == null && it.morning == null
             }
             local.update { it.copy(firstFind = card) }
             delay(FIRST_FIND_MS)

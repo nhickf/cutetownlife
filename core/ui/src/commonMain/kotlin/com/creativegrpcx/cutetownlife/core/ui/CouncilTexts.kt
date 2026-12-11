@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Change
 import com.creativegrpcx.cutetownlife.core.sim.Holder
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 
 // The council's words (CTL-940, D-1402): the vote card in Messages, Today's line, the offices sheet's proposal rows.
 
@@ -35,10 +36,20 @@ fun councilResultLine(subject: String, passed: Boolean, yes: Int, no: Int): Stri
  * "Chief Rosa proposes the covered market: ₱40,000 from the Fund." or "Chief Juan proposes stall rent 110% from next
  * season." ([cost]: the project's cost after inflation; unused for a rate).
  */
-fun proposalLine(change: Change, chief: String, cost: Long?, treasurer: String? = null): String = when (change) {
-    is Change.Rate -> "Chief $chief proposes ${change.subject()} from next season."
-    is Change.NextProject -> "Chief $chief proposes ${change.subject()}: ${pesos(cost ?: 0)} from the Fund."
-    is Change.FiestaBudget, is Change.Treasurer -> "Chief $chief proposes ${change.subject(treasurer)}."
+fun proposalLine(
+    change: Change,
+    chief: String,
+    cost: Long?,
+    treasurer: String? = null,
+    level: TownLevel = TownLevel.VILLAGE,
+): String = when (change) {
+    is Change.Rate -> "${chiefTitle(level)} $chief proposes ${change.subject()} from next season."
+
+    is Change.NextProject -> "${chiefTitle(
+        level,
+    )} $chief proposes ${change.subject()}: ${pesos(cost ?: 0)} from the Fund."
+
+    is Change.FiestaBudget, is Change.Treasurer -> "${chiefTitle(level)} $chief proposes ${change.subject(treasurer)}."
 }
 
 /** "Votes close tonight; 1 of 3 has voted." */
@@ -90,11 +101,12 @@ internal fun countWord(n: Int): String = listOf(
 const val RECALL_HEAD = "Recall vote."
 
 /** "Three players asked to recall Chief Juan." */
-fun recallAskedLine(askers: Int, chief: String): String =
-    "${countWord(askers)} ${if (askers == 1) "player" else "players"} asked to recall Chief $chief."
+fun recallAskedLine(askers: Int, chief: String, level: TownLevel = TownLevel.VILLAGE): String =
+    "${countWord(askers)} ${if (askers == 1) "player" else "players"} asked to recall ${chiefTitle(level)} $chief."
 
 /** "Vote by Rainy 20; a majority of voters removes the Chief." */
-fun recallRuleLine(closes: String): String = "Vote by $closes; a majority of voters removes the Chief."
+fun recallRuleLine(closes: String, level: TownLevel = TownLevel.VILLAGE): String =
+    "Vote by $closes; a majority of voters removes the ${chiefTitle(level)}."
 
 /** The recall card's buttons. */
 const val RECALL_KEEP = "Keep"
@@ -105,6 +117,9 @@ fun recallVotedLine(keep: Boolean): String = "You voted to ${if (keep) "keep" el
 
 /** The Chief's own card: they don't vote on their recall. */
 const val RECALL_CHIEF_LINE = "The Chief doesn't vote on a recall."
+
+/** [RECALL_CHIEF_LINE] for the seat at [level]. */
+fun recallChiefLine(level: TownLevel): String = "The ${chiefTitle(level)} doesn't vote on a recall."
 
 /** The Offices sheet's recall button. */
 const val ASK_RECALL = "Ask for a recall"
@@ -120,8 +135,18 @@ fun recallAskedToast(asked: Int, needed: Int): String =
     if (asked >= needed) "The recall vote is open." else "You asked for a recall (${recallAskersLine(asked, needed)})."
 
 /** The recall's result as the morning's toast: "Recalled: Chief Juan (3–1). Chief now: Ben." / "Chief Juan stays (1–2)." */
-fun recallResultLine(passed: Boolean, recall: Int, keep: Int, chief: String, successor: String?): String = if (passed) {
-    "Recalled: Chief $chief ($recall–$keep). Chief now: ${successor ?: "a neighbour"}."
-} else {
-    "Chief $chief stays ($recall–$keep)."
+fun recallResultLine(
+    passed: Boolean,
+    recall: Int,
+    keep: Int,
+    chief: String,
+    successor: String?,
+    level: TownLevel = TownLevel.VILLAGE,
+): String {
+    val title = chiefTitle(level)
+    return if (passed) {
+        "Recalled: $title $chief ($recall–$keep). $title now: ${successor ?: "a neighbour"}."
+    } else {
+        "$title $chief stays ($recall–$keep)."
+    }
 }

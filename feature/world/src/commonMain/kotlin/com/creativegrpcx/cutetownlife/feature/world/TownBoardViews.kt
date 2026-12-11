@@ -1,0 +1,157 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
+import com.creativegrpcx.cutetownlife.core.designsystem.GaugeLevel
+import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
+import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.ui.OPEN_JOBS_BOARD
+import com.creativegrpcx.cutetownlife.core.ui.SEE_WHAT_OPENED
+import com.creativegrpcx.cutetownlife.core.ui.TOWN_BOARD_BUTTON
+
+/** The town board (CTL-996) in its sheet: heading, residents, the next level's rows, pace, and the two buttons. */
+@Composable
+internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    val scale = CuteTown.scale
+    AdaptiveSheet(
+        title = TOWN_BOARD_BUTTON,
+        onDismiss = { onAction(WorldAction.CloseTownBoard) },
+        modifier = Modifier.testTag(TOWN_BOARD_TAG),
+        layout = layout,
+    ) {
+        PixelText(board.heading, Modifier.testTag(TOWN_BOARD_HEADING_TAG), style = CuteTown.type.title)
+        board.topLine?.let { PixelParagraph(it, Modifier.testTag(TOWN_BOARD_TOP_TAG), color = colors.statusPositive) }
+        board.next?.let { PixelText(it, Modifier.testTag(TOWN_BOARD_NEXT_TAG), color = colors.textSecondary) }
+        board.residents?.let {
+            PixelText(it, Modifier.testTag(TOWN_BOARD_RESIDENTS_TAG))
+            PixelProgressBar(board.residentsFraction, it, Modifier.fillMaxWidth(), level = GaugeLevel.High)
+        }
+        board.rows.forEach { row ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(townBoardRowTag(row.name))
+                    .background(colors.insetFill)
+                    .border(scale.dp(1), colors.insetBorder)
+                    .padding(scale.dp(Spacing.Space1)),
+                verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+            ) {
+                Row(Modifier.fillMaxWidth()) {
+                    PixelText(row.name, Modifier.weight(1f))
+                    PixelText(row.status, color = if (row.built) colors.statusPositive else colors.textSecondary)
+                }
+                row.fraction?.takeIf { !row.built }?.let {
+                    PixelProgressBar(it, "${row.name}: ${row.status}", Modifier.fillMaxWidth(), level = GaugeLevel.High)
+                }
+            }
+        }
+        PixelText(board.pace, Modifier.testTag(TOWN_BOARD_PACE_TAG), color = colors.textSecondary)
+        board.opens?.let { PixelParagraph(it, Modifier.testTag(TOWN_BOARD_OPENS_TAG)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelButton(
+                board.giveButton,
+                { onAction(WorldAction.TownBoardGive) },
+                Modifier.weight(1f).testTag(TOWN_BOARD_GIVE_TAG),
+            )
+            PixelButton(
+                board.projectsButton,
+                { onAction(WorldAction.TownBoardProjects) },
+                Modifier.weight(1f).testTag(TOWN_BOARD_PROJECTS_TAG),
+            )
+        }
+    }
+}
+
+/** The chief desk's **Town board** button, above the Fund board. */
+@Composable
+internal fun TownBoardButton(onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
+    PixelButton(TOWN_BOARD_BUTTON, { onAction(WorldAction.OpenTownBoard) }, modifier.testTag(TOWN_BOARD_BUTTON_TAG))
+}
+
+/**
+ * The level-up card (CTL-996): the title and the "New:" lines, **See what opened** (a Town's two jobs, then **Open the
+ * Jobs Board**) and **OK**; a tap anywhere on the card puts it away.
+ */
+@Composable
+internal fun TownLevelUpPanel(card: TownLevelUpUi, onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    PixelPanel(
+        modifier.widthIn(max = scale.dp(LEVEL_UP_WIDTH)).testTag(TOWN_LEVEL_UP_TAG)
+            .clickable { onAction(WorldAction.DismissTownLevelUp) },
+        style = PanelStyle.Panel,
+        padding = Spacing.Space3,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelText(card.title, style = CuteTown.type.title)
+            if (card.showing) {
+                card.jobs.forEach { job ->
+                    Column(Modifier.testTag(townJobTag(job.name))) {
+                        PixelText(job.name)
+                        PixelText("${job.place} · ${job.starts}", color = colors.textSecondary)
+                    }
+                }
+                PixelButton(
+                    OPEN_JOBS_BOARD,
+                    { onAction(WorldAction.OpenJobsFromLevelUp) },
+                    Modifier.fillMaxWidth().testTag(TOWN_LEVEL_UP_JOBS_TAG),
+                )
+            } else {
+                card.lines.forEach { PixelText(it, color = colors.statusPositive) }
+                if (card.hasJobs) {
+                    PixelButton(
+                        SEE_WHAT_OPENED,
+                        { onAction(WorldAction.SeeWhatOpened) },
+                        Modifier.fillMaxWidth().testTag(TOWN_LEVEL_UP_SEE_TAG),
+                    )
+                }
+            }
+            PixelButton(
+                "OK",
+                { onAction(WorldAction.DismissTownLevelUp) },
+                Modifier.fillMaxWidth().testTag(TOWN_LEVEL_UP_OK_TAG),
+            )
+        }
+    }
+}
+
+private const val LEVEL_UP_WIDTH = 210
+
+/** How the town board and the card are found (UI tests). */
+const val TOWN_BOARD_TAG = "town-board"
+const val TOWN_BOARD_BUTTON_TAG = "town-board-button"
+const val TOWN_BOARD_HEADING_TAG = "town-board-heading"
+const val TOWN_BOARD_NEXT_TAG = "town-board-next"
+const val TOWN_BOARD_RESIDENTS_TAG = "town-board-residents"
+const val TOWN_BOARD_PACE_TAG = "town-board-pace"
+const val TOWN_BOARD_OPENS_TAG = "town-board-opens"
+const val TOWN_BOARD_TOP_TAG = "town-board-top"
+const val TOWN_BOARD_GIVE_TAG = "town-board-give"
+const val TOWN_BOARD_PROJECTS_TAG = "town-board-projects"
+const val TOWN_LEVEL_UP_TAG = "town-level-up"
+const val TOWN_LEVEL_UP_SEE_TAG = "town-level-up-see"
+const val TOWN_LEVEL_UP_JOBS_TAG = "town-level-up-jobs"
+const val TOWN_LEVEL_UP_OK_TAG = "town-level-up-ok"
+
+fun townBoardRowTag(name: String) = "town-board-row-$name"
+
+fun townJobTag(name: String) = "town-level-up-job-$name"
