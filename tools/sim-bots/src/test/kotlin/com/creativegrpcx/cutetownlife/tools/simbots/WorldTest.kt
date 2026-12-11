@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.Family
 import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.GovernmentTunables
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Politics
@@ -394,9 +395,37 @@ class WorldTest {
         assertEquals(BEFORE_CTL_995, sha256(withoutTownLevels(root).toString()))
     }
 
+    @Test
+    fun legacyProjectsLeaveTheBrainsPlayAsItWas() {
+        // CTL-997: no brain reads the legacy projects, none opens before Town (no sim world reaches one), and with none
+        // built the demand is unchanged; the save differs only by the legacy rows in the projects and their order, the
+        // town tunables' legacy numbers, legacyDonors and version 67: without them it is byte for byte CTL-995's
+        // (BEFORE_CTL_997).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_997, sha256(withoutLegacy(root).toString()))
+    }
+
+    /** [root] (a save) as version 66 wrote it: none of CTL-997's fields. withoutTownLevels starts from it. */
+    private fun withoutLegacy(root: JsonObject): JsonObject {
+        val legacy = GovernmentTunables.LEGACY_PROJECTS.keys.map { it.name }.toSet()
+        val state = root.getValue("state").jsonObject - "legacyDonors"
+        val tunables = state.getValue("tunables").jsonObject
+        val government = tunables.getValue("government").jsonObject
+        val town = JsonObject(government.getValue("town").jsonObject - "legacyDemandPercent" - "legacyFromYear")
+        val projects = JsonObject(government.getValue("projects").jsonObject.filterKeys { it !in legacy })
+        val order =
+            JsonArray(government.getValue("projectOrder").jsonArray.filter { it.jsonPrimitive.content !in legacy })
+        val newGovernment =
+            JsonObject(government + ("town" to town) + ("projects" to projects) + ("projectOrder" to order))
+        val stripped = state + ("tunables" to JsonObject(tunables + ("government" to newGovernment)))
+        return JsonObject(root + ("version" to JsonPrimitive(66)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 65 wrote it: none of CTL-995's fields. withoutRanks starts from it. */
     private fun withoutTownLevels(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject - "townLevel" - "townLevelSince" - "growthPace"
+        val state = withoutLegacy(root).getValue("state").jsonObject - "townLevel" - "townLevelSince" - "growthPace"
         val tunables = state.getValue("tunables").jsonObject
         val government = tunables.getValue("government").jsonObject
         val town = JsonObject(
@@ -2011,7 +2040,14 @@ class WorldTest {
         // townLevelUp, the town tunables' level numbers and each project's legacy flag; no brain reads them and the
         // NORMAL pace is 100%, so the play is unchanged (townLevelsLeaveTheBrainsPlayAsItWas: without them the save
         // hashes to CTL-994's, BEFORE_CTL_995). withoutRanks strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "0508569b808309472b0e6b47c781bada0309de52d4d43e00704a013cb14c0308"
+        // CTL-997: save version 67, the legacy rows in the government's projects and projectOrder, the town tunables'
+        // legacyDemandPercent and legacyFromYear, and legacyDonors; no brain reads them and no sim world opens them, so
+        // the play is unchanged (legacyProjectsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-995's,
+        // BEFORE_CTL_997). withoutTownLevels strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "3ebc9ab9af26e60be366d21e8c84183e8f8d12519f801edf9d31072d40558442"
+
+        /** CTL-995's pin (the save before legacy projects), given back without CTL-997's fields. */
+        const val BEFORE_CTL_997 = "0508569b808309472b0e6b47c781bada0309de52d4d43e00704a013cb14c0308"
 
         /** CTL-994's pin (the save before town levels), given back without CTL-995's fields. */
         const val BEFORE_CTL_995 = "e77958c481b7f40cd30c195cb0a617b87dd8df3ddd85dc0276a83d789e77032e"
