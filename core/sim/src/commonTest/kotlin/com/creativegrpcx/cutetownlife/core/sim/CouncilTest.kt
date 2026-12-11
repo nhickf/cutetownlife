@@ -489,7 +489,7 @@ class CouncilTest {
 
     @Test
     fun theCouncilIsSavedAndAVersion44SaveMigrates() {
-        assertEquals(71, SaveCodec.CURRENT_VERSION)
+        assertEquals(72, SaveCodec.CURRENT_VERSION)
         val s = world(second = true, council = listOf(them, ben, iris))
             .act(Action.ProposeChange(rate(Rate.LAND_TAX, 90)))
             .copy(pendingRates = mapOf(Rate.PERMITS to 110), chosenProject = TownProject.FISHING_PIER)

@@ -411,7 +411,7 @@ class CollectionTest {
 
     @Test
     fun aVersion46SaveLoadsWithAnEmptyBookAndTheDefaults() {
-        assertEquals(71, SaveCodec.CURRENT_VERSION)
+        assertEquals(72, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 3)
         val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
         val stateJson = root.getValue("state").jsonObject

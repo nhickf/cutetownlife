@@ -65,6 +65,14 @@ data class VehicleTunables(
     val footCrossMinutes: Int = 20,
     /** Tiles crossed on foot for one [Action.Walk] minute-step (the screen's walking cost). */
     val footTilesPerWalk: Int = 6,
+    /** The driver's license test's fee (CTL-1003), before inflation; paid pass or fail ([MoneyFlow.PERMITS]). */
+    val licensePesos: Long = 300,
+    /** Questions asked a test, out of [LicenseQuiz.QUESTIONS] (CTL-1003). */
+    val licenseQuestions: Int = 5,
+    /** Right answers that pass the test (CTL-1003). */
+    val licensePassScore: Int = 4,
+    /** Minutes the test takes (CTL-1003); no stamina. */
+    val licenseMinutes: Int = 15,
 ) {
     companion object {
         /**

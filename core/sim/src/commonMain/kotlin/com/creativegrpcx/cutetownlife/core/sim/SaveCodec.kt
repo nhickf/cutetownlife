@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 71
+    const val CURRENT_VERSION = 72
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -114,7 +114,15 @@ object SaveCodec {
         68 to ::regionMap,
         69 to ::bicycle,
         70 to ::vehicleTable,
+        71 to ::licenseTest,
     )
+
+    /**
+     * Version 71 → 72: the driver's license test (CTL-1003). Nobody holds a license or has tried the test
+     * ([Player.license] and [Player.licenseTestedOn] null) and the license numbers in [VehicleTunables] are at their
+     * defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun licenseTest(state: JsonObject): JsonObject = state
 
     /**
      * Version 70 → 71: the vehicle table (CTL-1002). Each player's single `vehicle` moves into [Player.vehicles] under
