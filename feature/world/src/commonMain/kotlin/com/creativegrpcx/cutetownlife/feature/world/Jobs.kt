@@ -142,6 +142,8 @@ private fun Job.label(): Pair<String, String> = when (this) {
     Job.CORNER_STORE -> "Corner store helper" to "Corner store"
     Job.WATCH_PATROL -> "Watch patrol" to "Around the village"
     Job.HEALTH_DESK -> "Health desk" to "Village Hall"
+    Job.RESTAURANT -> "Restaurant helper" to "Town restaurant"
+    Job.REPAIR_SHOP -> "Repair shop helper" to "Repair shop"
 }
 
 private const val MINUTES_PER_HOUR = 60

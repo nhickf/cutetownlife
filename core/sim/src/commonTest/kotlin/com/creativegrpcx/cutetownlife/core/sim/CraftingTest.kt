@@ -305,7 +305,7 @@ class CraftingTest {
 
     @Test
     fun aVersion57SaveGetsTheCraftingNumbers() {
-        assertEquals(65, SaveCodec.CURRENT_VERSION)
+        assertEquals(66, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val envelope = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = envelope.getValue("state").jsonObject

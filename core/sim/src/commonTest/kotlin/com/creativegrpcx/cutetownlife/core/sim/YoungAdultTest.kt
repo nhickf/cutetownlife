@@ -310,7 +310,7 @@ class YoungAdultTest {
             .act(Action.ChooseFuture("child-5", Future.HELPER))
             .act(Action.Sleep)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(65, SaveCodec.CURRENT_VERSION)
+        assertEquals(66, SaveCodec.CURRENT_VERSION)
         // A version 58 save: children without a future, family tunables without the new numbers.
         val root = Json.parseToJsonElement(SaveCodec.encode(home(6, Clock.at(9, 0), grown))).jsonObject
         val state = root.getValue("state").jsonObject

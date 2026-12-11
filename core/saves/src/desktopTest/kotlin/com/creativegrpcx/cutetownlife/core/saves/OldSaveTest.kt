@@ -20,6 +20,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FundSeason
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.GoalKind
 import com.creativegrpcx.cutetownlife.core.sim.GovernmentTunables
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.MiningTunables
@@ -33,6 +34,7 @@ import com.creativegrpcx.cutetownlife.core.sim.RingTier
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.SaveCodec
 import com.creativegrpcx.cutetownlife.core.sim.Spouse
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
@@ -208,11 +210,26 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v65.json is world-v64.json as version 65 writes it (CTL-994's fields at their defaults: Newcomers).
+        val loaded = load("world-v65.json")
+        assertEquals(65, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(66, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v65 -> 66 migration (CTL-995): a Village since day 1 at the normal pace, the town numbers at their defaults.
+        assertEquals(TownLevel.VILLAGE, loaded.state.townLevel)
+        assertEquals(1, loaded.state.townLevelSince)
+        assertEquals(GrowthPace.NORMAL, loaded.state.growthPace)
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion64SaveLoads() {
         // world-v64.json is world-v63.json as version 64 writes it (CTL-989's field at its default: no board trades).
         val loaded = load("world-v64.json")
         assertEquals(64, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(65, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v64 -> 65 migration (CTL-994): everyone a Newcomer, the town numbers at their defaults.
         assertTrue(loaded.state.players.all { it.rank == Rank.NEWCOMER })

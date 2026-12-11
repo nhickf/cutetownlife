@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.sim.Rank
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 
 // The growing town's words (sprint 25, from CTL-994: ranks by net worth). Every line ≤ TOWN_MAX_LINE characters
 // (TownTextsTest scans them all).
@@ -33,3 +34,27 @@ internal fun rankUp(args: List<String>): String {
     val pesos = args.getOrNull(1)?.toLongOrNull() ?: 0L
     return if (rank != null) rankUpLine(rank, pesos) else "Your net worth earned you a new rank."
 }
+
+/** The settlement level's name (CTL-995): "Village", "Town", "City". */
+fun TownLevel.title(): String = when (this) {
+    TownLevel.VILLAGE -> "Village"
+    TownLevel.TOWN -> "Town"
+    TownLevel.CITY -> "City"
+}
+
+/**
+ * What the Chief is called at [level] (CTL-995, D-1504): "Chief" in a Village, "Mayor" from Town on. A title only:
+ * the seat stays the engine's Seat.CHIEF.
+ */
+fun chiefTitle(level: TownLevel): String = if (level >= TownLevel.TOWN) "Mayor" else "Chief"
+
+/** The TOWN_LEVEL notice's line for [level] reached (CTL-995). */
+fun townLevelLine(level: TownLevel): String = when (level) {
+    TownLevel.VILLAGE -> "We're a Village."
+    TownLevel.TOWN -> "We're a Town! The Chief is the Mayor now, and town jobs open."
+    TownLevel.CITY -> "We're a City! Our legacy projects made it."
+}
+
+/** The TOWN_LEVEL notice (args: the [TownLevel] name). An unknown name reads as a plain line. */
+internal fun townLevel(args: List<String>): String =
+    TownLevel.entries.firstOrNull { it.name == args.firstOrNull() }?.let(::townLevelLine) ?: "The village grew a level."

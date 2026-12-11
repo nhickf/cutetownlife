@@ -8,7 +8,13 @@ import kotlinx.serialization.Serializable
  * its population jump is [size] ([completeProject]) and the builders take [buildDays] nights once it is funded.
  */
 @Serializable
-data class ProjectSpec(val costPesos: Long, val size: ProjectSize, val buildDays: Int)
+data class ProjectSpec(
+    val costPesos: Long,
+    val size: ProjectSize,
+    val buildDays: Int,
+    /** A legacy project (CTL-995 counts them toward a City; CTL-997 adds the rows). */
+    val legacy: Boolean = false,
+)
 
 /**
  * The village government's numbers ([Tunables.government], CTL-932; DECISIONS 2026-12-09). The AI Chief

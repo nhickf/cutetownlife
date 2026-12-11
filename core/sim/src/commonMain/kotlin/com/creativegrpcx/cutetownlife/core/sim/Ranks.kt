@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import kotlinx.serialization.Serializable
 
 /**
@@ -17,9 +18,24 @@ enum class Rank {
 /**
  * The growing town's numbers (CTL-994 on, sprint 25), nested at [GovernmentTunables.town] since the Tunables
  * constructor has no slot left. [rankPesos]: the net worth each [Rank] needs (fixed pesos, never inflated).
+ * Town levels (CTL-995, [townLevelReached]): a Town needs [townPopulation] residents and [townProjects] built, a City
+ * [cityPopulation] and [cityLegacyProjects] legacy projects ([ProjectSpec.legacy]) built; [growthPacePercent] multiplies
+ * the season's growth by [GameState.growthPace]; [townJobStarts] are the town jobs' start times ([Job.townLevel]), apart
+ * from [Tunables.shiftStarts] so the brains never see them.
  */
 @Serializable
-data class TownTunables(val rankPesos: Map<Rank, Long> = DEFAULT_RANK_PESOS) {
+data class TownTunables(
+    val rankPesos: Map<Rank, Long> = DEFAULT_RANK_PESOS,
+    val townPopulation: Int = 300,
+    val townProjects: List<TownProject> = DEFAULT_TOWN_PROJECTS,
+    val cityPopulation: Int = 1_000,
+    val cityLegacyProjects: Int = 3,
+    val growthPacePercent: Map<GrowthPace, Int> = DEFAULT_GROWTH_PACE_PERCENT,
+    val townJobStarts: Map<Job, List<Clock>> = DEFAULT_TOWN_JOB_STARTS,
+) {
+    /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
+    fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100
+
     /** The net worth [rank] needs; a rank missing from [rankPesos] is never reached (NEWCOMER needs 0). */
     fun pesosFor(rank: Rank): Long? = rankPesos[rank] ?: if (rank == Rank.NEWCOMER) 0L else null
 
@@ -33,6 +49,22 @@ data class TownTunables(val rankPesos: Map<Rank, Long> = DEFAULT_RANK_PESOS) {
             Rank.KNOWN_AT_MARKET to 50_000L,
             Rank.ENTREPRENEUR to 250_000L,
             Rank.VILLAGE_TYCOON to 1_000_000L,
+        )
+
+        /** The three projects a Town needs (D-1504, the design doc's Town growth): road, public school, health center. */
+        val DEFAULT_TOWN_PROJECTS: List<TownProject> =
+            listOf(TownProject.QUARRY_ROAD, TownProject.PUBLIC_SCHOOL, TownProject.HEALTH_CENTER)
+
+        val DEFAULT_GROWTH_PACE_PERCENT: Map<GrowthPace, Int> = mapOf(
+            GrowthPace.SLOW to 50,
+            GrowthPace.NORMAL to 100,
+            GrowthPace.FAST to 150,
+        )
+
+        /** The restaurant at 11:00 or 17:00, the repair shop at 08:00 or 13:00 (CTL-995). */
+        val DEFAULT_TOWN_JOB_STARTS: Map<Job, List<Clock>> = mapOf(
+            Job.RESTAURANT to listOf(Clock.at(11, 0), Clock.at(17, 0)),
+            Job.REPAIR_SHOP to listOf(Clock.at(8, 0), Clock.at(13, 0)),
         )
     }
 }

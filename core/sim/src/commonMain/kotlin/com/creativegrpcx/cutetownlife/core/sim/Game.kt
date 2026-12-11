@@ -162,6 +162,12 @@ data class GameState(
     val banned: Set<String> = emptySet(),
     /** The most humans the world takes (CTL-978, [Action.JoinWorld]): 8, 4 on a phone host (the server sets it). */
     val maxPlayers: Int = DEFAULT_MAX_PLAYERS,
+    /** The settlement's level (CTL-995, [townLevelReached]): a Village at the start, never back down. */
+    val townLevel: TownLevel = TownLevel.VILLAGE,
+    /** The day [townLevel] was reached (CTL-995); 1 for a Village from the start. */
+    val townLevelSince: Int = 1,
+    /** How fast the population grows each season (CTL-995, [Action.SetGrowthPace]); NORMAL by default. */
+    val growthPace: GrowthPace = GrowthPace.NORMAL,
 ) {
     companion object {
         /**
@@ -992,6 +998,13 @@ sealed interface Action {
      */
     @Serializable
     data class SetWorldDrama(val politics: Politics? = null, val incidents: IncidentLevel? = null) : Action
+
+    /**
+     * Set this world's growth pace (CTL-995, [GameState.growthPace]): the season's population growth × its
+     * [TownTunables.growthPacePercent]. A world setting for humans only ([Rejection.HumansOnly]), no clock or stamina.
+     */
+    @Serializable
+    data class SetGrowthPace(val pace: GrowthPace) : Action
 
     /**
      * See the healer about a cold (CTL-956, [Player.sick]): the healer's fee ([healerFee], [MoneyFlow.HILOT]), no debt,
@@ -2345,6 +2358,10 @@ sealed interface Rejection {
     @Serializable
     data class NotYourPost(val post: Post) : Rejection
 
+    /** This town job opens at [level] (CTL-995, [Job.townLevel]); the settlement isn't there yet. */
+    @Serializable
+    data class JobNotOpen(val level: TownLevel) : Rejection
+
     /** The player asked for this recall already (CTL-947). */
     @Serializable
     data object AlreadyAsked : Rejection
@@ -2679,6 +2696,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.TreatInjury -> state.treatInjury(actor)
 
         is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
+
+        is Action.SetGrowthPace -> state.setGrowthPace(actor, action.pace)
 
         Action.TreatSickness -> state.treatSickness(actor)
 

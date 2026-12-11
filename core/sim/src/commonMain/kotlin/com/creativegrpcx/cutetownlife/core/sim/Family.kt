@@ -314,7 +314,7 @@ internal fun GameState.withMovedOut(): Pair<GameState, List<Pair<String, Child>>
             }
         },
     )
-    val population = minOf(population + moving.size, maxOf(population, villageCeiling))
+    val population = minOf(population + moving.size, maxOf(population, populationCeiling))
     return moved.copy(population = population) to moving
 }
 

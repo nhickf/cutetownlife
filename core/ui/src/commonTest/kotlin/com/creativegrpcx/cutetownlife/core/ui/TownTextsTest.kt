@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Rank
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownTunables
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,8 +32,25 @@ class TownTextsTest {
     }
 
     @Test
+    fun theChiefIsTheMayorFromTown() {
+        assertEquals("Chief", chiefTitle(TownLevel.VILLAGE))
+        assertEquals("Mayor", chiefTitle(TownLevel.TOWN))
+        assertEquals("Mayor", chiefTitle(TownLevel.CITY))
+        assertEquals("Town", TownLevel.TOWN.title())
+    }
+
+    @Test
+    fun theTownLevelNoticeHasItsLine() {
+        val notice = Notice(5, NoticeFrom.VILLAGE_HALL, NoticeKind.TOWN_LEVEL, listOf(TownLevel.TOWN.name))
+        assertEquals("We're a Town! The Chief is the Mayor now, and town jobs open.", notice.text())
+        val city = Notice(5, NoticeFrom.VILLAGE_HALL, NoticeKind.TOWN_LEVEL, listOf(TownLevel.CITY.name))
+        assertEquals(townLevelLine(TownLevel.CITY), city.text())
+    }
+
+    @Test
     fun everyLineFits() {
-        val lines = Rank.entries.flatMap { listOf(it.title(), rankUpLine(it, 999_999_999)) }
+        val lines = Rank.entries.flatMap { listOf(it.title(), rankUpLine(it, 999_999_999)) } +
+            TownLevel.entries.flatMap { listOf(it.title(), chiefTitle(it), townLevelLine(it)) }
         lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
     }
 }

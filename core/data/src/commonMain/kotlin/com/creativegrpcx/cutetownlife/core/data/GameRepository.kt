@@ -4,6 +4,7 @@ import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
@@ -54,7 +55,8 @@ data class SavedAt(val date: GameDate, val clock: Clock)
 
 /**
  * A new game as character creation sets it up (CTL-607): who, where, which role, and the look's layer ids; the [pet]
- * and its [petName] (CTL-907; none by default, then a stray may come).
+ * and its [petName] (CTL-907; none by default, then a stray may come); the world's drama (CTL-960) and growth pace
+ * (CTL-995).
  */
 data class NewGame(
     val name: String = GameRepository.DEFAULT_NAME,
@@ -65,6 +67,8 @@ data class NewGame(
     val petName: String = "",
     val politics: Politics = Politics.DRAMA,
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
+    /** How fast the village grows (CTL-995, [GameState.growthPace]); NORMAL by default. */
+    val growthPace: GrowthPace = GrowthPace.NORMAL,
 )
 
 /**

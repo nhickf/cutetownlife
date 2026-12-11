@@ -25,7 +25,20 @@ enum class Job {
 
     /** The health desk, at 08:00 or 13:00 (CTL-967): only for a player holding [Post.HEALTH_WORKER]. */
     HEALTH_DESK,
+
+    /** The town's restaurant, at 11:00 or 17:00 (CTL-995): opens at [TownLevel.TOWN]. */
+    RESTAURANT,
+
+    /** The town's repair shop, at 08:00 or 13:00 (CTL-995): opens at [TownLevel.TOWN]. */
+    REPAIR_SHOP,
 }
+
+/** The level a town job opens at (CTL-995), or null for a job the village has from the start. */
+val Job.townLevel: TownLevel?
+    get() = when (this) {
+        Job.RESTAURANT, Job.REPAIR_SHOP -> TownLevel.TOWN
+        else -> null
+    }
 
 /**
  * What a shift pays a player with [role] at Labor [laborLevel] in a town whose wage index is [wageIndexPermille]
@@ -54,12 +67,14 @@ fun Tunables.shiftCost(laborLevel: Int): Cost {
  * player's Labor level and the town's wage index, is due at night: it's paid with the night's cash flows
  * ([Player.wagesDue], debt first). The shift gives 30 Labor XP; its stamina follows the Labor level. A post's shift
  * (CTL-967) needs the post ([Rejection.NotYourPost]) and pays from the Fund in Public Service XP ([workedPostShift]).
+ * A town job (CTL-995, [Job.townLevel]) is refused [Rejection.JobNotOpen] below its level, then works as a side job.
  */
 internal fun GameState.workShift(actor: String, job: Job): Outcome {
     val player = player(actor)
     if (player.shiftsToday >= tunables.maxShiftsADay) return reject(Rejection.ShiftLimitReached(tunables.maxShiftsADay))
     val post = job.post
     if (post != null && player.post != post) return reject(Rejection.NotYourPost(post))
+    job.townLevel?.let { if (townLevel < it) return reject(Rejection.JobNotOpen(it)) }
     if (player.clock !in tunables.startsOf(job)) return reject(Rejection.NotAStartTime(job, player.clock))
     val level = player.level(Skill.LABOR)
     if (post != null) {

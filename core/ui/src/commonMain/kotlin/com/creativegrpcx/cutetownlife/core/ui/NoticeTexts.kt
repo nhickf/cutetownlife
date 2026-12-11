@@ -83,6 +83,8 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.RANK_UP -> rankUp(args)
 
+    NoticeKind.TOWN_LEVEL -> townLevel(args)
+
     NoticeKind.PHOTO_CONTEST_RESULTS -> photoContestResults(args)
 
     NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)

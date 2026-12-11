@@ -23,9 +23,11 @@ val Job.post: Post?
 
 /**
  * The start times of [job]: a side job's [Tunables.shiftStarts], a post's [GovernmentTunables.postShiftStarts]
- * (CTL-967). The brains read only [Tunables.shiftStarts], so they never try a post's shift.
+ * (CTL-967), a town job's [TownTunables.townJobStarts] (CTL-995). The brains read only [Tunables.shiftStarts], so they
+ * never try a post's shift or a town job.
  */
-fun Tunables.startsOf(job: Job): List<Clock> = shiftStarts[job] ?: government.postShiftStarts[job].orEmpty()
+fun Tunables.startsOf(job: Job): List<Clock> =
+    shiftStarts[job] ?: government.postShiftStarts[job] ?: government.town.townJobStarts[job].orEmpty()
 
 /** What one post shift pays today (CTL-967): [GovernmentTunables.postShiftPesos] × the wage index ÷ 1000, half up. */
 fun GameState.postShiftPay(): Long {
