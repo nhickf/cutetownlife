@@ -139,7 +139,7 @@ class JoinWorldTest {
     fun aJoinedWorldIsSavedAndAnOlderSaveHasNoHostNoBansAndEightSeats() {
         val played = reduce(hosted().joined(join("phone-a")), PlayerAction("p1", Action.Ban("phone-z"))).state
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(68, SaveCodec.CURRENT_VERSION)
+        assertEquals(69, SaveCodec.CURRENT_VERSION)
         // A version 60 save: no device ids, looks or pronouns, no host, bans or seats.
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject

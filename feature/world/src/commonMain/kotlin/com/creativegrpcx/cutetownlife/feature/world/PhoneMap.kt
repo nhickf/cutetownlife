@@ -42,6 +42,10 @@ data class PhoneMap(
     val selected: String?,
     val card: PlaceCard?,
     val hint: String?,
+    /** The view shown (CTL-1000): the village (default) or the region. */
+    val tab: MapTab = MapTab.Village,
+    /** The Region view, only while [tab] is [MapTab.Region]. */
+    val region: RegionMap? = null,
 )
 
 internal const val MAP_HINT = "Tap a place for its hours."

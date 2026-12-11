@@ -331,7 +331,7 @@ class BoardTest {
 
     @Test
     fun aVersion63SaveLoadsWithNoBoardTradesToday() {
-        assertEquals(68, SaveCodec.CURRENT_VERSION)
+        assertEquals(69, SaveCodec.CURRENT_VERSION)
         val text = SaveCodec.encode(world).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":63")
         val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))
         assertEquals(63, loaded.fromVersion)

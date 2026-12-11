@@ -31,6 +31,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PanelStyle
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
@@ -82,9 +83,23 @@ internal fun PhoneSheetView(
             onDismiss = { onAction(WorldAction.CloseSheet) },
             modifier = Modifier.testTag(PHONE_SHEET_TAG),
             layout = layout,
-            tabs = { PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back") },
+            tabs = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Back", { onAction(WorldAction.PhoneBackToHome) }, contentDescription = "Back")
+                    PixelTabs(
+                        MapTab.entries.map { it.label },
+                        sheet.map.tab.ordinal,
+                        { onAction(WorldAction.SelectMapTab(MapTab.entries[it])) },
+                    )
+                }
+            },
         ) {
-            PhoneMapView(sheet.map, onAction, atlas)
+            val region = sheet.map.region
+            if (sheet.map.tab == MapTab.Region && region != null) {
+                RegionMapView(region, onAction)
+            } else {
+                PhoneMapView(sheet.map, onAction, atlas)
+            }
         }
 
         is PhoneSheet.CalendarApp -> AdaptiveSheet(

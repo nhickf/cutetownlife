@@ -1,10 +1,14 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
 import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Rank
+import com.creativegrpcx.cutetownlife.core.sim.Route
+import com.creativegrpcx.cutetownlife.core.sim.RouteMode
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 
 // The growing town's words (sprint 25, from CTL-994: ranks by net worth). Every line ≤ TOWN_MAX_LINE characters
 // (TownTextsTest scans them all).
@@ -282,3 +286,96 @@ fun fairLostLine(category: FairCategory, winner: FairVillage): String =
 
 /** The village's row on the results card when a villager entered: "Grandma Pilar's entry". */
 fun fairVillagerEntryLine(villager: String): String = "$villager's entry"
+
+// The region map (CTL-1000, D-1501).
+
+/** A place beyond the village, as the region map names it: "Coast", "Quarry", "City", "Island". */
+fun Route.title(): String = when (this) {
+    Route.COAST -> "Coast"
+    Route.QUARRY -> "Quarry"
+    Route.CITY -> "City"
+    Route.ISLAND -> "Island"
+}
+
+/** The village's own name on the region map. */
+const val REGION_VILLAGE: String = "Village"
+
+/** The village's (or wherever you are) mark on the region map. */
+const val YOU_ARE_HERE: String = "You are here"
+
+/** The region map's line with nothing selected. */
+const val REGION_HINT: String = "Tap a place for the way there."
+
+/** An open place with no map yet (the coast, the city). */
+const val MAP_LATER: String = "Its map comes in a later update."
+
+/** A place only a later update opens (the island). */
+const val LATER_UPDATE: String = "A later update"
+
+/** Under a closed place's project lines (D-1402: the desk and the Fund board). */
+const val COUNCIL_PICKS: String = "The council picks projects; the Fund pays for them."
+
+/** The quarry's way there: the trip sheet at the jeep stop. */
+const val TRAVEL_FROM_STOP: String = "Travel from the jeep stop"
+
+/** A project not running yet, on a closed place's card. */
+const val ROUTE_PROJECT_NOT_STARTED: String = "not started"
+
+private fun RouteMode.word(): String = when (this) {
+    RouteMode.JEEP -> "jeep"
+    RouteMode.BOAT -> "boat"
+}
+
+/** "06:00": a ride's time with the leading zero, as the timetable prints it. */
+private fun Clock.timetable(): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+
+/**
+ * The way there: "Quarry · 40 min by jeep · ₱25"; the city's fare "each way" (D-1501's words); the island by boat.
+ */
+fun routeTripLine(route: Route, minutes: Int, fare: Long, mode: RouteMode): String {
+    val each = if (route == Route.CITY) " each way" else ""
+    return "${route.title()} · $minutes min by ${mode.word()} · ${pesos(fare)}$each"
+}
+
+/** Where the rides leave: the city's from the waiting shed it needs, the island's from the pier, else the jeep stop. */
+private fun Route.stop(): String = when (this) {
+    Route.CITY -> "the waiting shed"
+    Route.ISLAND -> "the pier"
+    else -> "the jeep stop"
+}
+
+/** "Jeeps 06:00–18:00 from the jeep stop" ("Boats" for the island). */
+fun ridesLine(route: Route, mode: RouteMode, first: Clock, last: Clock): String {
+    val rides = if (mode == RouteMode.BOAT) "Boats" else "Jeeps"
+    return "$rides ${first.timetable()}–${last.timetable()} from ${route.stop()}"
+}
+
+/** "the waiting shed and the road repair": projects in a sentence, lower case, "and" before the last. */
+private fun projectList(projects: List<TownProject>): String {
+    val names = projects.map { "the ${it.title.lowercase()}" }
+    return if (names.size <=
+        1
+    ) {
+        names.joinToString("")
+    } else {
+        names.dropLast(1).joinToString(", ") + " and " + names.last()
+    }
+}
+
+/** A closed place's card title: "Coast · opens with the fishing pier". */
+fun routeClosedTitle(route: Route, missing: List<TownProject>): String =
+    "${route.title()} · opens with ${projectList(missing)}"
+
+/** A closed place's label on the map: "Opens with the fishing pier". */
+fun routeOpensWithLine(missing: List<TownProject>): String = "Opens with ${projectList(missing)}"
+
+/** A project line on a closed place's card: "Fishing pier: ₱22,400 of ₱40,000" (or "not started", "building ..."). */
+fun routeProjectLine(project: TownProject, status: String): String = "${project.title}: $status"
+
+/** Who is where on a server (D-1501): "Kai is at the Quarry", "Lena is in the Village", "Mia is on the Island". */
+fun whoIsAtLine(name: String, route: Route?): String = when (route) {
+    null -> "$name is in the $REGION_VILLAGE"
+    Route.CITY -> "$name is in the ${route.title()}"
+    Route.ISLAND -> "$name is on the ${route.title()}"
+    else -> "$name is at the ${route.title()}"
+}

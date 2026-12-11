@@ -418,8 +418,30 @@ class WorldTest {
         assertEquals(BEFORE_CTL_998, sha256(withoutFair(root).toString()))
     }
 
+    @Test
+    fun theRegionMapLeavesTheBrainsPlayAsItWas() {
+        // CTL-1000: the routes are read only (no action, no brain reads them); the save differs only by the town
+        // tunables' routes and version 69: without them it is byte for byte CTL-998's (BEFORE_CTL_1000).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_1000, sha256(withoutRoutes(root).toString()))
+    }
+
+    /** [root] (a save) as version 68 wrote it: none of CTL-1000's fields. withoutFair starts from it. */
+    private fun withoutRoutes(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val government = tunables.getValue("government").jsonObject
+        val town = JsonObject(government.getValue("town").jsonObject - "routes")
+        val stripped =
+            state + ("tunables" to JsonObject(tunables + ("government" to JsonObject(government + ("town" to town)))))
+        return JsonObject(root + ("version" to JsonPrimitive(68)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 67 wrote it: none of CTL-998's fields. withoutLegacy starts from it. */
-    private fun withoutFair(root: JsonObject): JsonObject {
+    private fun withoutFair(newer: JsonObject): JsonObject {
+        val root = withoutRoutes(newer)
         val saved = root.getValue("state").jsonObject - "fairEntries" - "fairWonOn"
         val night = saved["lastNight"] as? JsonObject
         val state = if (night == null) saved else saved + ("lastNight" to JsonObject(night - "fair"))
@@ -2073,7 +2095,13 @@ class WorldTest {
         // CTL-998: save version 68, fairEntries, fairWonOn and the town tunables' fair numbers; no brain enters the fair
         // and no sim world holds one, so the play is unchanged (theRegionalFairLeavesTheBrainsPlayAsItWas: without them
         // the save hashes to CTL-997's, BEFORE_CTL_998). withoutLegacy strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "7b05a68031701a88432520a12547ef52f7c90fbd6f1ec0204e7a4fd5a97f6927"
+        // CTL-1000: save version 69 and the town tunables' routes (read only; no brain reads them), so the play is
+        // unchanged (theRegionMapLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-998's, BEFORE_CTL_1000).
+        // withoutFair strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
+
+        /** CTL-998's pin (the save before the region map), given back without CTL-1000's fields. */
+        const val BEFORE_CTL_1000 = "7b05a68031701a88432520a12547ef52f7c90fbd6f1ec0204e7a4fd5a97f6927"
 
         /** CTL-997's pin (the save before the regional fair), given back without CTL-998's fields. */
         const val BEFORE_CTL_998 = "3ebc9ab9af26e60be366d21e8c84183e8f8d12519f801edf9d31072d40558442"
