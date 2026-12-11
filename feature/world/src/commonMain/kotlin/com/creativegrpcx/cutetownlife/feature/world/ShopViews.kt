@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.creativegrpcx.cutetownlife.core.designsystem.AdaptiveSheet
+import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
@@ -141,7 +142,7 @@ internal fun MarketSheetView(sheet: MarketSheet, onAction: (WorldAction) -> Unit
 }
 
 /**
- * The Hardware Store sheet (D-401): tabs Tools / Stall / House / Furniture / Sell, the hours line, then one row per
+ * The Hardware Store sheet (D-401): tabs Tools / Stall / House / Furniture / Vehicles / Sell, the hours line, then one row per
  * item: a furniture row's picture from [atlas] (CTL-855), its name, what it does, a tool's condition bar, the price,
  * the days of income it costs (D-402), and the action.
  */
@@ -168,6 +169,18 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
         },
     ) {
         PixelText(sheet.hours, color = sheet.tone.color())
+        sheet.note?.let { PixelText(it, color = colors.statusWarning) }
+        // CTL-1006: ending the lease asks first.
+        sheet.endLease?.let {
+            ConfirmDialog(
+                title = it.title,
+                message = it.message,
+                confirmLabel = it.confirm,
+                onConfirm = { onAction(WorldAction.ConfirmEndLease(end = true)) },
+                onDismiss = { onAction(WorldAction.ConfirmEndLease(end = false)) },
+                dismissLabel = it.dismiss,
+            )
+        }
         // The Sell tab (D-1104): what Teddy buys of the bag, each sold whole.
         sheet.sellEmpty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.sell.forEach { SellRowView(it, OreBuyer.Hardware, onAction) }

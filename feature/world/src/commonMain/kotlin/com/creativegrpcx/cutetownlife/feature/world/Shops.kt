@@ -28,14 +28,18 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
 import com.creativegrpcx.cutetownlife.core.sim.eateryOpen
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
+import com.creativegrpcx.cutetownlife.core.sim.fuelPrice
 import com.creativegrpcx.cutetownlife.core.sim.hardwareStoreOpen
 import com.creativegrpcx.cutetownlife.core.sim.holdsRod
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.kitchenRepairPrice
 import com.creativegrpcx.cutetownlife.core.sim.landTax
+import com.creativegrpcx.cutetownlife.core.sim.leasePrice
+import com.creativegrpcx.cutetownlife.core.sim.leaseRefusal
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.owns
+import com.creativegrpcx.cutetownlife.core.sim.raisesFuel
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.repairVehicleRefusal
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
@@ -43,14 +47,27 @@ import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.vehiclePrice
 import com.creativegrpcx.cutetownlife.core.sim.vehicleRepairPrice
+import com.creativegrpcx.cutetownlife.core.sim.vehicleSpec
 import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
 import com.creativegrpcx.cutetownlife.core.sim.worn
+import com.creativegrpcx.cutetownlife.core.ui.BROKEN_DOWN
+import com.creativegrpcx.cutetownlife.core.ui.END_LEASE
+import com.creativegrpcx.cutetownlife.core.ui.END_LEASE_TITLE
+import com.creativegrpcx.cutetownlife.core.ui.FUEL_INDEX_LINE
+import com.creativegrpcx.cutetownlife.core.ui.KEEP_LEASE
+import com.creativegrpcx.cutetownlife.core.ui.LICENSE_NEEDED
+import com.creativegrpcx.cutetownlife.core.ui.endLeaseMessage
 import com.creativegrpcx.cutetownlife.core.ui.itemName
+import com.creativegrpcx.cutetownlife.core.ui.leaseButton
+import com.creativegrpcx.cutetownlife.core.ui.leaseOfferLine
+import com.creativegrpcx.cutetownlife.core.ui.leasingLine
+import com.creativegrpcx.cutetownlife.core.ui.noun
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.repairKitchenButton
+import com.creativegrpcx.cutetownlife.core.ui.vehicleShopLine
 
 /** An interactable's `use` for a shop counter; its `shop` property names the [Counter]. */
 internal const val SHOP = "shop"
@@ -443,6 +460,9 @@ enum class StoreTab(val label: String) {
     /** Furniture for your house (CTL-855, D-805): bought pieces go to the box. */
     Furniture("Furniture"),
 
+    /** The kariton, the bicycle, the motorcycle and the tricycle (CTL-1006, D-1502); the tricycle's lease too. */
+    Vehicles("Vehicles"),
+
     /** Stone, gravel, clay and bars (D-1104), at today's price. */
     Sell("Sell"),
 }
@@ -464,11 +484,14 @@ sealed interface StoreItem {
     /** The scorched kitchen's repair (CTL-966): Action.RepairKitchen, shown only while scorched. */
     data object RepairKitchen : StoreItem
 
-    /** The bicycle (CTL-1001): Action.BuyVehicle. */
+    /** A vehicle (CTL-1001, CTL-1006): Action.BuyVehicle. */
     data class Vehicle(val kind: VehicleKind) : StoreItem
 
-    /** A vehicle's repair (CTL-1001): Action.RepairVehicle([kind]), shown while it is owned and below 100. */
+    /** A vehicle's repair (CTL-1001): Action.RepairVehicle([kind]), shown while it is owned and below 100 or broken. */
     data class RepairVehicle(val kind: VehicleKind) : StoreItem
+
+    /** The tricycle's lease (CTL-1006): Action.LeaseTricycle, or **End lease** (asks first) while leasing. */
+    data class Lease(val kind: VehicleKind) : StoreItem
 
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
@@ -496,7 +519,8 @@ data class StoreRow(
 
 /**
  * The Hardware Store sheet (D-401): the chosen [tab]'s rows, and the [hours] line in its [tone]. On the Sell tab
- * (D-1104) the mined goods Teddy buys are [sell] instead (or [sellEmpty]).
+ * (D-1104) the mined goods Teddy buys are [sell] instead (or [sellEmpty]). On the Vehicles tab (CTL-1006) [note] is
+ * "Prices follow the fuel index." while a fuel hike runs, and [endLease] the question before a lease ends.
  */
 data class StoreSheet(
     val tab: StoreTab,
@@ -505,10 +529,21 @@ data class StoreSheet(
     val tone: Tone,
     val sell: List<SellRow> = emptyList(),
     val sellEmpty: String? = null,
+    val note: String? = null,
+    val endLease: EndLeaseAsk? = null,
+)
+
+/** The question before a lease ends (CTL-1006): its [title], [message] and the buttons' words. */
+data class EndLeaseAsk(
+    val kind: VehicleKind,
+    val title: String = END_LEASE_TITLE,
+    val message: String,
+    val confirm: String = END_LEASE,
+    val dismiss: String = KEEP_LEASE,
 )
 
 /** The Hardware Store for [player] on [tab]: prices after inflation, as the engine charges them. */
-fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
+fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = false): StoreSheet {
     val t = tunables
     val open = isOpen(Counter.HARDWARE_STORE, player.clock)
     val daily = dailyIncome(player)
@@ -626,7 +661,7 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                 "Buy",
                 owned = player.owns(Upgrade.FIRE_EXTINGUISHER),
             ).copy(sprite = EXTINGUISHER_SPRITE),
-        ) + bicycleRows(player, open) + listOfNotNull(
+        ) + listOfNotNull(
             // CTL-966: while the kitchen is scorched, its repair (Disabled with the engine's refusal in words).
             player.scorched?.let {
                 val price = kitchenRepairPrice()
@@ -707,6 +742,8 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
             row(item, name, line, price, verb, owned = false)
         }
 
+        StoreTab.Vehicles -> vehicleRows(player, open)
+
         StoreTab.Sell -> emptyList()
     }
     val hours = if (open) {
@@ -723,63 +760,90 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
         tone = if (open) Tone.Info else Tone.Danger,
         sell = sell,
         sellEmpty = if (tab == StoreTab.Sell && sell.isEmpty()) hardwareSellEmpty() else null,
+        note = FUEL_INDEX_LINE.takeIf { tab == StoreTab.Vehicles && eventsToday.any { it.raisesFuel } },
+        endLease = player.lease?.takeIf { endingLease && tab == StoreTab.Vehicles }?.let {
+            EndLeaseAsk(it.kind, message = endLeaseMessage(it.kind, leasePrice(it.kind)))
+        },
     )
 }
 
-/** The bicycle's picture on its store row (an existing atlas sprite; no new art). */
-internal const val BICYCLE_SPRITE = "Upgrade/Extinguisher"
-
-/** "30 kg · 12 min across the village": the bicycle's line, from its row of the vehicle table. */
-internal fun Tunables.bicycleLine(): String = vehicleLine(VehicleKind.BICYCLE)
-
 /**
- * The bicycle's Hardware Store rows (CTL-1001): **Buy · ₱1,200** (Disabled with [buyVehicleRefusal]'s words, "Owned"
- * once owned), and while owned below 100 condition **Repair · ₱120** (Disabled with [repairVehicleRefusal]'s words).
+ * The Vehicles tab's rows (CTL-1006): a row a kind the table sells, in its order: "60 kg · 20 min across the village ·
+ * no fuel" or "40 kg · 7 min · ₱20 fuel a day ridden", **Buy · ₱N** (Disabled with [buyVehicleRefusal]'s words) or
+ * **Owned**, [LICENSE_NEEDED] under a motor row without a license (the button still buys); after a kind with a lease
+ * price its lease row (**Lease · ₱300 a day**, Disabled with [leaseRefusal]'s words; **End lease** while leasing); then a
+ * repair row for each owned vehicle below 100 or broken (Disabled with [repairVehicleRefusal]'s words).
  */
-private fun GameState.bicycleRows(player: Player, open: Boolean): List<StoreRow> {
-    val kind = VehicleKind.BICYCLE
-    val vehicle = player.vehicles[kind]
-    val price = vehiclePrice(kind)
-    val buy = if (vehicle != null) {
-        StoreRow(
-            StoreItem.Vehicle(kind),
-            "Bicycle",
-            tunables.bicycleLine(),
-            pesos(price),
-            "Owned",
-            enabled = false,
-            sprite = BICYCLE_SPRITE,
-        )
-    } else {
-        val refusal = buyVehicleRefusal(player.id, kind)
-        StoreRow(
-            StoreItem.Vehicle(kind),
-            "Bicycle",
-            tunables.bicycleLine(),
-            pesos(price),
-            "Buy · ${pesos(price)}",
-            enabled = open && refusal == null,
-            income = daysOfIncome(price, dailyIncome(player)),
-            note = refusal?.message(),
-            sprite = BICYCLE_SPRITE,
-        )
+private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow> {
+    val sold = VehicleKind.entries.mapNotNull { kind -> tunables.vehicleSpec(kind)?.let { kind to it } }
+    val buying = sold.flatMap { (kind, spec) ->
+        val vehicle = player.vehicles[kind]
+        val price = vehiclePrice(kind)
+        val name = vehicleName(kind)
+        val line = vehicleShopLine(spec.cargoKg, spec.minutesAcross, fuelPrice(kind))
+        val license = LICENSE_NEEDED.takeIf { spec.needsLicense && player.license == null }
+        val buy = if (vehicle != null && !vehicle.leased) {
+            StoreRow(
+                StoreItem.Vehicle(kind),
+                name,
+                line,
+                pesos(price),
+                "Owned",
+                enabled = false,
+            )
+        } else {
+            val refusal = buyVehicleRefusal(player.id, kind)
+            StoreRow(
+                StoreItem.Vehicle(kind),
+                name,
+                line,
+                pesos(price),
+                "Buy · ${pesos(price)}",
+                enabled = open && refusal == null,
+                income = daysOfIncome(price, dailyIncome(player)),
+                note = listOfNotNull(license, refusal?.message()).joinToString(" · ").ifEmpty { null },
+            )
+        }
+        val lease = spec.leasePesosPerDay?.let {
+            val perDay = leasePrice(kind)
+            val leasing = player.lease?.kind == kind
+            val refusal = if (leasing) null else leaseRefusal(player.id)
+            StoreRow(
+                StoreItem.Lease(kind),
+                "Lease a ${kind.noun()}",
+                if (leasing) leasingLine(perDay) else leaseOfferLine(spec.cargoKg, fuelPrice(kind)),
+                "${pesos(perDay)} a day",
+                if (leasing) END_LEASE else leaseButton(perDay),
+                enabled = leasing || (open && refusal == null),
+                note = if (leasing) {
+                    null
+                } else {
+                    listOfNotNull(license, refusal?.message()).joinToString(" · ").ifEmpty {
+                        null
+                    }
+                },
+            )
+        }
+        listOfNotNull(buy, lease)
     }
-    val repair = vehicle?.takeIf { it.condition < 100 }?.let {
-        val repairPrice = vehicleRepairPrice(it.kind)
-        val refusal = repairVehicleRefusal(player.id, it.kind)
-        StoreRow(
-            StoreItem.RepairVehicle(it.kind),
-            "Repair bicycle",
-            "Condition ${it.condition}%",
-            pesos(repairPrice),
-            "Repair · ${pesos(repairPrice)}",
-            enabled = refusal == null,
-            condition = it.condition,
-            worn = tunables.vehicleWorn(it),
-            note = refusal?.message(),
-        )
-    }
-    return listOfNotNull(buy, repair)
+    val repairs = VehicleKind.entries.mapNotNull { player.vehicles[it] }
+        .filter { !it.leased && (it.condition < 100 || it.broken) }
+        .map {
+            val repairPrice = vehicleRepairPrice(it.kind)
+            val refusal = repairVehicleRefusal(player.id, it.kind)
+            StoreRow(
+                StoreItem.RepairVehicle(it.kind),
+                "Repair ${it.kind.noun()}",
+                if (it.broken) "$BROKEN_DOWN · condition ${it.condition}%" else "Condition ${it.condition}%",
+                pesos(repairPrice),
+                "Repair · ${pesos(repairPrice)}",
+                enabled = refusal == null,
+                condition = it.condition,
+                worn = tunables.vehicleWorn(it) || it.broken,
+                note = refusal?.message(),
+            )
+        }
+    return buying + repairs
 }
 
 /** House upgrade 2's button before upgrade 1 is owned (CTL-828). */

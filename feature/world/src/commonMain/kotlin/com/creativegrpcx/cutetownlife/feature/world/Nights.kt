@@ -422,7 +422,7 @@ private fun MoneyFlow.label(): String = when (this) {
     MoneyFlow.HELPER_WAGES -> "Helper wages"
     MoneyFlow.FAMILY_GIFT -> "Family letter"
     MoneyFlow.FAIR_PRIZE -> "Regional fair prize"
-    MoneyFlow.VEHICLES -> "Bicycle"
+    MoneyFlow.VEHICLES -> "Vehicles"
     MoneyFlow.FUEL -> "Fuel"
     MoneyFlow.LEASE -> "Tricycle lease"
 }

@@ -94,9 +94,12 @@ class BicycleViewModelTest {
         assertEquals("hardware-store", world.ui.map?.id)
         world.onAction(WorldAction.Use)
         world.onAction(WorldAction.Shop)
+        // CTL-1006: vehicles moved from Tools to their own tab.
+        assertTrue(world.ui.store!!.rows.none { it.item is StoreItem.Vehicle })
+        world.onAction(WorldAction.ChooseStoreTab(StoreTab.Vehicles))
         val row = assertNotNull(world.ui.store).rows.single { it.item == StoreItem.Vehicle(VehicleKind.BICYCLE) }
         assertEquals("Bicycle", row.name)
-        assertEquals("30 kg · 12 min across the village", row.line)
+        assertEquals("30 kg · 12 min across the village · no fuel", row.line)
         assertEquals("Buy · ₱1,200", row.action)
         assertTrue(row.enabled)
 
@@ -116,7 +119,7 @@ class BicycleViewModelTest {
     fun theBuyRowIsDisabledWithTheEnginesWordsWhenCashIsShort() = runTest {
         at(Clock.at(9, 0))
         human { it.copy(cash = 500) }
-        val sheet = fake.game.value!!.state.storeSheet(player, StoreTab.Tools)
+        val sheet = fake.game.value!!.state.storeSheet(player, StoreTab.Vehicles)
         val row = sheet.rows.single { it.item == StoreItem.Vehicle(VehicleKind.BICYCLE) }
         assertFalse(row.enabled)
         assertEquals("That costs ₱1,200; you have ₱500.", row.note)
@@ -130,6 +133,7 @@ class BicycleViewModelTest {
         world.onAction(WorldAction.Moved(Tile(4, 0)))
         world.onAction(WorldAction.Use)
         world.onAction(WorldAction.Shop)
+        world.onAction(WorldAction.ChooseStoreTab(StoreTab.Vehicles))
         val repair = assertNotNull(world.ui.store).rows.single {
             it.item == StoreItem.RepairVehicle(VehicleKind.BICYCLE)
         }
@@ -147,33 +151,35 @@ class BicycleViewModelTest {
         at(Clock.at(9, 0))
         val state = fake.game.value!!.state
         assertEquals(
-            VehiclePanel(empty = "No vehicle yet. Teddy sells bicycles at the Hardware Store."),
+            VehiclePanel(
+                empty = "No vehicle yet. Teddy sells them at the Hardware Store.",
+                license = "No license: test at the Village Hall",
+            ),
             state.vehiclePanel(player, indoors = false),
         )
 
         bike(condition = 86)
         val s = fake.game.value!!.state
-        val outdoors = s.vehiclePanel(player, indoors = false)
+        val outdoors = s.vehiclePanel(player, indoors = false).cards.single()
         assertEquals("Bicycle", outdoors.name)
         assertEquals("Condition 86%", outdoors.conditionLine)
-        assertEquals("30 kg · 12 min across the village", outdoors.line)
+        assertEquals("Carries 30 kg · 12 min across the village", outdoors.cargoLine)
         assertNull(outdoors.wornLine)
-        assertEquals("Repair at the Hardware Store · ₱120", outdoors.repairLine)
-        assertEquals("Ride", outdoors.action)
-        assertTrue(outdoors.canAct)
+        assertEquals("Repair at the Hardware Store · ₱120", outdoors.repair?.label)
+        assertEquals(VehicleButton("Ride", enabled = true), outdoors.ride)
 
-        val indoors = s.vehiclePanel(player, indoors = true)
-        assertEquals("Ride outdoors", indoors.action)
-        assertFalse(indoors.canAct)
+        val indoors = s.vehiclePanel(player, indoors = true).cards.single()
+        assertEquals("Ride outdoors", indoors.ride.label)
+        assertFalse(indoors.ride.enabled)
 
         bike(condition = 40, riding = true)
-        val worn = fake.game.value!!.state.vehiclePanel(player, indoors = true)
+        val worn = fake.game.value!!.state.vehiclePanel(player, indoors = true).cards.single()
         assertEquals("Worn: repair it to ride fast", worn.wornLine)
-        assertEquals("Get off", worn.action, "getting off always works")
-        assertTrue(worn.canAct)
+        assertEquals("Get off", worn.ride.label, "getting off always works")
+        assertTrue(worn.ride.enabled)
 
         bike(condition = 100)
-        assertNull(fake.game.value!!.state.vehiclePanel(player, indoors = false).repairLine)
+        assertNull(fake.game.value!!.state.vehiclePanel(player, indoors = false).cards.single().repair)
     }
 
     @Test
@@ -183,12 +189,12 @@ class BicycleViewModelTest {
         val world = world()
         world.onAction(WorldAction.OpenBag)
         world.onAction(WorldAction.ChooseBagTab(BagTab.Vehicle))
-        assertEquals("Ride", assertNotNull(world.ui.vehicle).action)
+        assertEquals("Ride", assertNotNull(world.ui.vehicle).cards.single().ride.label)
 
         world.onAction(WorldAction.Ride(VehicleKind.BICYCLE))
         assertEquals(Action.RideVehicle(VehicleKind.BICYCLE), game.sent.last())
         assertEquals(VehicleKind.BICYCLE, player.riding)
-        assertEquals("Get off", world.ui.vehicle?.action)
+        assertEquals("Get off", world.ui.vehicle?.cards?.single()?.ride?.label)
         assertEquals("On the bicycle: 12 min across the village.", world.ui.toast?.message)
         assertEquals(ToastType.Positive, world.ui.toast?.type)
 
@@ -210,6 +216,7 @@ class BicycleViewModelTest {
         assertEquals(1f, world.ui.hud!!.speedFactor)
         world.onAction(WorldAction.Ride(VehicleKind.BICYCLE))
         assertTrue(world.ui.hud!!.riding)
+        assertEquals("On the bicycle", world.ui.hud!!.ridingChip)
         assertEquals(20f / 12f, world.ui.hud!!.speedFactor)
 
         // Worn: still on the bicycle, but at walking pace.
@@ -260,8 +267,8 @@ class BicycleViewModelTest {
         // Indoors the bag's Ride is disabled with its reason, and a tap toasts it.
         world.onAction(WorldAction.OpenBag)
         world.onAction(WorldAction.ChooseBagTab(BagTab.Vehicle))
-        assertEquals("Ride outdoors", world.ui.vehicle?.action)
-        assertFalse(world.ui.vehicle!!.canAct)
+        assertEquals("Ride outdoors", world.ui.vehicle?.cards?.single()?.ride?.label)
+        assertFalse(world.ui.vehicle!!.cards.single().ride.enabled)
         game.sent.clear()
         world.onAction(WorldAction.Ride(VehicleKind.BICYCLE))
         assertTrue(game.sent.none { it is Action.RideVehicle })
@@ -278,7 +285,7 @@ class BicycleViewModelTest {
         world.onAction(WorldAction.Moved(Tile(13, 4)))
         assertEquals(Verb.Travel, world.ui.inReach?.verb)
         world.onAction(WorldAction.Use)
-        assertEquals("Bicycle · 25 min · free", assertNotNull(world.ui.travel).bicycle)
+        assertEquals("Bicycle · 25 min · free", assertNotNull(world.ui.travel).vehicle)
 
         val cash = player.cash
         world.onAction(WorldAction.Travel(walk = false, by = VehicleKind.BICYCLE))
@@ -291,9 +298,9 @@ class BicycleViewModelTest {
     @Test
     fun aWornBicycleTakesTheWalkingTimeOnTheSheet() = runTest {
         at(Clock.at(6, 0))
-        assertNull(fake.game.value!!.state.travelSheet(player).bicycle)
+        assertNull(fake.game.value!!.state.travelSheet(player).vehicle)
         bike(condition = 30)
-        assertEquals("Bicycle · 60 min · free · worn", fake.game.value!!.state.travelSheet(player).bicycle)
+        assertEquals("Bicycle · 60 min · free · worn", fake.game.value!!.state.travelSheet(player).vehicle)
     }
 
     /** One tile crossed: alternates between two open village tiles, distinct each call. */
@@ -309,11 +316,11 @@ class BicycleViewModelTest {
                 riding = VehicleKind.KARITON,
             )
         }
-        val panel = fake.game.value!!.state.vehiclePanel(player, indoors = false)
+        val panel = fake.game.value!!.state.vehiclePanel(player, indoors = false).cards.single()
         assertEquals(VehicleKind.KARITON, panel.kind)
         assertEquals("Kariton", panel.name)
-        assertEquals("60 kg · 20 min across the village", panel.line)
-        assertEquals("Get off", panel.action)
+        assertEquals("Carries 60 kg · 20 min across the village", panel.cargoLine)
+        assertEquals("Get off", panel.ride.label)
         assertEquals(1f, ridingSpeedFactor(player, tunables))
         assertEquals(6, tilesPerWalk(player, tunables))
         assertEquals("On the kariton: 20 min across the village.", firstRideToast(tunables, VehicleKind.KARITON))

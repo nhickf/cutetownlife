@@ -14,7 +14,6 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
-import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 
 /** The HUD chips while at the quarry (D-1102): rocks left today, and the carry. */
 @Composable
@@ -43,7 +42,7 @@ internal fun TravelSheetView(sheet: TravelSheet, onAction: (WorldAction) -> Unit
     ) {
         PixelText(sheet.jeep)
         PixelText(sheet.walk)
-        sheet.bicycle?.let { PixelText(it) }
+        sheet.vehicle?.let { PixelText(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {
             PixelButton(
                 "Jeep or tricycle",
@@ -53,10 +52,10 @@ internal fun TravelSheetView(sheet: TravelSheet, onAction: (WorldAction) -> Unit
             )
             PixelButton("Walk", { onAction(WorldAction.Travel(walk = true)) }, Modifier.weight(1f))
         }
-        sheet.bicycle?.let {
+        sheet.vehicleKind?.let { kind ->
             PixelButton(
-                "Bicycle",
-                { onAction(WorldAction.Travel(walk = false, by = VehicleKind.BICYCLE)) },
+                vehicleName(kind),
+                { onAction(WorldAction.Travel(walk = false, by = kind)) },
                 Modifier.fillMaxWidth(),
             )
         }

@@ -7,17 +7,21 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Vehicle
 import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.deliveryPrice
+import com.creativegrpcx.cutetownlife.core.sim.fuelPrice
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.quarryPassPrice
+import com.creativegrpcx.cutetownlife.core.sim.ridden
 import com.creativegrpcx.cutetownlife.core.sim.swingCost
 import com.creativegrpcx.cutetownlife.core.sim.vehicleSpec
 import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.tripVehicleLine
 
 /** An interactable's `use` for the jeep stop (in the village) and the exit (at the quarry): where the trips start. */
 internal const val STOP = "stop"
@@ -152,8 +156,13 @@ data class TravelSheet(
     val jeep: String,
     val walk: String,
     val canJeep: Boolean,
-    /** "Bicycle · 25 min · free" (CTL-1001; "Bicycle · 60 min · free · worn"), null without a bicycle. */
-    val bicycle: String? = null,
+    /**
+     * The vehicle row (CTL-1001, CTL-1006): the ridden vehicle's, else the bicycle's: "Motorcycle · 15 min · ₱20 fuel",
+     * "Bicycle · 60 min · free · worn"; null without either.
+     */
+    val vehicle: String? = null,
+    /** The kind [vehicle] goes by (its button's name and Travel's `by`). */
+    val vehicleKind: VehicleKind? = null,
 ) {
     /** The sheet's title. */
     val title: String get() = if (leaving) "Back to the village" else "To the quarry"
@@ -168,13 +177,17 @@ fun GameState.travelSheet(player: Player): TravelSheet {
         jeep = "Jeep or tricycle · ${pesos(fare)} · ${m.tripMinutes} min",
         walk = "Walk · free · ${m.walkMinutes} min",
         canJeep = player.cash >= fare,
-        bicycle = player.vehicles[VehicleKind.BICYCLE]?.let { v ->
+        vehicle = tripVehicle(player)?.let { v ->
             val worn = tunables.vehicleWorn(v)
             val minutes = if (worn) m.walkMinutes else tunables.vehicleSpec(v.kind)?.quarryMinutes ?: m.walkMinutes
-            "Bicycle · $minutes min · free" + if (worn) " · worn" else ""
+            tripVehicleLine(v.kind, minutes, fuelPrice(v.kind), worn)
         },
+        vehicleKind = tripVehicle(player)?.kind,
     )
 }
+
+/** The vehicle the trip sheet offers (CTL-1006): the one ridden, else the bicycle; null without either. */
+private fun tripVehicle(player: Player): Vehicle? = player.ridden ?: player.vehicles[VehicleKind.BICYCLE]
 
 /**
  * The quarry pass sheet (D-1102): the [price] and what it is, the [note] on being a side income, and **Buy** while
