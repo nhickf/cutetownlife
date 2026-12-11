@@ -17,11 +17,17 @@ import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RequestTunables
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.fixRefusal
+import com.creativegrpcx.cutetownlife.core.sim.isRiding
 import com.creativegrpcx.cutetownlife.core.sim.openRequests
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.ui.ALL_REQUESTS
+import com.creativegrpcx.cutetownlife.core.ui.DELIVERIES
+import com.creativegrpcx.cutetownlife.core.ui.NO_DELIVERIES
+import com.creativegrpcx.cutetownlife.core.ui.NO_DELIVERIES_FIT
 import com.creativegrpcx.cutetownlife.core.ui.findCostLine
 import com.creativegrpcx.cutetownlife.core.ui.findLine
 import com.creativegrpcx.cutetownlife.core.ui.findTitle
+import com.creativegrpcx.cutetownlife.core.ui.haulTitle
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.text
@@ -55,7 +61,19 @@ data class RequestCard(
     /** A lost thing (CTL-960): [have] is its cost line, [where] says what was lost and where; never "ready". */
     val find: Boolean = false,
     val where: String? = null,
+    /**
+     * A haul (CTL-1016): [where] is "Market → Eatery", [have] the cargo line ("Fits your tricycle (150 kg)"), [ready]
+     * when the ridden vehicle holds it; a [loaded] one can't be dropped (its button reads "Loaded", Disabled).
+     */
+    val haul: Boolean = false,
+    val loaded: Boolean = false,
 )
+
+/** The jobs board's request chips (CTL-1016): every request, or only the hauls ("Deliveries"). */
+enum class RequestFilter(val label: String) {
+    All(ALL_REQUESTS),
+    Deliveries(DELIVERIES),
+}
 
 /**
  * The requests as the board and the phone show them (CTL-866): the [open] ones anyone may take, the player's own
@@ -67,6 +85,9 @@ data class RequestsView(
     val mineLabel: String,
     val openEmpty: String?,
     val mineEmpty: String?,
+    /** CTL-1016: the kind chip chosen; on [RequestFilter.Deliveries] [fitsOnly] picks Fits my vehicle over All. */
+    val filter: RequestFilter = RequestFilter.All,
+    val fitsOnly: Boolean = false,
 )
 
 internal const val NO_OPEN_REQUESTS = "No requests on the board today. Villagers post new ones each morning."
@@ -82,26 +103,50 @@ internal fun requestAmount(itemId: String, count: Long): String {
     }
 }
 
-/** The requests for [player] now: open ones (oldest first) and their own. */
-internal fun GameState.requestsView(player: Player): RequestsView {
+/**
+ * The requests for [player] now: open ones (oldest first) and their own. CTL-1016: [filter] Deliveries keeps only the
+ * hauls, and then [fits] (null: while riding) only those the ridden vehicle holds.
+ */
+internal fun GameState.requestsView(
+    player: Player,
+    filter: RequestFilter = RequestFilter.All,
+    fits: Boolean? = null,
+): RequestsView {
     val max = tunables.requests.maxTaken
     val taken = requestsTakenBy(player.id)
     val blocked = if (taken.size >= max) "You have $max requests" else null
-    val open = openRequests().mapNotNull { requestCard(player, it, mine = false, blocked) }
+    val fitsOnly = filter == RequestFilter.Deliveries && (fits ?: player.isRiding)
+    val shown = openRequests().filter { request ->
+        when (filter) {
+            RequestFilter.All -> true
+
+            RequestFilter.Deliveries ->
+                request.kind == RequestKind.HAUL &&
+                    (!fitsOnly || tunables.haulFits(player, request))
+        }
+    }
+    val open = shown.mapNotNull { requestCard(player, it, mine = false, blocked) }
     val mine = taken.mapNotNull { requestCard(player, it, mine = true, null) }
+    val openEmpty = when {
+        open.isNotEmpty() -> null
+        filter == RequestFilter.All -> NO_OPEN_REQUESTS
+        fitsOnly && openRequests().any { it.kind == RequestKind.HAUL } -> NO_DELIVERIES_FIT
+        else -> NO_DELIVERIES
+    }
     return RequestsView(
         open = open,
         mine = mine,
         mineLabel = "Mine (${mine.size})",
-        openEmpty = NO_OPEN_REQUESTS.takeIf { open.isEmpty() },
+        openEmpty = openEmpty,
         mineEmpty = NO_MY_REQUESTS.takeIf { mine.isEmpty() },
+        filter = filter,
+        fitsOnly = fitsOnly,
     )
 }
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
     val villager = Roster.byId(request.requester) ?: return null
-    // Hauls (CTL-1014) come on screen with CTL-1016; until then the board doesn't show them.
-    if (request.kind == RequestKind.HAUL) return null
+    if (request.kind == RequestKind.HAUL) return haulCard(player, request, villager.id, villager.name, mine, blocked)
     val find = request.kind == RequestKind.FIND
     if (find && request.place == null) return null
     val fix = request.kind == RequestKind.FIX
@@ -142,17 +187,59 @@ private fun GameState.requestCard(player: Player, request: Request, mine: Boolea
 }
 
 /**
+ * A haul's card (CTL-1016): "Haul 120 kg rice", "Market → Eatery", the pay, the requester, the cargo line (green when
+ * the ridden vehicle holds it) and the days left; a loaded one of the player's own reads "Loaded" instead of Drop.
+ */
+private fun GameState.haulCard(
+    player: Player,
+    request: Request,
+    villagerId: String,
+    name: String,
+    mine: Boolean,
+    blocked: String?,
+): RequestCard {
+    val days = request.dueDay - date.day
+    return RequestCard(
+        requestId = request.id,
+        requester = villagerId,
+        name = name,
+        look = villagerId,
+        title = haulTitle(request.count, itemName(request.itemId)),
+        pay = pesos(request.pay),
+        have = tunables.haulCargoLine(player, request),
+        left = when {
+            days <= 0 -> "Due today"
+            days == 1 -> "Due tomorrow"
+            else -> "$days days left"
+        },
+        mine = mine,
+        ready = !request.pickedUp && tunables.haulFits(player, request),
+        canTake = !mine && blocked == null,
+        takeBlocked = if (mine) null else blocked,
+        where = request.haulRoute(),
+        haul = true,
+        loaded = mine && request.pickedUp,
+    )
+}
+
+/**
  * The villagers who carry the request mark (`Mark/Request`, D-903): the requesters of open requests while [player]
  * could take one more, and the requesters of the player's own until they are done.
  */
 internal fun GameState.requestMarks(player: Player): Set<String> {
     val taken = requestsTakenBy(player.id)
-    val open = if (taken.size < tunables.requests.maxTaken) openRequests().shown().map { it.requester } else emptyList()
-    return (open + taken.shown().map { it.requester }).toSet()
+    val open = if (taken.size <
+        tunables.requests.maxTaken
+    ) {
+        openRequests().marked().map { it.requester }
+    } else {
+        emptyList()
+    }
+    return (open + taken.marked().map { it.requester }).toSet()
 }
 
-/** The requests the screens show: all but hauls, which come on screen with CTL-1016. */
-internal fun List<Request>.shown(): List<Request> = filter { it.kind != RequestKind.HAUL }
+/** The requests whose requester carries the mark: all but hauls (CTL-1016), which go place to place, not to them. */
+internal fun List<Request>.marked(): List<Request> = filter { it.kind != RequestKind.HAUL }
 
 /** The BRING requests among these (a fix or a lost thing is done at its spot, not by handing goods over). */
 internal fun List<Request>.bring(): List<Request> = filter { it.kind == RequestKind.BRING }

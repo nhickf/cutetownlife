@@ -54,6 +54,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FundLine
 import com.creativegrpcx.cutetownlife.core.sim.Furnishings
 import com.creativegrpcx.cutetownlife.core.sim.Future
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.HAUL_QUARRY
 import com.creativegrpcx.cutetownlife.core.sim.HaggleAnswer
 import com.creativegrpcx.cutetownlife.core.sim.HearingResult
 import com.creativegrpcx.cutetownlife.core.sim.Holder
@@ -140,6 +141,7 @@ import com.creativegrpcx.cutetownlife.core.ui.FEELING_BETTER
 import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
 import com.creativegrpcx.cutetownlife.core.ui.FRANCHISE_BOUGHT
 import com.creativegrpcx.cutetownlife.core.ui.HEARING_TONIGHT
+import com.creativegrpcx.cutetownlife.core.ui.LEASE_WITHDRAWN
 import com.creativegrpcx.cutetownlife.core.ui.LEFT_LINE
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
@@ -153,6 +155,7 @@ import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
 import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
 import com.creativegrpcx.cutetownlife.core.ui.REPAIRED_TOAST
+import com.creativegrpcx.cutetownlife.core.ui.RIDE_TO_HAUL
 import com.creativegrpcx.cutetownlife.core.ui.ROUTE_FRANCHISE_BOUGHT
 import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
@@ -166,10 +169,15 @@ import com.creativegrpcx.cutetownlife.core.ui.fairEnteredToast
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
 import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
+import com.creativegrpcx.cutetownlife.core.ui.haulDoneToast
+import com.creativegrpcx.cutetownlife.core.ui.haulLoadedToast
+import com.creativegrpcx.cutetownlife.core.ui.haulNeedsCargo
 import com.creativegrpcx.cutetownlife.core.ui.helperChosenToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.leaseEndedToast
+import com.creativegrpcx.cutetownlife.core.ui.leaseOfferedToast
+import com.creativegrpcx.cutetownlife.core.ui.leasedFromToast
 import com.creativegrpcx.cutetownlife.core.ui.leasedToast
 import com.creativegrpcx.cutetownlife.core.ui.leftToast
 import com.creativegrpcx.cutetownlife.core.ui.licenseResultLine
@@ -249,6 +257,8 @@ data class HudUi(
     val ridingChip: String? = null,
     /** The terminal line chip (CTL-1009): "Line · 2nd" while in line; null out of it. */
     val lineChip: String? = null,
+    /** The cargo chip (CTL-1016): "Cargo 120 / 150 kg" while a haul is loaded; null otherwise. */
+    val cargoChip: String? = null,
     /**
      * The walker's speed factor while riding a bicycle that isn't worn (CTL-1001): footCrossMinutes / bicycleCrossMinutes
      * (20 / 12), 1 otherwise. A flag in the state, never per frame.
@@ -593,6 +603,9 @@ data class WorldUiState(
     val jobsOpen: Boolean = false,
     /** The jobs board's tab (CTL-866): Jobs, Requests or Mine. */
     val jobsTab: JobsTab = JobsTab.Jobs,
+    /** CTL-1016: the jobs board's request chip, and on Deliveries Fits my vehicle (null: while riding). */
+    val requestFilter: RequestFilter = RequestFilter.All,
+    val deliveriesFit: Boolean? = null,
     /** The villagers who carry the request mark over their head (CTL-866, D-903), by id. */
     val requestMarks: Set<String> = emptySet(),
     /** The fix spots with a fix request on the board (CTL-892): where the broken-thing decals stand. */
@@ -705,6 +718,15 @@ sealed interface WorldAction {
 
     /** The jobs board's tab: Jobs, Requests or Mine (CTL-866). */
     data class ChooseJobsTab(val tab: JobsTab) : WorldAction
+
+    /** The jobs board's request chip (CTL-1016): All or Deliveries. */
+    data class ChooseRequestFilter(val filter: RequestFilter) : WorldAction
+
+    /** On Deliveries (CTL-1016): Fits my vehicle ([fits]) or All. */
+    data class ChooseDeliveriesFit(val fits: Boolean) : WorldAction
+
+    /** The lease-out row's boundary stepper (CTL-1016): ₱50 up or down, inside the allowed range. */
+    data class StepLeaseBoundary(val up: Boolean) : WorldAction
 
     /** **Take it** on a request's card, on the jobs board or the phone (CTL-866, D-903). */
     data class TakeRequest(val requestId: Int) : WorldAction
@@ -1977,6 +1999,10 @@ class WorldViewModel(
     /** The jeepney trips driven each day (CTL-1015), for the night's lines. */
     private val jeepneyByDay = mutableMapOf<Int, JeepneyDay>()
 
+    /** CTL-1016: the hauls' pay delivered each day (the night's Deliveries line), and the boundaries between players. */
+    private val haulPayByDay = mutableMapOf<Int, Long>()
+    private val boundaryByDay = mutableMapOf<Int, List<BoundaryPart>>()
+
     /** The day the player was last seen in the terminal line (CTL-1009): leaving it that day toasts. */
     private var inLineOn = 0
 
@@ -2186,7 +2212,7 @@ class WorldViewModel(
             market = visit?.takeIf { !it.talking && it.counter == Counter.WHOLESALE_MARKET }
                 ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
             store = visit?.takeIf { !it.talking && it.counter == Counter.HARDWARE_STORE }
-                ?.let { world.storeSheet(player, it.storeTab, it.endingLease) },
+                ?.let { world.storeSheet(player, it.storeTab, it.endingLease, it.leaseBoundary) },
             stall = atStall?.let { world.stallSheet(player, it.selected, it.quantity, it.tier) },
             haggle = player.haggle?.let { world.haggleUi(player, it) },
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
@@ -2225,7 +2251,11 @@ class WorldViewModel(
                     PhoneSheet.MapApp(
                         world.phoneMap(player, village, grid, you, phoneAt.selected) { place ->
                             villagePlaces()?.placeTile(place)
-                        }.copy(tab = phoneAt.tab, region = region),
+                        }.let { map ->
+                            // CTL-1016: the haul's from and to places are marked like a taken fix's spot.
+                            val hauls = world.haulMarks(player, village) { villagePlaces()?.placeTile(it) }
+                            map.copy(tab = phoneAt.tab, region = region, fixMarks = map.fixMarks + hauls)
+                        },
                     )
                 }
 
@@ -2307,7 +2337,10 @@ class WorldViewModel(
             fund = world.fundSheet(player, ui.fundTab, ui.donateAmount).takeIf { ui.orePlace == OrePlace.Fund },
             projects = world.projectSheet(player).takeIf { ui.projectsOpen },
             jobs = if (ui.jobsOpen) {
-                world.jobsBoard(player).copy(tab = ui.jobsTab, requests = world.requestsView(player))
+                world.jobsBoard(player).copy(
+                    tab = ui.jobsTab,
+                    requests = world.requestsView(player, ui.requestFilter, ui.deliveriesFit),
+                )
             } else {
                 null
             },
@@ -2416,6 +2449,8 @@ class WorldViewModel(
                             morning,
                             ridesByDay[night.night.day] ?: 0,
                             jeepneyByDay[night.night.day],
+                            haulPayByDay[night.night.day] ?: 0L,
+                            boundaryByDay[night.night.day].orEmpty(),
                         ),
                         // One card per landfall: the night that brought it is sent once (CTL-813).
                         landfall = night.landfall?.let { storm ->
@@ -2717,6 +2752,9 @@ class WorldViewModel(
                 // CTL-1015: the jeepney trips driven today (the night's driver adds his after the day has turned).
                 jeepneyByDay[day] = state.jeepneyDay(running.player)
                 jeepneyByDay.keys.removeAll { it < day - 2 }
+                // CTL-1016: tonight's boundaries by player, from the leases as they stand in the evening.
+                boundaryByDay[day] = state.boundaryParts(running.player)
+                boundaryByDay.keys.removeAll { it < day - 2 }
                 val inLine = running.playerId in state.terminal.line
                 if (!inLine && inLineOn == day && running.player.bedtime == null) toast(LEFT_LINE, ToastType.Info)
                 inLineOn = if (inLine) day else 0
@@ -2846,6 +2884,18 @@ class WorldViewModel(
             is WorldAction.WorkJob -> workJob(action.job)
 
             is WorldAction.ChooseJobsTab -> local.update { it.copy(jobsTab = action.tab) }
+
+            is WorldAction.ChooseRequestFilter -> local.update { it.copy(requestFilter = action.filter) }
+
+            is WorldAction.StepLeaseBoundary -> game.game.value?.state?.let { world ->
+                shop.update { visit ->
+                    visit?.copy(
+                        leaseBoundary = world.steppedBoundary(world.leaseBoundary(visit.leaseBoundary), action.up),
+                    )
+                }
+            }
+
+            is WorldAction.ChooseDeliveriesFit -> local.update { it.copy(deliveriesFit = action.fits) }
 
             is WorldAction.TakeRequest -> requestAct(Action.TakeRequest(action.requestId)) { before ->
                 val card = before.state.requestsView(before.player).open.firstOrNull {
@@ -4653,6 +4703,21 @@ class WorldViewModel(
         return world.findPlaces().mapNotNull { place -> places.placeTile(place)?.let { place to it } }.toMap()
     }
 
+    /**
+     * The tile of [world]'s haul stop for the player (CTL-1016) on [map]: a village place's search tile, or the quarry
+     * map's arrive spawn for a quarry load.
+     */
+    private fun haulTiles(world: GameState, map: TiledMap): Map<String, Tile> {
+        val running = game.game.value ?: return emptyMap()
+        val place = world.haulStop(running.player) ?: return emptyMap()
+        val tile = when {
+            place == HAUL_QUARRY -> quarryHaulTile(map).takeIf { map.id == QUARRY_MAP }
+            map.id != VILLAGE -> null
+            else -> villagePlaces()?.takeIf { it.village === map }?.placeTile(place)
+        }
+        return tile?.let { mapOf(place to it) }.orEmpty()
+    }
+
     /** What the context button offers: a thing or door in reach first (D-603's order), else a plot. */
     private fun target(
         running: RunningGame,
@@ -4676,6 +4741,10 @@ class WorldViewModel(
         }
         // CTL-904: on the wedding day at its place the Wedding verb wins over everything in reach for its two hours.
         running.state.weddingVerb(player, map, tile)?.let { return it }
+        // CTL-1016: on or beside the haul's tile, Load / Deliver wins over whatever else stands at the place.
+        map.haulThings(haulTiles(running.state, map)).firstOrNull { it.beside(map, tile) }?.let { thing ->
+            running.state.haulVerb(player, thing.haulSpot.orEmpty())?.let { return it.copy(interactable = thing) }
+        }
         inReach(map, tile, player.clock, hidden, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
                 return near.copy(blocked = Blocked("No stall", "You don't lease a stall. The Village Hall rents them."))
@@ -4827,6 +4896,10 @@ class WorldViewModel(
             Verb.Fix -> fixSpot(target)
 
             Verb.Search -> searchSpot(target)
+
+            Verb.Load -> haulAt(target)
+
+            Verb.Deliver -> haulAt(target)
 
             Verb.Wedding -> startWedding()
 
@@ -5695,6 +5768,44 @@ class WorldViewModel(
         }
     }
 
+    /**
+     * Load or Deliver at the player's haul stop (CTL-1016): PickUpHaul(id, place) ("Loaded 120 kg rice. Take it to the
+     * Eatery."), or FinishRequest(id, place): the pay and XP float and "Delivered: Rosa paid ₱180. +10 Labor XP".
+     */
+    private fun haulAt(target: InReach) {
+        val place = target.interactable?.haulSpot ?: return
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val request = before.state.myHaul(before.player) ?: return@launch
+            val loading = !request.pickedUp
+            val action = if (loading) Action.PickUpHaul(request.id, place) else Action.FinishRequest(request.id, place)
+            val outcome = game.act(action) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != before.state.date) return@launch
+            if (loading) {
+                toast(
+                    haulLoadedToast(request.count, itemName(request.itemId), request.to.orEmpty()),
+                    ToastType.Positive,
+                )
+                return@launch
+            }
+            val day = after.state.date.day
+            haulPayByDay[day] = (haulPayByDay[day] ?: 0L) + request.pay
+            haulPayByDay.keys.removeAll { it < day - 2 }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player))) }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+            val xp = after.player.xp(Skill.LABOR) - before.player.xp(Skill.LABOR)
+            val name = Roster.byId(request.requester)?.name ?: request.requester
+            toast(haulDoneToast(name, request.pay, xp.toInt()), ToastType.Positive)
+        }
+    }
+
     /** **Get it** (CTL-1009): BuyFranchise; accepted, the card closes and a toast says where to drive. */
     private fun buyFranchise() {
         if (!local.value.franchiseOpen) return
@@ -6173,8 +6284,18 @@ class WorldViewModel(
                 shop.update { it?.copy(endingLease = true) }
                 return
             } else {
-                Action.LeaseTricycle()
+                Action.LeaseTricycle(item.from)
             }
+
+            // CTL-1016: offer your tricycle at the stepper's boundary, or take the offer down.
+            is StoreItem.LeaseOut -> {
+                val world = game.game.value?.state ?: return
+                Action.OfferLease(item.kind, world.leaseBoundary(shop.value?.leaseBoundary))
+            }
+
+            StoreItem.WithdrawLease -> Action.WithdrawLease
+
+            is StoreItem.LeasedTo -> return
 
             StoreItem.Mansion -> return
         }
@@ -6187,7 +6308,15 @@ class WorldViewModel(
                 // CTL-966: the kitchen is good as new.
                 StoreItem.RepairKitchen -> REPAIRED_TOAST
 
-                is StoreItem.Lease -> after.state.leasePrice(item.kind).let { leasedToast(item.kind, it) }
+                is StoreItem.Lease -> item.from?.let { owner ->
+                    val pesos = after.player.lease?.pesos ?: 0L
+                    leasedFromToast(after.state.players.firstOrNull { it.id == owner }?.name ?: owner, item.kind, pesos)
+                } ?: after.state.leasePrice(item.kind).let { leasedToast(item.kind, it) }
+
+                is StoreItem.LeaseOut -> after.state.leaseOffers.firstOrNull { it.owner == after.playerId }
+                    ?.let { leaseOfferedToast(item.kind, it.pesos) } ?: "$name: done."
+
+                StoreItem.WithdrawLease -> LEASE_WITHDRAWN
 
                 // CTL-1015: a Town vehicle is ordered from the City and comes in the morning.
                 is StoreItem.Vehicle -> if (after.player.vehicleOrder?.kind == item.kind) {
@@ -7931,6 +8060,8 @@ private data class ShopVisit(
     val storeTab: StoreTab = StoreTab.Tools,
     /** CTL-1006: the question before the lease ends is up over the Vehicles tab. */
     val endingLease: Boolean = false,
+    /** CTL-1016: the lease-out row's boundary (null: Raf's, inside the range). */
+    val leaseBoundary: Long? = null,
     val coopTab: CoopTab = CoopTab.Animals,
     /** CTL-908: the pet treat stepper on the cooperative's Bait tab (null: 1). */
     val treatQuantity: Long? = null,
@@ -8319,7 +8450,7 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.WithDriver -> "Your driver has it out today."
 
-    // CTL-1013: leasing a tricycle to another player (its screen is CTL-1016).
+    // CTL-1013: leasing a tricycle to another player (on screen since CTL-1016).
     is Rejection.LeasedOut -> "Your ${vehicleName(kind).lowercase()} is leased out."
 
     Rejection.OfferGone -> "That tricycle isn't for lease any more."
@@ -8331,6 +8462,17 @@ internal fun Rejection.message(): String = when (this) {
     Rejection.NoLeaseOffer -> "You have no tricycle up for lease."
 
     is Rejection.BoundaryOutOfRange -> "Ask ${pesos(min)} to ${pesos(max)} a day."
+
+    // CTL-1016: hauling.
+    is Rejection.NotAHaul -> "That request isn't a delivery."
+
+    is Rejection.HaulLoaded -> "That load is on your vehicle already: deliver it."
+
+    is Rejection.HaulNotLoaded -> "Load it first, where it waits."
+
+    Rejection.NotRiding -> RIDE_TO_HAUL
+
+    is Rejection.CargoTooSmall -> haulNeedsCargo(needed) + ": yours holds $have kg."
 
     Rejection.TestedToday -> "One try a day: test again tomorrow."
 
@@ -8378,6 +8520,7 @@ private fun hudOf(running: RunningGame): HudUi {
         riding = player.isRiding,
         ridingChip = player.riding?.let(::ridingChip),
         lineChip = running.state.lineChipOf(player),
+        cargoChip = running.state.cargoChipOf(player),
         speedFactor = ridingSpeedFactor(player, running.state.tunables),
     )
 }
