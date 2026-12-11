@@ -596,6 +596,7 @@ private class Night(private val evening: GameState) {
                         .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
                         .charge(fuelDue, unpaidRent = false).flow(MoneyFlow.FUEL, -fuelDue)
                         .charge(leaseDue, unpaidRent = false).flow(MoneyFlow.LEASE, -leaseDue)
+                        .copy(leaseEnded = null)
                     // A moved-out child's letter on the season's first morning, before the loan (CTL-971).
                     val (lettered, writers) = if (newSeason) state.withLetters(billed) else billed to emptyList()
                     writers.forEach {

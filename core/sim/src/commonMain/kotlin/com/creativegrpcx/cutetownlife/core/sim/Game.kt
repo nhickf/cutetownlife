@@ -466,6 +466,8 @@ data class Player(
     val licenseTestedOn: Int? = null,
     /** The vehicle the player leases (CTL-1004, [Action.LeaseTricycle]); null: none. It is in [vehicles], leased. */
     val lease: Lease? = null,
+    /** A lease ended today (CTL-1004, [Action.EndLease]): that day's boundary and fuel are still paid tonight. */
+    val leaseEnded: LeaseEnded? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.

@@ -44,6 +44,14 @@ data class Vehicle(
 data class Lease(val kind: VehicleKind, val since: Int)
 
 /**
+ * A lease ended during the day (CTL-1004, [Action.EndLease]): the [kind] and the [day] ([GameDate.day]) it was held,
+ * and whether it was [ridden] that day. That night still pays the day's boundary and, when ridden, its fuel; leasing
+ * again the same day picks the day up again, so it is never charged twice. Cleared the night it is charged.
+ */
+@Serializable
+data class LeaseEnded(val kind: VehicleKind, val day: Int, val ridden: Boolean)
+
+/**
  * One kind's numbers (CTL-1002, D-1502): its [pricePesos] (before inflation), the [minutesAcross] the village, the
  * [cargoKg] a quarry trip carries with it, the [fuelPesosPerDay] a ridden day costs (CTL-1004 charges it), whether it
  * [needsLicense] (CTL-1004), the condition lost the night after a ridden day ([wearPerDay]), a quarry trip's
@@ -318,37 +326,59 @@ fun GameState.fuelPrice(kind: VehicleKind): Long {
     return roundDiv(base * tunables.government.town.vehicles.fuelHikePercent, 100)
 }
 
-/** Tonight's fuel for [player]: [fuelPrice] for each vehicle ridden today ([Vehicle.riddenOn], CTL-1004). */
-internal fun GameState.fuelTonight(player: Player): Long =
-    player.vehicles.values.filter { it.riddenOn == date.day }.sumOf { fuelPrice(it.kind) }
+/** [player]'s lease ended today ([Player.leaseEnded]), or null (CTL-1004). */
+private fun GameState.endedToday(player: Player): LeaseEnded? = player.leaseEnded?.takeIf { it.day == date.day }
 
-/** Tonight's boundary for [player]'s lease ([leasePrice]), 0 without one (CTL-1004). */
-internal fun GameState.leaseTonight(player: Player): Long = player.lease?.let { leasePrice(it.kind) } ?: 0L
+/**
+ * Tonight's fuel for [player]: [fuelPrice] for each vehicle ridden today ([Vehicle.riddenOn], CTL-1004), and for a
+ * lease ended today on a ridden day ([Player.leaseEnded]).
+ */
+internal fun GameState.fuelTonight(player: Player): Long {
+    val ridden = player.vehicles.values.filter { it.riddenOn == date.day }.sumOf { fuelPrice(it.kind) }
+    val ended = endedToday(player)?.takeIf { it.ridden && it.kind !in player.vehicles }?.let { fuelPrice(it.kind) }
+    return ridden + (ended ?: 0L)
+}
+
+/**
+ * Tonight's boundary for [player]'s lease ([leasePrice]) (CTL-1004): every night a lease is held, and the night of a
+ * day a lease ended ([Player.leaseEnded]); once a night. 0 without either.
+ */
+internal fun GameState.leaseTonight(player: Player): Long {
+    val kind = player.lease?.kind ?: endedToday(player)?.kind ?: return 0L
+    return leasePrice(kind)
+}
 
 /** [Action.LeaseTricycle]: a leased tricycle in [Player.vehicles] and [Player.lease], an errand at the Hardware Store. */
 internal fun GameState.leaseTricycle(actor: String): Outcome {
     leaseRefusal(actor)?.let { return reject(it) }
     val kind = VehicleKind.TRICYCLE
     val today = date.day
+    // Leased again the day a lease ended: the same day, charged once (its ridden day keeps its fuel once too).
+    val ended = player(actor).leaseEnded?.takeIf { it.day == today && it.kind == kind }
     return spend(tunables.errandCost, actor) {
         it.copy(
-            vehicles = it.vehicles + (kind to Vehicle(kind, leased = true)),
+            vehicles =
+                it.vehicles + (kind to Vehicle(kind, riddenOn = today.takeIf { ended?.ridden == true }, leased = true)),
             lease = Lease(kind, since = today),
+            leaseEnded = it.leaseEnded.takeIf { ended == null },
         )
     }
 }
 
 /**
- * [Action.EndLease]: the leased vehicle goes back to its owner (off it first when riding it); no clock, nothing
- * charged tonight. [Rejection.NotLeasing] without a lease.
+ * [Action.EndLease]: the leased vehicle goes back to its owner (off it first when riding it); no clock. Today is still
+ * paid tonight: the boundary, and the fuel when it was ridden ([Player.leaseEnded]). [Rejection.NotLeasing] without a
+ * lease.
  */
 internal fun GameState.endLease(actor: String): Outcome {
     val lease = player(actor).lease ?: return reject(Rejection.NotLeasing)
+    val today = date.day
     return Outcome(
         updatePlayer(actor) {
             it.copy(
                 vehicles = it.vehicles - lease.kind,
                 lease = null,
+                leaseEnded = LeaseEnded(lease.kind, today, ridden = it.vehicles[lease.kind]?.riddenOn == today),
                 riding = it.riding.takeUnless { r -> r == lease.kind },
             )
         },

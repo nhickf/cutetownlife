@@ -119,7 +119,7 @@ object SaveCodec {
     )
 
     /**
-     * Version 72 → 73: the motorcycle and the tricycle (CTL-1004). Nobody leases ([Player.lease] null, no vehicle
+     * Version 72 → 73: the motorcycle and the tricycle (CTL-1004). Nobody leases ([Player.lease] and [Player.leaseEnded] null, no vehicle
      * [Vehicle.leased]) and [VehicleTunables.fuelHikePercent] is at its default, which the defaults give. A saved
      * [VehicleTunables.table] gets the motorcycle's and the tricycle's default rows; a saved row of the same kind is kept.
      */

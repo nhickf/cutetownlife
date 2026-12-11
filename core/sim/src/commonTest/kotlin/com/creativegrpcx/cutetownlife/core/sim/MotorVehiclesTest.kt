@@ -215,7 +215,7 @@ class MotorVehiclesTest {
     }
 
     @Test
-    fun endingTheLeaseGivesItBackAndStopsTheBoundary() {
+    fun endingTheLeaseStillPaysThatDayAndStopsTheBoundary() {
         val riding = licensed.act(Action.LeaseTricycle).act(Action.RideVehicle(VehicleKind.TRICYCLE))
         val clock = riding.player.clock
         val ended = riding.act(Action.EndLease)
@@ -224,9 +224,26 @@ class MotorVehiclesTest {
         assertNull(ended.player.riding)
         assertEquals(clock, ended.player.clock, "no clock")
         assertEquals(Rejection.NotLeasing, ended.refused(Action.EndLease))
+        assertEquals(LeaseEnded(VehicleKind.TRICYCLE, day = 1, ridden = true), ended.player.leaseEnded)
         val night = ended.act(Action.Sleep)
-        assertEquals(0L, night.night.lease)
-        assertEquals(0L, night.night.fuel, "given back before the night: no fuel either")
+        assertEquals(300L, night.night.lease, "the day it was held still pays its boundary")
+        assertEquals(30L, night.night.fuel, "and its fuel: it was ridden")
+        assertNull(night.player.leaseEnded)
+        val nextNight = night.act(Action.Sleep)
+        assertEquals(0L, nextNight.night.lease, "given back: nothing the next night")
+        assertEquals(0L, nextNight.night.fuel)
+        // Leased again the same day: that day is charged once.
+        val again = ended.act(Action.LeaseTricycle)
+        assertNull(again.player.leaseEnded)
+        val twice = again.act(Action.RideVehicle(VehicleKind.TRICYCLE)).act(Action.Sleep)
+        assertEquals(300L, twice.night.lease, "one boundary for the day")
+        assertEquals(30L, twice.night.fuel, "one day's fuel")
+        assertEquals(300L, again.act(Action.Sleep).night.lease)
+        assertEquals(30L, again.act(Action.Sleep).night.fuel, "the ridden day's fuel stays once leased again")
+        // Ended on a day it wasn't ridden: the boundary only.
+        val parked = licensed.act(Action.LeaseTricycle).act(Action.EndLease).act(Action.Sleep)
+        assertEquals(300L, parked.night.lease)
+        assertEquals(0L, parked.night.fuel)
         // Riding another kind stays on it.
         val onMoto = licensed.owning(VehicleKind.MOTORCYCLE).act(Action.LeaseTricycle)
             .act(Action.RideVehicle(VehicleKind.MOTORCYCLE)).act(Action.EndLease)
