@@ -2199,6 +2199,17 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            and tilesPerWalk sends one Walk(1) per 10 tiles (6 on foot or worn); a door into a room sends RideVehicle(false);
                            the HUD clock's "On the bicycle" chip; firstRideToast (VM memory); the trip sheet's TravelSheet.bicycle ->
                            Travel(walk, by = BICYCLE)
+                           Vehicles on screen (CTL-1006, D-1502; Shops.kt, Vehicles.kt, core:ui VehicleTexts.kt): the Hardware Store's
+                           StoreTab.Vehicles after Furniture (the bicycle left Tools): a row a kind the table sells ("60 kg · 20 min
+                           across the village · no fuel", "40 kg · 7 min · ₱20 fuel a day ridden" from fuelPrice), Buy · ₱N / Owned,
+                           LICENSE_NEEDED under a motor row without a license (it still buys), StoreItem.Lease (Lease · ₱300 a day ->
+                           LeaseTricycle; End lease asks: StoreSheet.endLease, ConfirmEndLease -> EndLease), repair rows for each owned
+                           vehicle below 100 or broken; StoreSheet.note FUEL_INDEX_LINE while a fuel event runs. The bag's Vehicle tab
+                           (VehiclePanel: license line, a VehicleCard an owned or leased vehicle: condition bar amber below 50 / red
+                           broken, fuel, cargo, parkedLine (carport), Ride / Get off (Disabled Broken down / License needed / Ride
+                           outdoors), WorldAction.RepairVehicle, WorldAction.CallMechanic while broken, each Disabled with the engine's
+                           words). HudUi.ridingChip "On the motorcycle"; one first-ride toast a kind; TravelSheet.vehicle /
+                           vehicleKind (was .bicycle): the ridden vehicle's row, else the bicycle's; the night's VEHICLES line "Vehicles"
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

@@ -108,6 +108,7 @@ class BicycleScreenshotTest {
                 stamina = 76,
                 maxStamina = 100,
                 riding = riding,
+                ridingChip = if (riding) "On the bicycle" else null,
                 speedFactor = if (riding) 20f / 12 else 1f,
             ),
             map = map,

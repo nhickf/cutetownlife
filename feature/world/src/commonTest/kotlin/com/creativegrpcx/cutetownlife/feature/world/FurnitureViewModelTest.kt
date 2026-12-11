@@ -76,7 +76,7 @@ class FurnitureViewModelTest {
     @Test
     fun theFurnitureTabComesAfterHouse() {
         assertEquals(
-            listOf("Tools", "Stall", "House", "Furniture", "Sell"),
+            listOf("Tools", "Stall", "House", "Furniture", "Vehicles", "Sell"),
             StoreTab.entries.map { it.label },
         )
     }

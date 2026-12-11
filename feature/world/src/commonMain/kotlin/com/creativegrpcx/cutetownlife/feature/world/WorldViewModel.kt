@@ -112,6 +112,7 @@ import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.isRiding
 import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
+import com.creativegrpcx.cutetownlife.core.sim.leasePrice
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.photo
 import com.creativegrpcx.cutetownlife.core.sim.photoInUse
@@ -156,7 +157,10 @@ import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
 import com.creativegrpcx.cutetownlife.core.ui.helperChosenToast
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.label
+import com.creativegrpcx.cutetownlife.core.ui.leaseEndedToast
+import com.creativegrpcx.cutetownlife.core.ui.leasedToast
 import com.creativegrpcx.cutetownlife.core.ui.leftToast
+import com.creativegrpcx.cutetownlife.core.ui.mechanicDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.ownLifeChosenToast
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -164,6 +168,7 @@ import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
+import com.creativegrpcx.cutetownlife.core.ui.ridingChip
 import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
 import com.creativegrpcx.cutetownlife.core.ui.skimToast
 import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
@@ -221,8 +226,10 @@ data class HudUi(
     val sickUntil: String? = null,
     /** True while the kitchen is scorched (CTL-966): the Scorched chip under the stamina bar. */
     val scorched: Boolean = false,
-    /** True while riding the bicycle (CTL-1001): the "On the bicycle" chip. */
+    /** True while riding (CTL-1001): the riding chip. */
     val riding: Boolean = false,
+    /** The riding chip's words (CTL-1006): "On the motorcycle"; null on foot. */
+    val ridingChip: String? = null,
     /**
      * The walker's speed factor while riding a bicycle that isn't worn (CTL-1001): footCrossMinutes / bicycleCrossMinutes
      * (20 / 12), 1 otherwise. A flag in the state, never per frame.
@@ -708,6 +715,9 @@ sealed interface WorldAction {
     /** Buy or repair at the Hardware Store. */
     data class BuyAtStore(val item: StoreItem) : WorldAction
 
+    /** The answer to [StoreSheet.endLease] (CTL-1006): end the lease, or keep it. */
+    data class ConfirmEndLease(val end: Boolean) : WorldAction
+
     /** A good from the bag on the stall sheet. */
     data class SelectStallGood(val itemId: String) : WorldAction
 
@@ -826,6 +836,12 @@ sealed interface WorldAction {
      * Get on [kind] (or off with null) (CTL-1001, CTL-1002): the Vehicle tab's Ride / Get off -> Action.RideVehicle.
      */
     data class Ride(val kind: VehicleKind?) : WorldAction
+
+    /** The bag's **Repair at the Hardware Store** on [kind]'s card (CTL-1006) -> Action.RepairVehicle. */
+    data class RepairVehicle(val kind: VehicleKind) : WorldAction
+
+    /** The bag's **Call a mechanic** on a broken [kind]'s card (CTL-1006) -> Action.CallMechanic. */
+    data class CallMechanic(val kind: VehicleKind) : WorldAction
 
     /** Buy the quarry pass at the Village Hall's desk. */
     data object BuyPass : WorldAction
@@ -1819,8 +1835,8 @@ class WorldViewModel(
     private var pendingMeal: Action? = null
     private var tilesWalked = 0
 
-    /** True once the first-ride toast has shown in this game (CTL-1001; VM memory, not saved). */
-    private var rideToasted = false
+    /** The kinds whose first ride has toasted (CTL-1006: one toast a kind; VM memory, not saved). */
+    private val rideToasted = mutableSetOf<VehicleKind>()
     private var arrivals = 0
     private var feedbacks = 0
     private var casts = 0
@@ -2029,7 +2045,7 @@ class WorldViewModel(
             market = visit?.takeIf { !it.talking && it.counter == Counter.WHOLESALE_MARKET }
                 ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
             store = visit?.takeIf { !it.talking && it.counter == Counter.HARDWARE_STORE }
-                ?.let { world.storeSheet(player, it.storeTab) },
+                ?.let { world.storeSheet(player, it.storeTab, it.endingLease) },
             stall = atStall?.let { world.stallSheet(player, it.selected, it.quantity, it.tier) },
             haggle = player.haggle?.let { world.haggleUi(player, it) },
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
@@ -2668,6 +2684,14 @@ class WorldViewModel(
 
             is WorldAction.Ride -> ride(action.kind)
 
+            is WorldAction.RepairVehicle -> shopAct(Action.RepairVehicle(action.kind)) { before, after ->
+                "${vehicleName(action.kind)} repaired for ${pesos(before.player.cash - after.player.cash)}."
+            }
+
+            is WorldAction.CallMechanic -> shopAct(Action.CallMechanic(action.kind)) { before, after ->
+                mechanicDoneToast(action.kind, before.player.cash - after.player.cash)
+            }
+
             is WorldAction.EnterCave -> caveAct(Action.EnterCave(action.floor), closeSheet = true)
 
             WorldAction.LeaveCave -> caveAct(Action.LeaveCave)
@@ -3261,6 +3285,14 @@ class WorldViewModel(
             is WorldAction.ChooseStoreTab -> shop.update { it?.copy(storeTab = action.tab) }
 
             is WorldAction.BuyAtStore -> buyAtStore(action.item)
+
+            is WorldAction.ConfirmEndLease -> {
+                val ask = state.value.store?.endLease
+                shop.update { it?.copy(endingLease = false) }
+                if (action.end && ask != null) {
+                    shopAct(Action.EndLease) { _, _ -> leaseEndedToast(ask.kind) }
+                }
+            }
 
             is WorldAction.SelectStallGood -> stallVisit.update { it?.copy(selected = action.itemId, quantity = null) }
 
@@ -4115,6 +4147,8 @@ class WorldViewModel(
 
             ui.takeDown != null -> onAction(WorldAction.ConfirmTakeDown(takeDown = false))
 
+            ui.store?.endLease != null -> onAction(WorldAction.ConfirmEndLease(end = false))
+
             ui.rentStall != null -> onAction(WorldAction.ConfirmRentStall(rent = false))
 
             ui.shift != null -> onAction(WorldAction.DismissShift)
@@ -4266,8 +4300,7 @@ class WorldViewModel(
                 toast(it.message(), ToastType.Warning)
                 return@launch
             }
-            if (on && !rideToasted) {
-                rideToasted = true
+            if (on && rideToasted.add(kind!!)) {
                 toast(firstRideToast(running.state.tunables, kind!!), ToastType.Positive)
             }
         }
@@ -5686,13 +5719,29 @@ class WorldViewModel(
     private fun buyAtStore(item: StoreItem) {
         val action = when (item) {
             is StoreItem.Buy -> Action.BuyUpgrade(item.upgrade)
+
             is StoreItem.Repair -> Action.RepairTool(item.tool)
+
             StoreItem.Trap -> Action.BuyTrap
+
             StoreItem.Backpack -> Action.BuyBackpack
+
             is StoreItem.Furniture -> Action.BuyFurniture(item.kind)
+
             StoreItem.RepairKitchen -> Action.RepairKitchen
+
             is StoreItem.Vehicle -> Action.BuyVehicle(item.kind)
+
             is StoreItem.RepairVehicle -> Action.RepairVehicle(item.kind)
+
+            // CTL-1006: ending a lease asks first; leasing pays nothing now.
+            is StoreItem.Lease -> if (game.game.value?.player?.lease != null) {
+                shop.update { it?.copy(endingLease = true) }
+                return
+            } else {
+                Action.LeaseTricycle
+            }
+
             StoreItem.Mansion -> return
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
@@ -5703,6 +5752,8 @@ class WorldViewModel(
 
                 // CTL-966: the kitchen is good as new.
                 StoreItem.RepairKitchen -> REPAIRED_TOAST
+
+                is StoreItem.Lease -> after.state.leasePrice(item.kind).let { leasedToast(item.kind, it) }
 
                 else -> "$name: done for $paid."
             }
@@ -7434,6 +7485,8 @@ private data class ShopVisit(
     val selected: String? = null,
     val quantity: Long? = null,
     val storeTab: StoreTab = StoreTab.Tools,
+    /** CTL-1006: the question before the lease ends is up over the Vehicles tab. */
+    val endingLease: Boolean = false,
     val coopTab: CoopTab = CoopTab.Animals,
     /** CTL-908: the pet treat stepper on the cooperative's Bait tab (null: 1). */
     val treatQuantity: Long? = null,
@@ -7498,9 +7551,9 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.NotSold -> "Teddy doesn't sell a ${vehicleName(kind).lowercase()} yet."
 
-    is Rejection.NoVehicle -> "You have no bicycle."
+    is Rejection.NoVehicle -> "You have no vehicle of that kind."
 
-    is Rejection.NotWorn -> "The bicycle is like new."
+    is Rejection.NotWorn -> "It is like new."
 
     is Rejection.NeedsLicense -> "A ${vehicleName(kind).lowercase()} needs a driver's license."
 
@@ -7810,6 +7863,7 @@ private fun hudOf(running: RunningGame): HudUi {
         sickUntil = player.sick?.let(::sickUntilLabel),
         scorched = player.scorched != null,
         riding = player.isRiding,
+        ridingChip = player.riding?.let(::ridingChip),
         speedFactor = ridingSpeedFactor(player, running.state.tunables),
     )
 }
