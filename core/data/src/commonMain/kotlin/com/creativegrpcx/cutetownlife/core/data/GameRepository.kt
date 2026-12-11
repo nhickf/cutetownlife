@@ -136,6 +136,12 @@ interface GameRepository {
     /** A server world that gave up reconnecting ([Connection.GaveUp]) tries again (CTL-989); otherwise nothing. */
     suspend fun reconnect() {}
 
+    /**
+     * "While you were away" was read (CTL-990): a server world drops [ServerInfo.awayNights], so the card shows once.
+     * Offline nothing happens.
+     */
+    suspend fun awayNightsSeen() {}
+
     /** Saves and stops the running game (back to the title). */
     suspend fun close()
 

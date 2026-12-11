@@ -21,6 +21,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.NightSummary
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.PlayerAction
+import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.newSolo
@@ -133,6 +134,16 @@ class FakeGameRepository(
     /** Every [moved] call (CTL-989): map, x, y. */
     val moves = mutableListOf<Triple<String, Int, Int>>()
 
+    /** Every action [act] was given, accepted or not (CTL-990). */
+    val acted = mutableListOf<Action>()
+
+    /** When set, [act] refuses every action with it, as a host would (CTL-990). */
+    var refuseWith: Rejection? = null
+
+    /** How often [awayNightsSeen] was called (CTL-990). */
+    var awaySeen = 0
+        private set
+
     /** How often [reconnect] was called (CTL-989). */
     var reconnects = 0
         private set
@@ -169,6 +180,8 @@ class FakeGameRepository(
 
     override suspend fun act(action: Action): Outcome? {
         val game = running.value ?: return null
+        acted += action
+        refuseWith?.let { return Outcome(game.state, it, game.playerId) }
         val outcome = reduce(game.state, action)
         if (outcome.accepted && outcome.state.date != game.state.date) {
             // A new morning: the neighbors' day, then the autosave, as the real repository does.
@@ -209,6 +222,11 @@ class FakeGameRepository(
 
     override suspend fun reconnect() {
         reconnects++
+    }
+
+    override suspend fun awayNightsSeen() {
+        awaySeen++
+        updateServer { it?.copy(awayNights = emptyList()) }
     }
 
     override suspend fun save(): Boolean {

@@ -202,6 +202,10 @@ internal class DefaultGameRepository(
         remote?.reconnect()
     }
 
+    override suspend fun awayNightsSeen() {
+        remote?.awayNightsSeen()
+    }
+
     override suspend fun save(): Boolean = withContext(dispatcher) {
         remote?.let { return@withContext it.save() }
         saveNow().also { session?.let(::publish) }

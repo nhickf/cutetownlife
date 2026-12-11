@@ -31,6 +31,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.PlayerNight
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.dayWaitsFor
@@ -87,6 +88,9 @@ internal interface RemoteGame {
 
     /** Tries to reach the host again after [Connection.GaveUp] (CTL-989); nothing otherwise. */
     suspend fun reconnect()
+
+    /** "While you were away" was read (CTL-990): the away nights are dropped. */
+    suspend fun awayNightsSeen()
 
     /** The host saves the world it holds; a guest has nothing to save (true). */
     suspend fun save(): Boolean
@@ -578,6 +582,9 @@ internal class DefaultServerGames(
         private var connection: Connection = Connection.Connected
         private var timerEndsAt: Long? = null
         private var spots: Map<String, PlayerAt> = emptyMap()
+
+        /** The away nights the last Welcome handed back (CTL-990), until they are seen. */
+        private var awayNights: List<PlayerNight> = emptyList()
         private var lastSent: PlayerSpot? = null
         private var seq = 0L
         private val pending = mutableMapOf<Long, CompletableDeferred<Outcome?>>()
@@ -624,6 +631,7 @@ internal class DefaultServerGames(
                     if (message.you != null) playerId = message.you
                     connection = Connection.Connected
                     spots = message.spots.mapValues { (_, at) -> PlayerAt(at.map, at.x, at.y) }
+                    if (message.awayNights.isNotEmpty()) awayNights = message.awayNights
                     setState(message.state)
                     welcome?.complete(message)
                 }
@@ -758,9 +766,18 @@ internal class DefaultServerGames(
                     timerEndsAt = timerEndsAt,
                     connection = connection,
                     spots = spots,
+                    awayNights = awayNights,
                 ),
             )
             games.publishRemote(this, running)
+        }
+
+        override suspend fun awayNightsSeen() {
+            withContext(dispatcher) {
+                if (awayNights.isEmpty()) return@withContext
+                awayNights = emptyList()
+                publish()
+            }
         }
 
         override suspend fun save(): Boolean {

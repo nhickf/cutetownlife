@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.model.RecentWorld
 import com.creativegrpcx.cutetownlife.core.sim.DEFAULT_MAX_PLAYERS
 import com.creativegrpcx.cutetownlife.core.sim.Helpers
 import com.creativegrpcx.cutetownlife.core.sim.PHONE_HOST_MAX_PLAYERS
+import com.creativegrpcx.cutetownlife.core.sim.PlayerNight
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Tool
@@ -323,7 +324,8 @@ sealed interface JoinFailure {
  * The server side of a running game (CTL-985): the world's id and name, the host's player name, whether this device
  * hosts, the human [players], the players the day waits for ([dayWaitsFor], D-1003), when the day timer ends in
  * [WallClock] millis (known from its warning; null otherwise), the [connection] and where the host last saw each player
- * ([spots], by player id; CTL-989).
+ * ([spots], by player id; CTL-989). [awayNights] (CTL-990): the nights this player was away, handed back by the host on
+ * the hello that brought them back (D-1003's "While you were away"), kept until [GameRepository.awayNightsSeen].
  */
 data class ServerInfo(
     val worldId: String,
@@ -335,6 +337,7 @@ data class ServerInfo(
     val timerEndsAt: Long?,
     val connection: Connection,
     val spots: Map<String, PlayerAt> = emptyMap(),
+    val awayNights: List<PlayerNight> = emptyList(),
 )
 
 /** A tile ([x], [y]) on the map [map] (a map id such as `village-v1`): where a player was last seen (CTL-989). */
