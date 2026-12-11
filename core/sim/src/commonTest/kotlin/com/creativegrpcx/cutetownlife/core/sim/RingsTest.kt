@@ -335,7 +335,7 @@ class RingsTest {
 
     @Test
     fun aVersion31SaveLoadsWithNobodyEngaged() {
-        assertEquals(72, SaveCodec.CURRENT_VERSION)
+        assertEquals(73, SaveCodec.CURRENT_VERSION)
         val state = farmer().dating("ivy")
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":31")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

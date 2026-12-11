@@ -205,6 +205,12 @@ enum class MoneyFlow {
 
     /** A vehicle bought at the Hardware Store (CTL-1001): a want, out of operating income like [FURNITURE]. */
     VEHICLES,
+
+    /** Fuel for a motor vehicle, the night after a day it was ridden (CTL-1004, [fuelTonight]): a sink. */
+    FUEL,
+
+    /** A leased vehicle's boundary each night (CTL-1004, [leaseTonight]): to its owner, Raf for now, so a sink. */
+    LEASE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -220,7 +226,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE, HELPER_WAGES, VEHICLES,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE, HELPER_WAGES, VEHICLES, FUEL, LEASE,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,

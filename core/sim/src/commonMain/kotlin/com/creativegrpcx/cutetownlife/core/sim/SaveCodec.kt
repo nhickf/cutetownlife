@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 72
+    const val CURRENT_VERSION = 73
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -115,7 +115,36 @@ object SaveCodec {
         69 to ::bicycle,
         70 to ::vehicleTable,
         71 to ::licenseTest,
+        72 to ::motorVehicles,
     )
+
+    /**
+     * Version 72 → 73: the motorcycle and the tricycle (CTL-1004). Nobody leases ([Player.lease] null, no vehicle
+     * [Vehicle.leased]) and [VehicleTunables.fuelHikePercent] is at its default, which the defaults give. A saved
+     * [VehicleTunables.table] gets the motorcycle's and the tricycle's default rows; a saved row of the same kind is kept.
+     */
+    internal fun motorVehicles(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val government = tunables["government"] as? JsonObject ?: return state
+        val town = government["town"] as? JsonObject ?: return state
+        val vehicles = town["vehicles"] as? JsonObject ?: return state
+        val table = vehicles["table"] as? JsonObject ?: return state
+        val added = listOf(VehicleKind.MOTORCYCLE, VehicleKind.TRICYCLE)
+            .filter { it.name !in table }
+            .associate { kind ->
+                kind.name to json.encodeToJsonElement(
+                    VehicleSpec.serializer(),
+                    VehicleTunables.DEFAULT_TABLE.getValue(kind),
+                )
+            }
+        val newTown = town + ("vehicles" to JsonObject(vehicles + ("table" to JsonObject(table + added))))
+        return JsonObject(
+            state + (
+                "tunables" to
+                    JsonObject(tunables + ("government" to JsonObject(government + ("town" to JsonObject(newTown)))))
+                ),
+        )
+    }
 
     /**
      * Version 71 → 72: the driver's license test (CTL-1003). Nobody holds a license or has tried the test

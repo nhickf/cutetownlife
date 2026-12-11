@@ -464,6 +464,8 @@ data class Player(
     val license: License? = null,
     /** The day ([GameDate.day]) of the player's last license test (CTL-1003): one try a day; null: never tried. */
     val licenseTestedOn: Int? = null,
+    /** The vehicle the player leases (CTL-1004, [Action.LeaseTricycle]); null: none. It is in [vehicles], leased. */
+    val lease: Lease? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -906,6 +908,17 @@ sealed interface Action {
      */
     @Serializable
     data class TakeLicenseTest(val answers: List<Int>) : Action
+
+    /**
+     * Lease Raf's spare tricycle at the Hardware Store (CTL-1004, D-1503): a leased tricycle in [Player.vehicles], the
+     * boundary paid each night while leased ([MoneyFlow.LEASE]); an errand, nothing paid now ([leaseRefusal]).
+     */
+    @Serializable
+    data object LeaseTricycle : Action
+
+    /** Give the leased vehicle back (CTL-1004): any time, no clock; nothing is charged from tonight. */
+    @Serializable
+    data object EndLease : Action
 
     /** Swing at one of today's open-quarry rock nodes. */
     @Serializable
@@ -1441,6 +1454,22 @@ sealed interface Rejection {
     /** The vehicle is in full condition: nothing to repair (CTL-1001). */
     @Serializable
     data object NotWorn : Rejection
+
+    /** Riding a [kind] of vehicle needs a driver's license (CTL-1004); buying one doesn't. */
+    @Serializable
+    data class NeedsLicense(val kind: VehicleKind) : Rejection
+
+    /** The player leases a [kind] of vehicle already (CTL-1004): end the lease first. */
+    @Serializable
+    data class Leasing(val kind: VehicleKind) : Rejection
+
+    /** A leased vehicle is its owner's to repair (CTL-1004). */
+    @Serializable
+    data object LeasedVehicle : Rejection
+
+    /** The player leases nothing (CTL-1004). */
+    @Serializable
+    data object NotLeasing : Rejection
 
     /** The player already holds a driver's license (CTL-1003). */
     @Serializable
@@ -2760,6 +2789,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.RepairVehicle -> state.repairVehicle(actor, action.kind)
 
         is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers)
+
+        Action.LeaseTricycle -> state.leaseTricycle(actor)
+
+        Action.EndLease -> state.endLease(actor)
 
         is Action.LeaveQuarry -> state.leaveQuarry(actor, action.walk, action.by)
 
