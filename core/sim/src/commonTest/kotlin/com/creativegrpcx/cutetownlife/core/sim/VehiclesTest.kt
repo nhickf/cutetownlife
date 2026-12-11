@@ -190,7 +190,7 @@ class VehiclesTest {
     fun aVehicleSurvivesASaveAndAVersion69SaveHasDefaultVehicleTunables() {
         val played = shopping.withBike(condition = 80, riddenOn = 1, riding = true)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(79, SaveCodec.CURRENT_VERSION)
+        assertEquals(80, SaveCodec.CURRENT_VERSION)
         val root = Json.parseToJsonElement(SaveCodec.encode(shopping)).jsonObject
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject

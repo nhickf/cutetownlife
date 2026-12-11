@@ -265,7 +265,7 @@ class FixRequestsTest {
     @Test
     fun aTakenFixLeavesTheNightOfItsDueDayWithANoticeNamingTheSpot() {
         val state = farmerOn(5).copy(requests = listOf(fix(1, dueDay = 5)), nextRequestId = 2)
-            .withRequests(RequestTunables(perDayMin = 0, perDayMax = 0, fixChancePercent = 0))
+            .withRequests(RequestTunables(perDayMin = 0, perDayMax = 0, fixChancePercent = 0, haulChancePercent = 0))
         val next = state.sleep()
         assertTrue(next.requests.isEmpty())
         assertEquals(
@@ -288,7 +288,7 @@ class FixRequestsTest {
 
     @Test
     fun aVersion28SavesRequestsLoadAsBrings() {
-        assertEquals(79, SaveCodec.CURRENT_VERSION)
+        assertEquals(80, SaveCodec.CURRENT_VERSION)
         val bring =
             Request(id = 1, requester = "mel", itemId = ItemIds.TOMATO, count = 3, pay = 300, postedOn = 3, dueDay = 5)
         val state = farmerOn().copy(requests = listOf(bring), nextRequestId = 2)

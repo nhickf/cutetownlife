@@ -27,7 +27,7 @@ class RequestsTest {
 
     private fun GameState.noStorms() = copy(tunables = tunables.copy(stormTenthsPerSeason = emptyMap()))
 
-    // Fix requests (CTL-891, FixRequestsTest) off: these tests hold the BRING rules alone.
+    // Fix requests (CTL-891, FixRequestsTest) and hauls (CTL-1014, HaulingTest) off: these tests hold the BRING rules alone.
     private fun GameState.noFix() = copy(tunables = tunables.copy(requests = NO_FIX))
 
     /** No lost things (CTL-957): these tests hold the BRINGs alone, as [noFix] does for fixes. */
@@ -261,7 +261,7 @@ class RequestsTest {
 
     @Test
     fun aVersion22SaveLoadsWithNoRequests() {
-        assertEquals(79, SaveCodec.CURRENT_VERSION)
+        assertEquals(80, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(seed = 1).noStorms().copy(date = GameDate(3))
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":22")
             .replace(Regex("\"requests\":\\{[^{}]*\\},?"), "")
@@ -279,6 +279,11 @@ class RequestsTest {
 
     private companion object {
         const val TOMATO = ItemIds.TOMATO
-        val NO_FIX = RequestTunables(fixChancePercent = 0, fixAfterLandfallMin = 0, fixAfterLandfallMax = 0)
+        val NO_FIX = RequestTunables(
+            fixChancePercent = 0,
+            fixAfterLandfallMin = 0,
+            fixAfterLandfallMax = 0,
+            haulChancePercent = 0,
+        )
     }
 }

@@ -293,7 +293,7 @@ class HelpersTest {
 
     @Test
     fun aVersion62SaveLoadsWithNoHelpers() {
-        assertEquals(79, SaveCodec.CURRENT_VERSION)
+        assertEquals(80, SaveCodec.CURRENT_VERSION)
         val state = world()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":62")
         val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

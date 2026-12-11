@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 79
+    const val CURRENT_VERSION = 80
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -122,7 +122,15 @@ object SaveCodec {
         76 to ::jeepneyRoute,
         77 to ::drivers,
         78 to ::leasingOut,
+        79 to ::hauling,
     )
+
+    /**
+     * Version 79 → 80: hauling deliveries (CTL-1014). No haul on the board (every saved request keeps its kind,
+     * [Request.to] null, nothing [Request.pickedUp]) and [RequestTunables]' haul numbers at their defaults, which the
+     * defaults give. Nothing needs writing.
+     */
+    internal fun hauling(state: JsonObject): JsonObject = state
 
     /**
      * Version 78 → 79: leasing a tricycle to another player (CTL-1013). No offers ([GameState.leaseOffers] empty), no

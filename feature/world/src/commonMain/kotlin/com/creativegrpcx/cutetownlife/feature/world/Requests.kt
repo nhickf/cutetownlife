@@ -100,6 +100,8 @@ internal fun GameState.requestsView(player: Player): RequestsView {
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
     val villager = Roster.byId(request.requester) ?: return null
+    // Hauls (CTL-1014) come on screen with CTL-1016; until then the board doesn't show them.
+    if (request.kind == RequestKind.HAUL) return null
     val find = request.kind == RequestKind.FIND
     if (find && request.place == null) return null
     val fix = request.kind == RequestKind.FIX
@@ -145,9 +147,12 @@ private fun GameState.requestCard(player: Player, request: Request, mine: Boolea
  */
 internal fun GameState.requestMarks(player: Player): Set<String> {
     val taken = requestsTakenBy(player.id)
-    val open = if (taken.size < tunables.requests.maxTaken) openRequests().map { it.requester } else emptyList()
-    return (open + taken.map { it.requester }).toSet()
+    val open = if (taken.size < tunables.requests.maxTaken) openRequests().shown().map { it.requester } else emptyList()
+    return (open + taken.shown().map { it.requester }).toSet()
 }
+
+/** The requests the screens show: all but hauls, which come on screen with CTL-1016. */
+internal fun List<Request>.shown(): List<Request> = filter { it.kind != RequestKind.HAUL }
 
 /** The BRING requests among these (a fix or a lost thing is done at its spot, not by handing goods over). */
 internal fun List<Request>.bring(): List<Request> = filter { it.kind == RequestKind.BRING }

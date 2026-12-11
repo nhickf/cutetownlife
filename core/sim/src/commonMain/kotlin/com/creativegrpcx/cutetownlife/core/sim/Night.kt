@@ -818,7 +818,7 @@ private class Night(private val evening: GameState) {
                         NoticeKind.REQUEST_EXPIRED,
                         request.requester,
                         request.itemId,
-                        *listOfNotNull(request.place).toTypedArray(),
+                        *listOfNotNull(request.place, request.to).toTypedArray(),
                     )
                 }
                 // A wedding set for today and not held moves on; nothing is lost (CTL-902).
