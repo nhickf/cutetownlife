@@ -55,6 +55,8 @@ data class PlayerNight(
     val festivalSales: List<StallSale> = emptyList(),
     /** The Hall of Fame plaques this player earned tonight (CTL-949, [plaquesEarned]), for the morning card. */
     val plaques: List<Plaque> = emptyList(),
+    /** The rank this player reached tonight (CTL-994, [ranksReached]): the highest when two were crossed; null: none. */
+    val rankUp: Rank? = null,
     /** The frames ordered yesterday that came into the furniture box tonight (CTL-950, [framesArrived]). */
     val framesArrived: List<String> = emptyList(),
     /** What a thief took from the house tonight (CTL-956, [incidentsNight]); null: nothing. */
@@ -286,6 +288,7 @@ private class Night(private val evening: GameState) {
     private val termEnds = evening.date.day == evening.offices.termEnds
     private var termChief: String? = null
     private val plaquesTonight = mutableMapOf<String, List<Plaque>>()
+    private val ranksTonight = mutableMapOf<String, Rank>()
     private val framesTonight = mutableMapOf<String, List<String>>()
     private var thefts: Map<String, Theft> = emptyMap()
     private var sicknesses: Map<String, Sickness> = emptyMap()
@@ -785,6 +788,21 @@ private class Night(private val evening: GameState) {
                         )
                     }
                 }
+                // Ranks by net worth (CTL-994), before the plaques: the Tycoon plaque reads the rank.
+                val (ranked, ups) = state.ranksReached()
+                state = ranked
+                ranksTonight.putAll(ups)
+                ups.forEach { (id, rank) ->
+                    if (state.player(id).human) {
+                        notify(
+                            id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.RANK_UP,
+                            rank.name,
+                            state.tunables.government.town.pesosFor(rank) ?: 0L,
+                        )
+                    }
+                }
                 // The Hall of Fame: plaques met tonight, last of all (CTL-949).
                 val held = state.players.associate { it.id to it.plaques.keys }
                 state = state.plaquesEarned(termChief)
@@ -923,6 +941,7 @@ private class Night(private val evening: GameState) {
                     cribBoxed = arrivals[player.id]?.cribBoxed == true,
                     festivalSales = festivalSales.filter { it.playerId == player.id },
                     plaques = plaquesTonight[player.id].orEmpty(),
+                    rankUp = ranksTonight[player.id],
                     framesArrived = framesTonight[player.id].orEmpty(),
                     theft = thefts[player.id],
                     sick = sicknesses[player.id],

@@ -52,9 +52,9 @@ class HallOfFameTest {
     private fun GameState.plaquesOf(id: String = "p1") = p(id).plaques
 
     @Test
-    fun theLastThreePlaquesAreComingLater() {
+    fun theMuseumAndTheFairAreComingLater() {
         assertEquals(
-            listOf(Plaque.COMPLETE_MUSEUM, Plaque.TYCOON, Plaque.REGIONAL_FAIR),
+            listOf(Plaque.COMPLETE_MUSEUM, Plaque.REGIONAL_FAIR),
             Plaque.entries.filter { it.comingLater },
         )
     }
@@ -195,7 +195,7 @@ class HallOfFameTest {
 
     @Test
     fun theNewStateIsSavedAndAVersion48SaveMigratesThenAwardsWhatIsMet() {
-        assertEquals(64, SaveCodec.CURRENT_VERSION)
+        assertEquals(65, SaveCodec.CURRENT_VERSION)
         val s = world().withPlayer { it.copy(plaques = mapOf(Plaque.GOLD_FISH to 12, Plaque.TERM_AS_CHIEF to 112)) }
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
         // A version 48 save: no plaques field at all.

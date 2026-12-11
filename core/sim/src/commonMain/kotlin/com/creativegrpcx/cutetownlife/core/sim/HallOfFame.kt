@@ -3,8 +3,9 @@ package com.creativegrpcx.cutetownlife.core.sim
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 
 /**
- * The Hall of Fame's plaques (CTL-949, D-1201): lasting honours a player earns once and never loses. The first six have
- * a rule ([plaquesEarned]); the last three are shown on the wall but nothing awards them yet ([comingLater]).
+ * The Hall of Fame's plaques (CTL-949, D-1201): lasting honours a player earns once and never loses. All but two have
+ * a rule ([plaquesEarned]); the complete museum and the regional fair are shown on the wall but nothing awards them yet
+ * ([comingLater]). The tycoon came alive with the ranks (CTL-994).
  */
 enum class Plaque(
     /** True when no rule awards this plaque yet: it is never earned. */
@@ -31,8 +32,8 @@ enum class Plaque(
     /** The complete museum: no rule yet. */
     COMPLETE_MUSEUM(comingLater = true),
 
-    /** The tycoon: no rule yet. */
-    TYCOON(comingLater = true),
+    /** The tycoon: [Player.rank] reached [Rank.VILLAGE_TYCOON] (CTL-994). */
+    TYCOON,
 
     /** The regional fair: no rule yet. */
     REGIONAL_FAIR(comingLater = true),
@@ -55,7 +56,9 @@ private fun GameState.plaqueMet(player: Player, plaque: Plaque, termChief: Strin
         Villagers.ALL.filter { it.present }.all { player.friendshipWith(it.id).hearts(tunables) >= full }
     }
 
-    Plaque.COMPLETE_MUSEUM, Plaque.TYCOON, Plaque.REGIONAL_FAIR -> false
+    Plaque.TYCOON -> player.rank >= Rank.VILLAGE_TYCOON
+
+    Plaque.COMPLETE_MUSEUM, Plaque.REGIONAL_FAIR -> false
 }
 
 private fun goldSet(player: Player, set: CollectionSet): Boolean {

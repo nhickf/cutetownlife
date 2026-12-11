@@ -5,6 +5,7 @@ import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -118,7 +119,8 @@ class HouseViewModelTest {
 
     @Test
     fun theMorningAfterAnUpgradeSaysTheBuildersFinished() = runTest {
-        human { it.copy(cash = 200_000, houseUpgrade1 = true) }
+        // Already known at the market (CTL-994), so the rich fixture's first night has no rank line.
+        human { it.copy(cash = 200_000, houseUpgrade1 = true, rank = Rank.KNOWN_AT_MARKET) }
         val world = world()
         world.houseTab()
         world.onAction(WorldAction.BuyAtStore(StoreItem.Buy(Upgrade.HOUSE_UPGRADE_2)))
@@ -135,7 +137,7 @@ class HouseViewModelTest {
 
     @Test
     fun upgradeOneGetsTheMorningLineToo() = runTest {
-        human { it.copy(cash = 200_000) }
+        human { it.copy(cash = 200_000, rank = Rank.KNOWN_AT_MARKET) }
         val world = world()
         world.houseTab()
         world.onAction(WorldAction.BuyAtStore(StoreItem.Buy(Upgrade.HOUSE_UPGRADE_1)))
@@ -156,7 +158,7 @@ class HouseViewModelTest {
 
     @Test
     fun anUpgradeBoughtTodayShowsFromTomorrow() = runTest {
-        human { it.copy(cash = 200_000) }
+        human { it.copy(cash = 200_000, rank = Rank.KNOWN_AT_MARKET) }
         val world = world()
         world.houseTab()
         world.onAction(WorldAction.BuyAtStore(StoreItem.Buy(Upgrade.HOUSE_UPGRADE_1)))
