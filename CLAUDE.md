@@ -1713,6 +1713,18 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            stall sales, wages), the wages in all, a money stop, Between players, the Daily's news, On hold
                            (onHoldLine) when a night was on hold; it holds the world and the pause menu until **Continue**
                            (CloseAwayCard -> awayNightsSeen)
+                           Chat (CTL-991, D-1004; Chat.kt, ChatViews.kt): WorldUiState.chatView (ChatView: tray, selling: SellingForm?,
+                           log) and chat (ChatUi: active, button, tray, selling, log, bubbles, recent), servers only. The chat button
+                           under the phone button (`Emote/Wave`; T) -> OpenChat: the tray (ChatTrayView: Say, Close, five emote tiles,
+                           keys 1–5, the phrase chips) -> Say(ChatSay) -> GameRepository.say, closes; TooSoon toasts "One message every 2
+                           seconds." (the tray stays). Selling… (SellingSheetView, GameState.sellingSheet: a bag good the board sells and
+                           its quality, amount, price in the board's band, the wholesale range, the bubble preview, Also post it on the
+                           board with the fee) -> SaySelling: say, then a 1-day PostOrder sell when on. Bubbles (ChatBubbles: the newest
+                           SAID line a speaker on screen, 4 s) and the small log under the clock (ChatSmallLog: the last 3, each gone 10 s
+                           after it came) expire in Compose state (ChatFade), never the StateFlow; lines there when the world opens don't
+                           replay. The chat log (ChatLogSheetView: times, joins and leaves grey) -> FindChatOrder: the board's Orders at
+                           the speaker's newest open sell order of that good (BoardView.focus, OrderCard.focused "Their order", first).
+                           chatBubbles / recentChat / chatUi take muted (CTL-992's seam)
                            Landscape (CTL-872, RotationTest, LandscapeScreenshotTest at 915 x 412): the HUD in the corners,
                            the hotbar along the bottom, moved bottom-left while a side sheet is open (WorldUiState.sheetOpen;
                            beside the context button when left-handed); the night summary's Sleep pinned under its lines

@@ -364,9 +364,10 @@ private fun ChatLineRow(
             if (say == null) {
                 PixelText(line.text, color = colors.textSecondary)
             } else if (say.item != null) {
-                PixelText("${line.name}: ${say.label}")
+                // The words give way (one line, cut) so the star and the price always fit whole (CTL-991 screenshots).
+                PixelText("${line.name}: ${say.label}", Modifier.weight(1f, fill = false), maxLines = 1)
                 say.quality?.let { QualityStar(it.tier()) }
-                say.price?.let { PixelText(it) }
+                say.price?.let { PixelText(it, maxLines = 1) }
             } else {
                 PixelText("${line.name}:")
                 ChatSayInline(say, atlas)
@@ -533,4 +534,4 @@ private fun SellingGoodCell(good: SellingGoodUi, atlas: Atlas, onAction: (WorldA
 }
 
 private const val SELLING_CELL_W = 44
-private const val SELLING_CELL_H = 44
+private const val SELLING_CELL_H = 54
