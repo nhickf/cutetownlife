@@ -460,6 +460,10 @@ data class Player(
     val vehicles: Map<VehicleKind, Vehicle> = emptyMap(),
     /** The kind the player is riding right now (CTL-1002; one at a time), null: on foot. Cleared every night. */
     val riding: VehicleKind? = null,
+    /** The player's driver's license (CTL-1003, [Action.TakeLicenseTest]); null: none. */
+    val license: License? = null,
+    /** The day ([GameDate.day]) of the player's last license test (CTL-1003): one try a day; null: never tried. */
+    val licenseTestedOn: Int? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -895,6 +899,13 @@ sealed interface Action {
     /** Repair the player's [kind] of vehicle at the Hardware Store, back to 100 (CTL-1001, [MoneyFlow.REPAIRS]). */
     @Serializable
     data class RepairVehicle(val kind: VehicleKind) : Action
+
+    /**
+     * Take the driver's license test at the Village Hall (CTL-1003): [answers] (an answer index each) to today's
+     * [licenseQuestions] in order. The fee is paid pass or fail; one try a day ([licenseRefusal]).
+     */
+    @Serializable
+    data class TakeLicenseTest(val answers: List<Int>) : Action
 
     /** Swing at one of today's open-quarry rock nodes. */
     @Serializable
@@ -1430,6 +1441,18 @@ sealed interface Rejection {
     /** The vehicle is in full condition: nothing to repair (CTL-1001). */
     @Serializable
     data object NotWorn : Rejection
+
+    /** The player already holds a driver's license (CTL-1003). */
+    @Serializable
+    data object AlreadyLicensed : Rejection
+
+    /** The player took the license test today already: again tomorrow (CTL-1003). */
+    @Serializable
+    data object TestedToday : Rejection
+
+    /** The license test needs one answer in range for each of its [questions] (CTL-1003). */
+    @Serializable
+    data class InvalidAnswers(val questions: Int) : Rejection
 
     /** An early harvest needs a growing crop on [plot]. */
     @Serializable
@@ -2510,6 +2533,8 @@ data class Outcome(
      * away"; empty for every other action.
      */
     val awayNights: List<PlayerNight> = emptyList(),
+    /** What an accepted [Action.TakeLicenseTest] did (CTL-1003); null for every other action. */
+    val licenseTest: LicenseTestResult? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -2733,6 +2758,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.RideVehicle -> state.rideVehicle(actor, action.kind)
 
         is Action.RepairVehicle -> state.repairVehicle(actor, action.kind)
+
+        is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers)
 
         is Action.LeaveQuarry -> state.leaveQuarry(actor, action.walk, action.by)
 

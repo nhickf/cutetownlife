@@ -439,8 +439,9 @@ class WorldTest {
     }
 
     /**
-     * [root] (a save) as version 69 wrote it: none of CTL-1001's or CTL-1002's fields (the vehicle table, each player's
-     * vehicles and riding, the quarry trip's cargo). withoutRoutes starts from it.
+     * [root] (a save) as version 69 wrote it: none of CTL-1001's, CTL-1002's or CTL-1003's fields (the vehicle table and
+     * the license numbers, each player's vehicles, riding and license, the quarry trip's cargo). withoutRoutes starts
+     * from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
@@ -452,7 +453,10 @@ class WorldTest {
                 // CTL-1002 renamed the field to vehicles (with riding) and added the trip's cargo to mining.
                 val player = it.jsonObject
                 val mining = JsonObject(player.getValue("mining").jsonObject - "tripCargoKg")
-                JsonObject(player - "vehicle" - "vehicles" - "riding" + ("mining" to mining))
+                // CTL-1003 added the license and the day of the last test.
+                JsonObject(
+                    player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" + ("mining" to mining),
+                )
             },
         )
         val stripped = state + ("players" to players) +
@@ -2137,7 +2141,10 @@ class WorldTest {
         // CTL-1002: save version 71, each player's vehicles (empty) and riding (null) in place of vehicle, the quarry trip's
         // tripCargoKg (null) and the vehicle table; no brain buys or rides one, so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "10056308cfad264d8eff95d2ef6e7bfa5ac21a0e5ed9e735f3f831cf124f9576"
+        // CTL-1003: save version 72, each player's license and licenseTestedOn (null) and the vehicle tunables' license
+        // numbers; no brain takes the test, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them
+        // too: the save still hashes to BEFORE_CTL_1001).
+        const val SOLO_SEED_1_DAY_112 = "1f5de18794e9570b96b428d66e5b44fa0fe7cbaf744f60a98ec846c31d5fa1e0"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
