@@ -324,7 +324,7 @@ class WeddingTest {
 
     @Test
     fun aVersion32SaveLoadsWithNobodyMarried() {
-        assertEquals(76, SaveCodec.CURRENT_VERSION)
+        assertEquals(77, SaveCodec.CURRENT_VERSION)
         val state = farmer().engaged()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":32")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

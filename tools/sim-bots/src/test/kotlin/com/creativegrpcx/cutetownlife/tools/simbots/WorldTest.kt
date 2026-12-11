@@ -439,7 +439,7 @@ class WorldTest {
     }
 
     /**
-     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1010's fields (the vehicle table, the license,
+     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1011's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
      * night's fuel, lease, breakdowns and storm damage). withoutRoutes starts from it.
      */
@@ -456,7 +456,8 @@ class WorldTest {
                 // CTL-1003 added the license and the day of the last test; CTL-1004 the lease and leaseEnded.
                 JsonObject(
                     player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" - "lease" -
-                        "leaseEnded" - "franchise" - "vehicleOrder" + ("mining" to mining),
+                        "leaseEnded" - "franchise" - "vehicleOrder" - "routeFranchise" - "tripsToday" +
+                        ("mining" to mining),
                 )
             },
         )
@@ -2171,7 +2172,10 @@ class WorldTest {
         // vehicle table's multicab and jeepney rows (townLevel, professional on every row) and the professional test's
         // numbers; no brain buys, orders or rides, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips
         // them too: the save still hashes to BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "3901086d367729c6b836e5c2d225b78aa5adafe0e7379a8b4d3d5e7523adcd2a"
+        // CTL-1011: save version 77, each player's routeFranchise (null) and tripsToday (empty) and the vehicle
+        // tunables' jeepney numbers; no brain buys a route franchise or drives the jeepney, so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
+        const val SOLO_SEED_1_DAY_112 = "782c3dc19888409f48e68731279f58764bc69ae14fb34c39c6652dc39475e56a"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

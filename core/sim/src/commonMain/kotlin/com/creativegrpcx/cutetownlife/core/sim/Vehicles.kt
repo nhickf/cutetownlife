@@ -154,6 +154,8 @@ data class VehicleTunables(
     val proLicenseMinutes: Int = 30,
     /** The tricycle franchise, the terminal and its passengers (CTL-1008). */
     val transport: TransportTunables = TransportTunables(),
+    /** The jeepney route: its franchise, trips and riders (CTL-1011). */
+    val jeepney: JeepneyTunables = JeepneyTunables(),
 ) {
     companion object {
         /**

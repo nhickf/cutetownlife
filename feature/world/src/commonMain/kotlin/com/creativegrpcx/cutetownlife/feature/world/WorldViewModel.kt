@@ -8143,6 +8143,20 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.NotFirst -> "Someone ahead of you in line gets this rider."
 
+    // CTL-1011: the jeepney route (its screen comes with CTL-1015).
+    Rejection.AlreadyRouteFranchised -> "You already hold the jeepney route franchise."
+
+    Rejection.NeedsRouteFranchise -> "You need the route franchise: the Village Hall sells it."
+
+    Rejection.NotOnJeepney -> "Ride your jeepney to drive the route."
+
+    is Rejection.NoTripNow -> next?.let { "The next jeepney trip leaves at $it." }
+        ?: "The day's last jeepney trip has left."
+
+    is Rejection.TripDone -> "Another jeepney took that trip."
+
+    Rejection.StormDay -> "No jeepney trips on a typhoon day."
+
     Rejection.TestedToday -> "One try a day: test again tomorrow."
 
     is Rejection.InvalidAnswers -> "Answer all $questions questions first."

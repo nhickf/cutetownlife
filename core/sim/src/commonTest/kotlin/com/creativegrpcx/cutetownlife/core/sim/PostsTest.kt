@@ -310,7 +310,7 @@ class PostsTest {
 
     @Test
     fun aVersion56SaveLoadsWithNobodyInAPost() {
-        assertEquals(76, SaveCodec.CURRENT_VERSION)
+        assertEquals(77, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val json = Json.parseToJsonElement(SaveCodec.encode(state)) as JsonObject
         val saved = json["state"] as JsonObject
