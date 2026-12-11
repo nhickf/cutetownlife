@@ -5,26 +5,27 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-11 (third): sprint 26 (M5 growth, part 2: vehicles)
+## Round of 2026-12-11 (fourth): sprint 27 (M5 growth, part 3: Town vehicles, the jeepney, hauling, a fleet)
 
-Sprint 25 is done to CTL-998; CTL-999 is in review (#401), 1000 and 1001 to go; CTL-993 still waits for CTL-983
-(Nhick). Simulation 48726197583 (after CTL-997) read: unchanged, no balance ticket.
+Sprint 26 is done to CTL-1006; CTL-1007 is in review (#409), 1008 and 1009 to go; CTL-993 still waits for CTL-983
+(Nhick). Simulation 48790385890 (after CTL-1005) read: unchanged against 48766714679, no balance ticket.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Vehicle table, several vehicles, the kariton, cargo | D-1502 | M | yes | CTL-1002 |
-| Driver's license test | D-1502 | S | yes | CTL-1003, CTL-1007 |
-| Motorcycle, tricycle, leasing, fuel | D-1502, D-1503 | M | yes | CTL-1004, CTL-1006 |
-| Breakdowns, the mechanic, typhoon damage, the carport | D-1502 | M | yes | CTL-1005, CTL-1007 |
-| Tricycle franchise, terminal line, passengers | D-1503 | M | yes | CTL-1008, CTL-1009 |
-| Multicab and jeepney (Town motor shop), the jeepney route, hired drivers, player-to-player leasing | D-1502, D-1503 | L | yes | sprint 27 |
-| Hauling deliveries (service board), boat trips at the pier | D-1503 | M | yes (no new map for hauling) | sprint 27 |
-| Player mechanics (a Trades skill) | design doc Vehicles | M | yes | later |
+| Multicab and jeepney (ordered from the City at Town), the professional license | D-1502 | M | yes | CTL-1010, CTL-1015 |
+| Jeepney route franchise and trips | D-1503 | M | yes | CTL-1011, CTL-1015 |
+| Hired drivers | D-1503 | S | yes | CTL-1012, CTL-1015 |
+| Leasing a tricycle to another player (boundary), a fleet of 3 | D-1503 | M | yes | CTL-1013, CTL-1016 |
+| Hauling deliveries on the requests board | D-1503 | M | yes | CTL-1014, CTL-1016 |
+| Boat trips and the motor bangka | D-1503 | M | needs the coast map | Nhick (coast map), then a ticket |
+| Players delivering supply contracts by vehicle | D-1503 | S | yes | later |
+| Player mechanics (a Trades skill), rain slowing bicycles and karitons | design doc Vehicles, D-1502 | M | yes | later |
 | City, coast and island maps, the covered terminal, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
 | The Ktor server; device network pieces; museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-11 (third): sprint 26, CTL-1002 to CTL-1009 (vehicles, the license, the tricycle); 1002–1006 done.
 - 2026-12-11 (second): sprint 25, CTL-994 to CTL-1001 (ranks, town levels, legacy projects, the regional fair, the region map, the bicycle); 994–998 done.
 - 2026-12-11 (first): sprint 24, CTL-985 to CTL-993 (the client and every multiplayer screen); 985–989 done.
 - 2026-12-10 (fourth): sprint 23, CTL-978 to CTL-984 (joining, away players, helpers, the protocol, the host loop, discovery); 978–980 done.
