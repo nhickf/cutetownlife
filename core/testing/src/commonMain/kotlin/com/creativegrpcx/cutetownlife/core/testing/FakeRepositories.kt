@@ -3,6 +3,10 @@ package com.creativegrpcx.cutetownlife.core.testing
 import com.creativegrpcx.cutetownlife.core.ai.Neighbors
 import com.creativegrpcx.cutetownlife.core.ai.StepLog
 import com.creativegrpcx.cutetownlife.core.ai.Table
+import com.creativegrpcx.cutetownlife.core.data.ChatEvent
+import com.creativegrpcx.cutetownlife.core.data.ChatLine
+import com.creativegrpcx.cutetownlife.core.data.ChatSaid
+import com.creativegrpcx.cutetownlife.core.data.ChatSent
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.NeighborStep
 import com.creativegrpcx.cutetownlife.core.data.NewGame
@@ -148,6 +152,14 @@ class FakeGameRepository(
     var reconnects = 0
         private set
 
+    /** Every line [say] sent (CTL-991). */
+    val said = mutableListOf<ChatSaid>()
+
+    /** When set, [say] answers it instead of sending (CTL-991: the limiter's [ChatSent.TooSoon]). */
+    var sayWith: ChatSent? = null
+
+    private var chatIds = 0L
+
     override val game: StateFlow<RunningGame?> = running.asStateFlow()
     override val nights: Flow<NightSummary> = nightEvents.receiveAsFlow()
 
@@ -222,6 +234,27 @@ class FakeGameRepository(
 
     override suspend fun reconnect() {
         reconnects++
+    }
+
+    /**
+     * Sends [said] (CTL-991): recorded in [said] and, as the host echoes a line to its sender, added to
+     * [ServerInfo.chat] from this player at [atMillis]; offline [ChatSent.NotConnected].
+     */
+    override suspend fun say(said: ChatSaid): ChatSent {
+        sayWith?.let { return it }
+        val game = running.value ?: return ChatSent.NotConnected
+        if (game.server == null) return ChatSent.NotConnected
+        this.said += said
+        chatLine(game.playerId, ChatEvent.SAID, said)
+        return ChatSent.Sent
+    }
+
+    /** Adds a chat line from [playerId] to the running server game's [ServerInfo.chat] (CTL-991), as the host would. */
+    fun chatLine(playerId: String, event: ChatEvent, said: ChatSaid? = null, atMillis: Long = 0) {
+        val game = running.value ?: return
+        val player = game.state.players.firstOrNull { it.id == playerId } ?: return
+        val line = ChatLine(++chatIds, playerId, player.name, event, said, atMillis, game.player.clock)
+        updateServer { it?.copy(chat = it.chat + line) }
     }
 
     override suspend fun awayNightsSeen() {

@@ -326,6 +326,8 @@ sealed interface JoinFailure {
  * [WallClock] millis (known from its warning; null otherwise), the [connection] and where the host last saw each player
  * ([spots], by player id; CTL-989). [awayNights] (CTL-990): the nights this player was away, handed back by the host on
  * the hello that brought them back (D-1003's "While you were away"), kept until [GameRepository.awayNightsSeen].
+ * [chat] (CTL-991): today's chat lines, oldest first (at most [MAX_CHAT_LINES]; cleared when the day turns), with the
+ * other players' joins and leaves.
  */
 data class ServerInfo(
     val worldId: String,
@@ -338,6 +340,7 @@ data class ServerInfo(
     val connection: Connection,
     val spots: Map<String, PlayerAt> = emptyMap(),
     val awayNights: List<PlayerNight> = emptyList(),
+    val chat: List<ChatLine> = emptyList(),
 )
 
 /** A tile ([x], [y]) on the map [map] (a map id such as `village-v1`): where a player was last seen (CTL-989). */

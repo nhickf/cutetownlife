@@ -142,6 +142,13 @@ interface GameRepository {
      */
     suspend fun awayNightsSeen() {}
 
+    /**
+     * Says [said] in a server world's chat (CTL-991, D-1004): checked here first (the 2-second limit, a SELLING line's
+     * item and price), then sent to the host, which passes it on to everyone; the line arrives in [ServerInfo.chat].
+     * Offline [ChatSent.NotConnected].
+     */
+    suspend fun say(said: ChatSaid): ChatSent = ChatSent.NotConnected
+
     /** Saves and stops the running game (back to the title). */
     suspend fun close()
 

@@ -206,6 +206,8 @@ internal class DefaultGameRepository(
         remote?.awayNightsSeen()
     }
 
+    override suspend fun say(said: ChatSaid): ChatSent = remote?.say(said) ?: ChatSent.NotConnected
+
     override suspend fun save(): Boolean = withContext(dispatcher) {
         remote?.let { return@withContext it.save() }
         saveNow().also { session?.let(::publish) }
