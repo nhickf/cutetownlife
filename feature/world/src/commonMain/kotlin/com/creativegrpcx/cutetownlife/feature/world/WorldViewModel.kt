@@ -3,6 +3,9 @@ package com.creativegrpcx.cutetownlife.feature.world
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
+import com.creativegrpcx.cutetownlife.core.data.ChatSaid
+import com.creativegrpcx.cutetownlife.core.data.ChatSay
+import com.creativegrpcx.cutetownlife.core.data.ChatSent
 import com.creativegrpcx.cutetownlife.core.data.Connection
 import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
@@ -550,6 +553,9 @@ data class WorldUiState(
     val hostStopped: String? = null,
     /** While you were away (CTL-990, D-1003): the away nights the host handed back, until Continue. */
     val awayCard: AwayCardUi? = null,
+    /** Chat on a server (CTL-991, D-1004): [chatView] which chat sheet is open (VM state), [chat] what it shows. */
+    val chatView: ChatView = ChatView(),
+    val chat: ChatUi = ChatUi(),
 ) {
     /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
     val clerk: ClerkUi? get() = clerks.firstOrNull()
@@ -1567,6 +1573,41 @@ sealed interface WorldAction {
 
     /** While you were away's **Continue** (CTL-990). */
     data object CloseAwayCard : WorldAction
+
+    /** The chat button or T (CTL-991): opens the tray, or closes it. */
+    data object OpenChat : WorldAction
+
+    /** The tray's close button, a tap on the dimmed world, or Back. */
+    data object CloseChat : WorldAction
+
+    /** A tray tile or chip (or desktop 1–5): sends [say] and closes the tray; **Selling…** opens its sheet instead. */
+    data class Say(val say: ChatSay) : WorldAction
+
+    /** Selling…: picks the good (item and quality) from the bag. */
+    data class ChooseSellGood(val itemId: String, val quality: Quality) : WorldAction
+
+    /** Selling…: the amount, kept between 1 and what the bag holds. */
+    data class SetSellAmount(val quantity: Long) : WorldAction
+
+    /** Selling…: the price a unit, kept in the board's band. */
+    data class SetSellPrice(val price: Long) : WorldAction
+
+    /** Selling…: **Also post it on the board** on or off. */
+    data class SetSellAlsoPost(val alsoPost: Boolean) : WorldAction
+
+    /** Selling…: **Say it**: says it, then posts the 1-day sell order when the toggle is on. */
+    data object SaySelling : WorldAction
+
+    /** Selling…: closes the sheet without saying anything. */
+    data object CloseSelling : WorldAction
+
+    /** The small log's tap: opens the chat log. */
+    data object OpenChatLog : WorldAction
+
+    data object CloseChatLog : WorldAction
+
+    /** The chat log's **Find** on a Selling line ([lineId]): the board's Orders at that player's order. */
+    data class FindChatOrder(val lineId: Long) : WorldAction
 }
 
 /**
@@ -1756,8 +1797,13 @@ class WorldViewModel(
         } else {
             null
         }
+        val others = otherPlayersOn(running, ui.map)
+        // Chat (CTL-991): the button while up on a server, no night card or choice in the way.
+        val canChat =
+            server != null && sleeping == null && ui.night == null && ui.wake == null && !player.mustChooseWake
         ui.copy(
-            otherPlayers = otherPlayersOn(running, ui.map),
+            otherPlayers = others,
+            chat = chatUi(running, ui.chatView, canChat, others),
             sleeping = sleeping,
             timerChip = ui.timer.takeIf { server != null && sleeping == null && player.bedtime == null },
             connectionLost = (server?.connection as? Connection.Lost)?.let { connectionLostLine(it.attempt) },
@@ -3489,6 +3535,123 @@ class WorldViewModel(
             WorldAction.ConfirmLeave -> leaveGame()
 
             WorldAction.CloseAwayCard -> viewModelScope.launch { game.awayNightsSeen() }
+
+            WorldAction.OpenChat -> openChat()
+
+            WorldAction.CloseChat -> chatView { ChatView() }
+
+            is WorldAction.Say -> sayFromTray(action.say)
+
+            is WorldAction.ChooseSellGood -> selling {
+                SellingForm(action.itemId, action.quality, alsoPost = it.alsoPost)
+            }
+
+            is WorldAction.SetSellAmount -> selling { it.copy(quantity = action.quantity) }
+
+            is WorldAction.SetSellPrice -> selling { it.copy(price = action.price) }
+
+            is WorldAction.SetSellAlsoPost -> selling { it.copy(alsoPost = action.alsoPost) }
+
+            WorldAction.SaySelling -> saySelling()
+
+            WorldAction.CloseSelling -> chatView { ChatView() }
+
+            WorldAction.OpenChatLog -> if (state.value.chat.active) chatView { ChatView(log = true) }
+
+            WorldAction.CloseChatLog -> chatView { ChatView() }
+
+            is WorldAction.FindChatOrder -> findChatOrder(action.lineId)
+        }
+    }
+
+    private fun chatView(change: (ChatView) -> ChatView) = local.update { it.copy(chatView = change(it.chatView)) }
+
+    private fun selling(change: (SellingForm) -> SellingForm) = chatView { view ->
+        view.selling?.let { view.copy(selling = change(it)) } ?: view
+    }
+
+    /** The chat button or T (CTL-991): the tray opens, or closes when it is open. Never over a sheet, card or choice. */
+    private fun openChat() {
+        val ui = state.value
+        if (ui.chat.tray != null) {
+            chatView { ChatView() }
+        } else if (ui.chat.button && !ui.sheetOpen && ui.haggle == null && ui.caveIn == null && ui.pause == null) {
+            chatView { ChatView(tray = true) }
+        }
+    }
+
+    /** What a refused [ChatSent] says in a toast (null: it was sent). */
+    private fun ChatSent.refusalLine(): String? = when (this) {
+        ChatSent.Sent -> null
+        is ChatSent.TooSoon -> CHAT_TOO_SOON_TOAST
+        ChatSent.NotConnected -> CHAT_NOT_CONNECTED_TOAST
+        ChatSent.Invalid -> CHAT_INVALID_TOAST
+    }
+
+    /** A tray tile or chip: sends it and closes the tray; refused it stays and toasts; **Selling…** opens its sheet. */
+    private fun sayFromTray(say: ChatSay) {
+        if (state.value.chat.tray == null) return
+        if (say == ChatSay.SELLING) {
+            chatView { ChatView(selling = SellingForm()) }
+            return
+        }
+        viewModelScope.launch {
+            val refusal = game.say(ChatSaid(say)).refusalLine()
+            if (refusal != null) toast(refusal, ToastType.Warning) else chatView { ChatView() }
+        }
+    }
+
+    /**
+     * Selling…'s **Say it** (CTL-991): says the good, quality and price; once it is sent the sheet closes and, with
+     * **Also post it on the board**, the 1-day sell order goes through the engine (a refusal toasts as the board's
+     * Post tab does). A refused line (the limiter) posts nothing and keeps the sheet.
+     */
+    private fun saySelling() {
+        val sheet = state.value.chat.selling ?: return
+        val itemId = sheet.itemId
+        val quality = sheet.quality
+        if (itemId == null || quality == null || !sheet.enabled) {
+            (sheet.why ?: sheet.empty)?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        viewModelScope.launch {
+            val refusal = game.say(ChatSaid(ChatSay.SELLING, itemId, quality, sheet.price)).refusalLine()
+            if (refusal != null) {
+                toast(refusal, ToastType.Warning)
+                return@launch
+            }
+            chatView { ChatView() }
+            if (sheet.alsoPost) {
+                val post = Action.PostOrder(itemId, sheet.quantity, sheet.price, days = 1, side = OrderSide.SELL)
+                shopAct(post, ::boardRefusal) { _, _ ->
+                    "Posted: Selling ${amountOf(itemId, sheet.quantity)} at ${pesos(sheet.price)}/${sheet.unit} " +
+                        "today only. Fee ${pesos(sheet.feePesos)}."
+                }
+            }
+        }
+    }
+
+    /**
+     * The chat log's **Find** (CTL-991): the board's Orders, Selling, at the speaker's newest open sell order of that
+     * good (the order first and marked); with none open a toast says so and the log stays.
+     */
+    private fun findChatOrder(lineId: Long) {
+        val running = game.game.value ?: return
+        val line = running.server?.chat?.firstOrNull { it.id == lineId } ?: return
+        val itemId = line.said?.item ?: return
+        val order = running.state.board
+            .filter { it.playerId == line.playerId && it.side == OrderSide.SELL && it.itemId == itemId }
+            .filter { it.quantity > 0 }
+            .maxByOrNull { it.id }
+        if (order == null) {
+            toast(noChatOrderToast(line.name, itemId), ToastType.Warning)
+            return
+        }
+        local.update {
+            it.copy(
+                chatView = ChatView(),
+                boardView = BoardView(tab = BoardTab.Orders, filter = BoardFilter.Selling, focus = order.id),
+            )
         }
     }
 
@@ -3636,6 +3799,13 @@ class WorldViewModel(
 
             // The filing sheet and the ballot go back to the offices first (CTL-937).
             ui.offices != null && ui.offices.page != OfficesPage.Home -> onAction(WorldAction.OfficesBack)
+
+            // CTL-991: Selling…, the chat log, then the tray.
+            ui.chat.selling != null -> onAction(WorldAction.CloseSelling)
+
+            ui.chat.log != null -> onAction(WorldAction.CloseChatLog)
+
+            ui.chat.tray != null -> onAction(WorldAction.CloseChat)
 
             ui.sheetOpen -> onAction(WorldAction.CloseSheet)
 

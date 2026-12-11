@@ -5,6 +5,9 @@ import com.creativegrpcx.cutetownlife.core.model.MAX_RECENT_WORLDS
 import com.creativegrpcx.cutetownlife.core.model.Pronoun
 import com.creativegrpcx.cutetownlife.core.model.RecentWorld
 import com.creativegrpcx.cutetownlife.core.netplay.ActResult
+import com.creativegrpcx.cutetownlife.core.netplay.ChatId
+import com.creativegrpcx.cutetownlife.core.netplay.ChatLimiter
+import com.creativegrpcx.cutetownlife.core.netplay.ChatMessage
 import com.creativegrpcx.cutetownlife.core.netplay.ClientMessage
 import com.creativegrpcx.cutetownlife.core.netplay.DayTimer
 import com.creativegrpcx.cutetownlife.core.netplay.Discovery
@@ -20,6 +23,7 @@ import com.creativegrpcx.cutetownlife.core.netplay.RefusedReason
 import com.creativegrpcx.cutetownlife.core.netplay.ServerMessage
 import com.creativegrpcx.cutetownlife.core.netplay.Transport
 import com.creativegrpcx.cutetownlife.core.netplay.Versions
+import com.creativegrpcx.cutetownlife.core.netplay.chatRefusal
 import com.creativegrpcx.cutetownlife.core.netplay.gamesNearby
 import com.creativegrpcx.cutetownlife.core.saves.LoadResult
 import com.creativegrpcx.cutetownlife.core.saves.SaveMeta
@@ -91,6 +95,9 @@ internal interface RemoteGame {
 
     /** "While you were away" was read (CTL-990): the away nights are dropped. */
     suspend fun awayNightsSeen()
+
+    /** Says [said] in the chat (CTL-991). */
+    suspend fun say(said: ChatSaid): ChatSent
 
     /** The host saves the world it holds; a guest has nothing to save (true). */
     suspend fun save(): Boolean
@@ -586,6 +593,11 @@ internal class DefaultServerGames(
         /** The away nights the last Welcome handed back (CTL-990), until they are seen. */
         private var awayNights: List<PlayerNight> = emptyList()
         private var lastSent: PlayerSpot? = null
+
+        /** Today's chat lines (CTL-991) and this player's own 2-second limit. */
+        private var chat: List<ChatLine> = emptyList()
+        private var chatIds = 0L
+        private var limiter = ChatLimiter()
         private var seq = 0L
         private val pending = mutableMapOf<Long, CompletableDeferred<Outcome?>>()
         private val accepted = ArrayDeque<Pair<Long, ActResult>>()
@@ -666,8 +678,13 @@ internal class DefaultServerGames(
                     publish()
                 }
 
-                // Chat lines come on screen with CTL-991.
-                is ServerMessage.Chat -> Unit
+                is ServerMessage.Chat -> {
+                    val said = message.message.toSaid() ?: return
+                    val now = state ?: return
+                    val name = now.players.firstOrNull { it.id == message.from }?.name ?: return
+                    addLine(message.from, name, ChatEvent.SAID, said)
+                    publish()
+                }
 
                 ServerMessage.Bye -> if (!leaving) {
                     connection = Connection.HostStopped(hostName())
@@ -682,6 +699,8 @@ internal class DefaultServerGames(
             state = next
             if (playerId == null) playerId = next.playerFor(deviceId)?.id
             if (playerId != null) inWorld.value = true
+            if (before != null && next.date != before.date) chat = emptyList()
+            if (before != null) presenceLines(before, next)
             if (before != null && next.date != before.date) {
                 timerEndsAt = null
                 if (attached) next.lastNight?.let { games.remoteNight(this, it) }
@@ -698,6 +717,40 @@ internal class DefaultServerGames(
                 lastSent = spot
                 t.send(ClientMessage.Moved(spot))
             }
+        }
+
+        /** The other humans who joined (new, or back from away) or left (went away) between two states. */
+        private fun presenceLines(before: GameState, next: GameState) {
+            val me = playerId ?: return
+            val was = before.players.filter { it.human && it.away == null }.map { it.id }.toSet()
+            next.players.filter { it.human && it.id != me }.forEach { p ->
+                when {
+                    p.away == null && p.id !in was -> addLine(p.id, p.name, ChatEvent.JOINED, null)
+                    p.away != null && p.id in was -> addLine(p.id, p.name, ChatEvent.LEFT, null)
+                }
+            }
+        }
+
+        private fun addLine(from: String, name: String, event: ChatEvent, said: ChatSaid?) {
+            val clock = state?.players?.firstOrNull { it.id == playerId }?.clock ?: return
+            val line = ChatLine(++chatIds, from, name, event, said, this@DefaultServerGames.clock.nowMillis(), clock)
+            chat = (chat + line).takeLast(MAX_CHAT_LINES)
+        }
+
+        override suspend fun say(said: ChatSaid): ChatSent = withContext(dispatcher) {
+            val t = transport
+            val me = playerId
+            if (t == null || me == null || connection != Connection.Connected || leaving) {
+                return@withContext ChatSent.NotConnected
+            }
+            val message = said.toMessage()
+            if (chatRefusal(message) != null) return@withContext ChatSent.Invalid
+            val now = clock.nowMillis()
+            val wait = limiter.waitMillis(me, now)
+            if (wait > 0) return@withContext ChatSent.TooSoon(wait)
+            limiter = limiter.sent(me, now)
+            t.send(ClientMessage.Chat(message))
+            ChatSent.Sent
         }
 
         override suspend fun reconnect() {
@@ -767,6 +820,7 @@ internal class DefaultServerGames(
                     connection = connection,
                     spots = spots,
                     awayNights = awayNights,
+                    chat = chat,
                 ),
             )
             games.publishRemote(this, running)
@@ -824,6 +878,11 @@ private val HostTimer.dayTimer: DayTimer
         HostTimer.TWENTY -> DayTimer.TWENTY
         HostTimer.THIRTY -> DayTimer.THIRTY
     }
+
+private fun ChatSaid.toMessage() = ChatMessage(ChatId.valueOf(say.name), item, quality, price)
+
+private fun ChatMessage.toSaid(): ChatSaid? =
+    ChatSay.entries.firstOrNull { it.name == id.name }?.let { ChatSaid(it, item, quality, price) }
 
 private val RefusedReason.failure: JoinFailure
     get() = when (this) {

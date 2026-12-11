@@ -392,7 +392,7 @@ internal fun DrawScope.joystick(centre: Offset, knob: Offset, unit: Float, base:
 }
 
 @Composable
-private fun PressablePanel(
+internal fun PressablePanel(
     onClick: () -> Unit,
     description: String,
     modifier: Modifier = Modifier,

@@ -31,6 +31,10 @@ import com.creativegrpcx.cutetownlife.core.designsystem.SegmentedChoice
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 
+/** The order cards, and the one the chat log's Find opened the board at (CTL-991). */
+const val BOARD_ORDER_TAG = "board-order"
+const val BOARD_FOCUSED_ORDER_TAG = "board-order-focused"
+
 /**
  * The marketplace board at the Village Hall (CTL-823, D-302): tabs **Orders · Post · Contracts · Mine**. Orders: the filter chips
  * All / Selling / Buying and a card per other player's open order with its stepper and **Buy** or **Sell**; Post: a new
@@ -92,11 +96,13 @@ private fun OrderCardView(card: OrderCard, onAction: (WorldAction) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.insetFill)
-            .border(scale.dp(1), colors.insetBorder)
-            .padding(scale.dp(Spacing.Space1)),
+            .background(if (card.focused) colors.selectedFill else colors.insetFill)
+            .border(scale.dp(1), if (card.focused) colors.selectedBorder else colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1))
+            .testTag(if (card.focused) BOARD_FOCUSED_ORDER_TAG else BOARD_ORDER_TAG),
         verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
     ) {
+        if (card.focused) PixelText("Their order", color = colors.statusPositive)
         Row(verticalAlignment = Alignment.CenterVertically) {
             PixelText(card.title, Modifier.weight(1f))
             PixelText(card.price)

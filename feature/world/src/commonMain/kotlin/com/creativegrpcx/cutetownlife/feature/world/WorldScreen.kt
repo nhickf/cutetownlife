@@ -51,6 +51,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creativegrpcx.cutetownlife.core.data.ChatSay
 import com.creativegrpcx.cutetownlife.core.designsystem.ConfirmDialog
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
@@ -167,7 +168,7 @@ internal val WorldUiState.holdsWalking: Boolean
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
         photo != null || sickCard != null || scorchedCard != null || sleeping != null || connectionLost != null ||
-        cantReach != null || awayCard != null
+        cantReach != null || awayCard != null || chat.tray != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -197,6 +198,9 @@ fun WorldScreen(
         }
     }
     var keyboard by remember { mutableStateOf(false) }
+    // CTL-991: what has faded from the chat bubbles and the small log lives here, in Compose state; lines already
+    // there when a server world opens are not replayed.
+    val chatFade = remember(state.chat.active) { ChatFade().also { it.seed(state.chat) } }
     // The pass-out screen, the night summary and the late-sleep notice stop the world; the morning card doesn't.
     val overlay = state.night != null || state.wake != null || state.lateSleep != null
     // Walking waits for a haggler, a cast or its catch card and the rest of [holdsWalking] (CTL-604, D-1101).
@@ -300,6 +304,8 @@ fun WorldScreen(
                 pet = state.homePet,
                 children = state.homeChildren,
                 otherPlayers = state.otherPlayers,
+                chat = state.chat,
+                chatFade = chatFade,
                 emote = state.talk?.let { talk ->
                     val at = state.clerks.firstOrNull { it.villagerId == talk.villagerId }?.at
                         ?: state.homeChildren.firstOrNull { it.childId == talk.villagerId }?.at
@@ -371,6 +377,10 @@ fun WorldScreen(
                         state.today?.let { TodayChip(it, { onAction(WorldAction.OpenGoals) }) }
                         // The host's day timer for players still up (CTL-989).
                         state.timerChip?.let { TimerChipView(it) }
+                        // The last three lines of chat, fading, under the timer (CTL-991).
+                        if (state.chat.recent.isNotEmpty()) {
+                            ChatSmallLog(state.chat.recent, atlas, chatFade, { onAction(WorldAction.OpenChatLog) })
+                        }
                         state.quarry?.let { QuarryChipsView(it) }
                         // The clock stops while a cave-in waits for its answer (D-1103).
                         if (state.caveIn != null) {
@@ -401,6 +411,15 @@ fun WorldScreen(
                             glow = state.phoneGlow,
                             modifier = Modifier.padding(top = scale.dp(Spacing.Space1)),
                         )
+                        // On a server (CTL-991): Chat, under the phone button.
+                        if (state.chat.button) {
+                            ChatButton(
+                                keyHint = keyboard,
+                                onClick = { onAction(WorldAction.OpenChat) },
+                                atlas = atlas,
+                                modifier = Modifier.padding(top = scale.dp(Spacing.Space1)),
+                            )
+                        }
                         // Inside your own house (D-805): Decorate, under the wallet.
                         if (state.canDecorate) {
                             DecorateButton(
@@ -717,6 +736,9 @@ fun WorldScreen(
             state.animals?.let { AnimalsSheetView(it, onAction) }
             state.jobs?.let { JobsSheet(it, atlas, onAction = onAction) }
             state.board?.let { BoardSheetView(it, onAction) }
+            state.chat.tray?.let { ChatTrayView(it, atlas, onAction, keyHints = keyboard) }
+            state.chat.selling?.let { SellingSheetView(it, atlas, onAction) }
+            state.chat.log?.let { ChatLogSheetView(it, atlas, onAction) }
             state.contest?.let { ContestSheetView(it, runState, onAction) }
             state.askOut?.let { AskOutDialog(it, onAction) }
             state.propose?.let { ProposeDialog(it, onAction) }
@@ -790,6 +812,8 @@ private fun Walker(
     pet: HomePetUi?,
     children: List<HomeChildUi>,
     otherPlayers: List<OtherPlayerUi> = emptyList(),
+    chat: ChatUi = ChatUi(),
+    chatFade: ChatFade = ChatFade(),
     emote: EmotePop?,
     look: List<String>,
     marks: Set<String> = emptySet(),
@@ -913,7 +937,14 @@ private fun Walker(
 
                             Key.F -> actions(WorldAction.OpenDecorate)
 
-                            in SLOT_KEYS -> actions(WorldAction.Hold(SLOT_KEYS.indexOf(key)))
+                            // Chat (CTL-991): T opens the tray; with it open 1-5 send the emotes.
+                            Key.T -> actions(WorldAction.OpenChat)
+
+                            in SLOT_KEYS -> if (chat.tray != null) {
+                                ChatSay.EMOTES.getOrNull(SLOT_KEYS.indexOf(key))?.let { actions(WorldAction.Say(it)) }
+                            } else {
+                                actions(WorldAction.Hold(SLOT_KEYS.indexOf(key)))
+                            }
 
                             else -> return@onKeyEvent false
                         }
@@ -1067,6 +1098,16 @@ private fun Walker(
                 val camera = origin(focusAt, view, drawUnit, map)
                 // The other players' name tags (CTL-989, D-704), drawn only.
                 PlayerTags(otherPlayers, camera, drawUnit)
+                // The speech bubbles over you and the players on this map (CTL-991), drawn only.
+                ChatBubbles(
+                    chat.bubbles,
+                    feet,
+                    otherPlayers.associate { it.playerId to it.at },
+                    atlas,
+                    camera,
+                    drawUnit,
+                    chatFade,
+                )
                 if (cam != null) {
                     SideEffect {
                         cam.originX = camera.x

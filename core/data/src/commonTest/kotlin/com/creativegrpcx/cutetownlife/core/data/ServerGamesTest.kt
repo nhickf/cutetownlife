@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.saves.SaveStore
 import com.creativegrpcx.cutetownlife.core.saves.SettingsStore
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import kotlin.test.Test
@@ -321,6 +322,45 @@ class ServerGamesTest {
         join(ben, hosted.joinLink, name = "Ben", role = Role.FARMER)
         assertEquals(PlayerAt("village-v1", 12, 7), ben.server.spots[maraId])
         assertEquals(PlayerAt("market", 3, 4), ben.server.spots[host.game.playerId])
+    }
+
+    @Test
+    fun chatLinesReachEveryoneWithTheLimitAndThePresenceLines() = runTest {
+        val (host, hosted) = host()
+        val guest = Device(this, "d-mara")
+        join(guest, hosted.joinLink)
+        val maraId = guest.game.playerId
+        // The host saw Mara join (a grey line); Mara's own log starts with her.
+        assertEquals(listOf(ChatEvent.JOINED), host.server.chat.map { it.event })
+        assertEquals("Mara", host.server.chat.single().name)
+
+        assertEquals(ChatSent.Sent, guest.games.say(ChatSaid(ChatSay.WAVE)))
+        runCurrent()
+        val wave = guest.server.chat.last()
+        assertEquals(ChatEvent.SAID, wave.event)
+        assertEquals(ChatSaid(ChatSay.WAVE), wave.said)
+        assertEquals(maraId, wave.playerId)
+        assertEquals(ChatSaid(ChatSay.WAVE), host.server.chat.last().said)
+
+        // One line every 2 seconds, checked on the device first.
+        assertIs<ChatSent.TooSoon>(guest.games.say(ChatSaid(ChatSay.THANKS)))
+        advanceTimeBy(2_001)
+        runCurrent()
+        val selling = ChatSaid(ChatSay.SELLING, "tomato", Quality.NORMAL, 45)
+        assertEquals(ChatSent.Sent, guest.games.say(selling))
+        runCurrent()
+        assertEquals(selling, host.server.chat.last().said)
+        assertEquals("Mara", host.server.chat.last().name)
+
+        // A SELLING line needs its item and price; a phrase can't carry one.
+        advanceTimeBy(2_001)
+        assertEquals(ChatSent.Invalid, host.games.say(ChatSaid(ChatSay.SELLING)))
+        assertEquals(ChatSent.Invalid, host.games.say(ChatSaid(ChatSay.THANKS, price = 5)))
+
+        // Mara goes away: the host's log gets a grey leave line.
+        assertTrue(assertNotNull(guest.games.act(Action.SetAway("d-mara", true))).accepted)
+        runCurrent()
+        assertEquals(ChatEvent.LEFT, host.server.chat.last().event)
     }
 
     @Test
