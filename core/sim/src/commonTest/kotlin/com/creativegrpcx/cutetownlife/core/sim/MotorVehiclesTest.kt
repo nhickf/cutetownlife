@@ -164,26 +164,26 @@ class MotorVehiclesTest {
             VehicleKind.MOTORCYCLE,
         ).act(Action.RideVehicle(VehicleKind.MOTORCYCLE)).act(Action.Sleep)
         assertEquals(baseline + 20, moto.player.debt)
-        val leased = broke.act(Action.LeaseTricycle).act(Action.Sleep)
+        val leased = broke.act(Action.LeaseTricycle()).act(Action.Sleep)
         assertEquals(baseline + 300, leased.player.debt)
     }
 
     @Test
     fun leasingRafsTricycle() {
-        val leased = shopping.act(Action.LeaseTricycle)
+        val leased = shopping.act(Action.LeaseTricycle())
         assertEquals(Lease(VehicleKind.TRICYCLE, since = 1), leased.player.lease)
         assertEquals(Vehicle(VehicleKind.TRICYCLE, leased = true), leased.player.vehicles[VehicleKind.TRICYCLE])
         assertEquals(30_000L, leased.player.cash, "nothing paid now")
         assertEquals(shopping.player.clock + shopping.tunables.errandCost.minutes, leased.player.clock)
-        assertEquals(Rejection.Leasing(VehicleKind.TRICYCLE), leased.refused(Action.LeaseTricycle))
+        assertEquals(Rejection.Leasing(VehicleKind.TRICYCLE), leased.refused(Action.LeaseTricycle()))
         assertEquals(Rejection.Leasing(VehicleKind.TRICYCLE), leased.refused(Action.BuyVehicle(VehicleKind.TRICYCLE)))
         assertEquals(
             Rejection.AlreadyOwnsVehicle(VehicleKind.TRICYCLE),
-            shopping.owning(VehicleKind.TRICYCLE).refused(Action.LeaseTricycle),
+            shopping.owning(VehicleKind.TRICYCLE).refused(Action.LeaseTricycle()),
         )
         assertEquals(
             Rejection.HardwareStoreClosed,
-            shopping.withPlayer { it.copy(clock = Clock.at(6, 0)) }.refused(Action.LeaseTricycle),
+            shopping.withPlayer { it.copy(clock = Clock.at(6, 0)) }.refused(Action.LeaseTricycle()),
         )
         // Riding it needs the license too.
         assertEquals(
@@ -194,7 +194,7 @@ class MotorVehiclesTest {
 
     @Test
     fun theBoundaryIsPaidEachNightAndTheOwnerKeepsItUp() {
-        val leased = licensed.act(Action.LeaseTricycle)
+        val leased = licensed.act(Action.LeaseTricycle())
             .withPlayer {
                 it.copy(
                     vehicles = it.vehicles +
@@ -216,7 +216,7 @@ class MotorVehiclesTest {
 
     @Test
     fun endingTheLeaseStillPaysThatDayAndStopsTheBoundary() {
-        val riding = licensed.act(Action.LeaseTricycle).act(Action.RideVehicle(VehicleKind.TRICYCLE))
+        val riding = licensed.act(Action.LeaseTricycle()).act(Action.RideVehicle(VehicleKind.TRICYCLE))
         val clock = riding.player.clock
         val ended = riding.act(Action.EndLease)
         assertNull(ended.player.lease)
@@ -233,7 +233,7 @@ class MotorVehiclesTest {
         assertEquals(0L, nextNight.night.lease, "given back: nothing the next night")
         assertEquals(0L, nextNight.night.fuel)
         // Leased again the same day: that day is charged once.
-        val again = ended.act(Action.LeaseTricycle)
+        val again = ended.act(Action.LeaseTricycle())
         assertNull(again.player.leaseEnded)
         val twice = again.act(Action.RideVehicle(VehicleKind.TRICYCLE)).act(Action.Sleep)
         assertEquals(300L, twice.night.lease, "one boundary for the day")
@@ -241,18 +241,18 @@ class MotorVehiclesTest {
         assertEquals(300L, again.act(Action.Sleep).night.lease)
         assertEquals(30L, again.act(Action.Sleep).night.fuel, "the ridden day's fuel stays once leased again")
         // Ended on a day it wasn't ridden: the boundary only.
-        val parked = licensed.act(Action.LeaseTricycle).act(Action.EndLease).act(Action.Sleep)
+        val parked = licensed.act(Action.LeaseTricycle()).act(Action.EndLease).act(Action.Sleep)
         assertEquals(300L, parked.night.lease)
         assertEquals(0L, parked.night.fuel)
         // Riding another kind stays on it.
-        val onMoto = licensed.owning(VehicleKind.MOTORCYCLE).act(Action.LeaseTricycle)
+        val onMoto = licensed.owning(VehicleKind.MOTORCYCLE).act(Action.LeaseTricycle())
             .act(Action.RideVehicle(VehicleKind.MOTORCYCLE)).act(Action.EndLease)
         assertEquals(VehicleKind.MOTORCYCLE, onMoto.player.riding)
     }
 
     @Test
     fun aLeasedTricycleIsntCountedInNetWorthOrTheLandTax() {
-        val leased = shopping.act(Action.LeaseTricycle)
+        val leased = shopping.act(Action.LeaseTricycle())
         assertEquals(shopping.netWorth("p1"), leased.netWorth("p1"))
         assertEquals(shopping.propertyValue(shopping.player), leased.propertyValue(leased.player))
         val owned = shopping.owning(VehicleKind.TRICYCLE)

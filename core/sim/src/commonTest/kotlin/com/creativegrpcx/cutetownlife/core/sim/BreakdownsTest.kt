@@ -170,7 +170,7 @@ class BreakdownsTest {
 
     @Test
     fun aLeasedTricycleNeverBreaksDown() {
-        val leased = start.certainBreakdowns().act(Action.LeaseTricycle).withPlayer {
+        val leased = start.certainBreakdowns().act(Action.LeaseTricycle()).withPlayer {
             val trike = it.vehicles.getValue(VehicleKind.TRICYCLE).copy(condition = 10)
             it.copy(vehicles = it.vehicles + (VehicleKind.TRICYCLE to trike))
         }.rideAndSleep(VehicleKind.TRICYCLE)
@@ -276,7 +276,7 @@ class BreakdownsTest {
 
     @Test
     fun aLeasedTricycleTakesNoStormDamage() {
-        val leased = start.act(Action.LeaseTricycle)
+        val leased = start.act(Action.LeaseTricycle())
             .copy(storms = listOf(Storm(StormStrength.TYPHOON, start.date.next(), start.date, cropLossPercent = 40)))
             .act(Action.Sleep)
         assertEquals(100, leased.player.vehicles.getValue(VehicleKind.TRICYCLE).condition)
@@ -310,11 +310,11 @@ class BreakdownsTest {
         val state = start.owning(VehicleKind.MOTORCYCLE, condition = 37, broken = true)
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(state, again)
-        assertEquals(78, SaveCodec.CURRENT_VERSION)
+        assertEquals(79, SaveCodec.CURRENT_VERSION)
         // A version 73 save: no broken field, the new numbers missing; they load at their defaults.
         val owned = start.owning(VehicleKind.BICYCLE, condition = 40)
         val v73 = SaveCodec.encode(owned)
-            .replace("\"version\":78", "\"version\":73")
+            .replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":73")
             .replace(",\"broken\":false", "")
         assertFalse("\"broken\"" in v73)
         val loaded = assertIs<DecodeResult.Ok>(SaveCodec.decode(v73))

@@ -179,6 +179,8 @@ data class GameState(
     val fairWonOn: Int? = null,
     /** The tricycle terminal's line and today's passengers taken or passed (CTL-1008); cleared every night. */
     val terminal: Terminal = Terminal(),
+    /** Tricycles players offer to lease to another player (CTL-1013, [Action.OfferLease]); one open offer an owner. */
+    val leaseOffers: List<LeaseOffer> = emptyList(),
 ) {
     companion object {
         /**
@@ -480,6 +482,14 @@ data class Player(
     val tripsToday: List<Int> = emptyList(),
     /** The driver hired for the tricycle or the jeepney (CTL-1012, [Action.HireDriver]); null: none. */
     val driver: HiredDriver? = null,
+    /**
+     * The player's spare tricycles at home (CTL-1013, the fleet): those past the one in [vehicles], each with its own
+     * condition. Only the one in [vehicles] is ridden; spares are leased out first. Never more than
+     * [VehicleTunables.fleetMax] tricycles owned in all ([tricyclesOwned]).
+     */
+    val fleet: List<Vehicle> = emptyList(),
+    /** The player's tricycles leased to other players (CTL-1013, [LeasedOutTricycle]); still the owner's. */
+    val leasedOut: List<LeasedOutTricycle> = emptyList(),
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -935,9 +945,21 @@ sealed interface Action {
     /**
      * Lease Raf's spare tricycle at the Hardware Store (CTL-1004, D-1503): a leased tricycle in [Player.vehicles], the
      * boundary paid each night while leased ([MoneyFlow.LEASE]); an errand, nothing paid now ([leaseRefusal]).
+     * [fromPlayer] (CTL-1013): take that player's [LeaseOffer] instead, the boundary paid to them ([MoneyFlow.BOUNDARY]).
      */
     @Serializable
-    data object LeaseTricycle : Action
+    data class LeaseTricycle(val fromPlayer: String? = null) : Action
+
+    /**
+     * Offer one of the player's own tricycles to lease to another player at [pesosPerDay] a night (CTL-1013, D-1503,
+     * [offerLeaseRefusal]): at the Hardware Store in its hours, an errand; one open offer a player.
+     */
+    @Serializable
+    data class OfferLease(val kind: VehicleKind = VehicleKind.TRICYCLE, val pesosPerDay: Long) : Action
+
+    /** Take the player's open lease offer down while no one leases it (CTL-1013); no clock. */
+    @Serializable
+    data object WithdrawLease : Action
 
     /** Give the leased vehicle back (CTL-1004): any time, no clock; nothing is charged from tonight. */
     @Serializable
@@ -1550,6 +1572,30 @@ sealed interface Rejection {
     /** The player leases nothing (CTL-1004). */
     @Serializable
     data object NotLeasing : Rejection
+
+    /** The player's [kind] is leased out to another player (CTL-1013): the owner can't use it until it comes back. */
+    @Serializable
+    data class LeasedOut(val kind: VehicleKind) : Rejection
+
+    /** The lease offer was taken or withdrawn, or the owner has no tricycle free to hand over (CTL-1013). */
+    @Serializable
+    data object OfferGone : Rejection
+
+    /** The player owns [max] tricycles already (CTL-1013, [VehicleTunables.fleetMax]). */
+    @Serializable
+    data class FleetFull(val max: Int) : Rejection
+
+    /** The player has a lease offer open already (CTL-1013): one at a time. */
+    @Serializable
+    data object LeaseOffered : Rejection
+
+    /** The player has no open lease offer to withdraw (CTL-1013). */
+    @Serializable
+    data object NoLeaseOffer : Rejection
+
+    /** A lease offer's boundary must lie in [min]..[max] pesos a night, after inflation (CTL-1013). */
+    @Serializable
+    data class BoundaryOutOfRange(val min: Long, val max: Long) : Rejection
 
     /** The player holds the tricycle franchise already (CTL-1008). */
     @Serializable
@@ -2977,7 +3023,11 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         Action.FireDriver -> state.fireDriver(actor)
 
-        Action.LeaseTricycle -> state.leaseTricycle(actor)
+        is Action.LeaseTricycle -> state.leaseTricycle(actor, action.fromPlayer)
+
+        is Action.OfferLease -> state.offerLease(actor, action.kind, action.pesosPerDay)
+
+        Action.WithdrawLease -> state.withdrawLease(actor)
 
         Action.EndLease -> state.endLease(actor)
 

@@ -89,6 +89,8 @@ class NetWorthTest {
                 MoneyFlow.HONORARIUM,
                 // A player Chief's skim out of the Village Fund (CTL-958).
                 MoneyFlow.SKIM,
+                // A tricycle's boundary from the lessee to its owner (CTL-1013).
+                MoneyFlow.BOUNDARY,
             ),
             byClass[FlowClass.TRANSFER],
         )

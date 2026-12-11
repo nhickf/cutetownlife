@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 78
+    const val CURRENT_VERSION = 79
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -121,7 +121,16 @@ object SaveCodec {
         75 to ::townVehicles,
         76 to ::jeepneyRoute,
         77 to ::drivers,
+        78 to ::leasingOut,
     )
+
+    /**
+     * Version 78 → 79: leasing a tricycle to another player (CTL-1013). No offers ([GameState.leaseOffers] empty), no
+     * spares or tricycles leased out ([Player.fleet], [Player.leasedOut] empty), every vehicle and lease without an owner
+     * (Raf's or the player's own) and [VehicleTunables]' boundary and fleet numbers at their defaults, which the defaults
+     * give. Nothing needs writing.
+     */
+    internal fun leasingOut(state: JsonObject): JsonObject = state
 
     /**
      * Version 77 → 78: hired drivers (CTL-1012). Nobody has a driver ([Player.driver] null) and [VehicleTunables.driver]

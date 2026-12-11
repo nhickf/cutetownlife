@@ -411,7 +411,7 @@ class DramaTest {
 
     @Test
     fun aVersion51SaveLoadsWithTheDramaDefaults() {
-        assertEquals(78, SaveCodec.CURRENT_VERSION)
+        assertEquals(79, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val old = SaveCodec.encode(state)
             .replace(Regex("\"drama\":\\{[^}]*\\},?"), "")

@@ -214,6 +214,12 @@ enum class MoneyFlow {
 
     /** A passenger's fare, paid to the driver at the end of the ride (CTL-1008, [Action.TakeRide]): a faucet. */
     FARES_EARNED,
+
+    /**
+     * A tricycle's boundary between players each night (CTL-1013, [boundaryTonight]): out of the lessee, into the owner;
+     * a transfer.
+     */
+    BOUNDARY,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -233,7 +239,7 @@ enum class MoneyFlow {
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
-            PROJECT_FUNDING, HONORARIUM, SKIM,
+            PROJECT_FUNDING, HONORARIUM, SKIM, BOUNDARY,
             -> FlowClass.TRANSFER
         }
 }
