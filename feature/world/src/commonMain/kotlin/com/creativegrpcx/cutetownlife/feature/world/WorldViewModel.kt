@@ -8157,6 +8157,15 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.StormDay -> "No jeepney trips on a typhoon day."
 
+    // CTL-1012: hired drivers (their screen comes later).
+    Rejection.DriverHired -> "You have a driver already: one at a time."
+
+    Rejection.NoDriver -> "You have no driver to let go."
+
+    is Rejection.NoDriverFor -> "Drivers are hired for the tricycle and the jeepney."
+
+    is Rejection.WithDriver -> "Your driver has it out today."
+
     Rejection.TestedToday -> "One try a day: test again tomorrow."
 
     is Rejection.InvalidAnswers -> "Answer all $questions questions first."

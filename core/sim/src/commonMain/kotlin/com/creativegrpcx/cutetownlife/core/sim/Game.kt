@@ -478,6 +478,8 @@ data class Player(
     val routeFranchise: Franchise? = null,
     /** The jeepney trip hours this player drove today (CTL-1011, [Action.DriveJeepneyTrip]); cleared every morning. */
     val tripsToday: List<Int> = emptyList(),
+    /** The driver hired for the tricycle or the jeepney (CTL-1012, [Action.HireDriver]); null: none. */
+    val driver: HiredDriver? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -963,6 +965,18 @@ sealed interface Action {
      */
     @Serializable
     data class DriveJeepneyTrip(val at: String) : Action
+
+    /**
+     * Hire a driver for the owned tricycle (with its franchise) or jeepney (with the route franchise) (CTL-1012, D-1503,
+     * [hireDriverRefusal]); said through the phone: no clock, no place. From tomorrow the vehicle is out all day with
+     * the driver, who is paid [DriverTunables.driverWagePesos] each night ([driversAtWork]).
+     */
+    @Serializable
+    data class HireDriver(val kind: VehicleKind) : Action
+
+    /** Let the hired driver go (CTL-1012): the vehicle is the owner's again at once; no clock. */
+    @Serializable
+    data object FireDriver : Action
 
     /**
      * Join the end of the terminal line [at] the jeep stop ([TERMINAL_PLACE], CTL-1008) while riding a tricycle with a
@@ -1540,6 +1554,22 @@ sealed interface Rejection {
     /** The player holds the tricycle franchise already (CTL-1008). */
     @Serializable
     data object AlreadyFranchised : Rejection
+
+    /** The player has a driver already (CTL-1012): one a player. */
+    @Serializable
+    data object DriverHired : Rejection
+
+    /** The player has no driver to let go (CTL-1012). */
+    @Serializable
+    data object NoDriver : Rejection
+
+    /** No driver drives [kind] (CTL-1012): drivers are hired for the tricycle and the jeepney. */
+    @Serializable
+    data class NoDriverFor(val kind: VehicleKind) : Rejection
+
+    /** The [kind] is out all day with the player's hired driver (CTL-1012). */
+    @Serializable
+    data class WithDriver(val kind: VehicleKind) : Rejection
 
     /** The player holds the jeepney route franchise already (CTL-1011). */
     @Serializable
@@ -2942,6 +2972,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         Action.BuyRouteFranchise -> state.buyRouteFranchise(actor)
 
         is Action.DriveJeepneyTrip -> state.driveJeepneyTrip(actor, action.at)
+
+        is Action.HireDriver -> state.hireDriver(actor, action.kind)
+
+        Action.FireDriver -> state.fireDriver(actor)
 
         Action.LeaseTricycle -> state.leaseTricycle(actor)
 

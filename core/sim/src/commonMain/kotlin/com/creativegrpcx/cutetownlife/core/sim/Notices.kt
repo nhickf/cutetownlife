@@ -195,6 +195,13 @@ enum class NoticeKind {
     HELPERS_STOPPED,
 
     /**
+     * The hired driver stopped tonight (CTL-1012, [driversAtWork]), from [NoticeFrom.VILLAGE_HALL]. Args: the
+     * [VehicleKind] name, then the day ([com.creativegrpcx.cutetownlife.core.model.GameDate.day]) when cash couldn't
+     * cover the wage, or "7 days" (the [HelperTunables.maxAwayDays]) when the player has been away too long.
+     */
+    DRIVER_STOPPED,
+
+    /**
      * A vehicle broke down in the night after a ridden day (CTL-1005, [vehicleBreakdowns]), from
      * [NoticeFrom.VILLAGE_HALL]. Args: the [VehicleKind] name, its condition.
      */

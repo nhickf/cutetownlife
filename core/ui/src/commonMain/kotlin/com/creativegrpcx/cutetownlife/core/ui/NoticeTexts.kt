@@ -119,6 +119,12 @@ fun Notice.text(): String = when (kind) {
         "Your helpers stopped: no money left to pay them."
     }
 
+    // CTL-1012: the hired driver stopped, out of money (args: kind, the day) or after 7 days away (kind, "7 days").
+    NoticeKind.DRIVER_STOPPED -> driverStoppedNotice(
+        VehicleKind.entries.firstOrNull { it.name == args.arg(0) },
+        awayFor = args.arg(1).takeIf { it.endsWith("days") },
+    )
+
     // CTL-1005: a breakdown in the night, and a typhoon's eve for vehicle owners (VehicleTexts.kt).
     NoticeKind.VEHICLE_BROKE ->
         vehicleBrokeNotice(VehicleKind.entries.firstOrNull { it.name == args.arg(0) }, args.number(1).toInt())
