@@ -62,6 +62,7 @@ import com.creativegrpcx.cutetownlife.core.sim.LeadKind
 import com.creativegrpcx.cutetownlife.core.sim.NORA
 import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
+import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.PhotoFilter
 import com.creativegrpcx.cutetownlife.core.sim.PhotoFrame
@@ -113,6 +114,7 @@ import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.isRiding
 import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.leasePrice
+import com.creativegrpcx.cutetownlife.core.sim.licenseRefusal
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.photo
 import com.creativegrpcx.cutetownlife.core.sim.photoInUse
@@ -160,6 +162,7 @@ import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.leaseEndedToast
 import com.creativegrpcx.cutetownlife.core.ui.leasedToast
 import com.creativegrpcx.cutetownlife.core.ui.leftToast
+import com.creativegrpcx.cutetownlife.core.ui.licenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.mechanicDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.ownLifeChosenToast
@@ -385,6 +388,19 @@ data class WorldUiState(
     val chiefDeskView: ChiefDeskView? = null,
     val chiefDesk: ChiefDeskUi? = null,
     val chiefDeskButton: Boolean = false,
+    /**
+     * The driver's license test (CTL-1007, D-1502): [licenseButton] the **License test** button at the chief desk while
+     * unlicensed, [licenseView] the card's stage (VM memory, not saved), [licenseTest] what it shows.
+     */
+    val licenseButton: Boolean = false,
+    val licenseView: LicenseView? = null,
+    val licenseTest: LicenseTestUi? = null,
+    /**
+     * The vehicles that broke down last night (CTL-1007; VM memory, not saved) and [breakdown], the card for the first
+     * still broken once the cards are away.
+     */
+    val brokeDownKinds: List<VehicleKind> = emptyList(),
+    val breakdown: BreakdownCardUi? = null,
     /** The council's result (CTL-939), toasted once the night's and the morning's cards are away. */
     val councilToast: ToastMessage? = null,
 
@@ -842,6 +858,9 @@ sealed interface WorldAction {
 
     /** The bag's **Call a mechanic** on a broken [kind]'s card (CTL-1006) -> Action.CallMechanic. */
     data class CallMechanic(val kind: VehicleKind) : WorldAction
+
+    /** The breakdown card's mechanic before 06:00 (CTL-1007): Wait([minutes]) until the mechanic answers, then call. */
+    data class WaitForMechanic(val kind: VehicleKind, val minutes: Int) : WorldAction
 
     /** Buy the quarry pass at the Village Hall's desk. */
     data object BuyPass : WorldAction
@@ -1475,6 +1494,21 @@ sealed interface WorldAction {
     /** **Not now** on the sick card, or Back (CTL-960). */
     data object CloseSickCard : WorldAction
 
+    /** The chief desk's **License test** button (CTL-1007): opens the intro card. */
+    data object OpenLicenseTest : WorldAction
+
+    /** **Take the test** (CTL-1007): the questions start (nothing is paid until the last answer). */
+    data object StartLicenseTest : WorldAction
+
+    /** The five [answers] in order (CTL-1007): [Action.TakeLicenseTest]; the result card follows. */
+    data class SubmitLicenseTest(val answers: List<Int>) : WorldAction
+
+    /** Closes the license card (Back, Esc, **Close**): nothing is sent. */
+    data object CloseLicenseTest : WorldAction
+
+    /** **Walk it home** on the breakdown card (CTL-1007): the card closes, the vehicle stays broken. */
+    data object WalkItHome : WorldAction
+
     /** **See the healer** on the sick card (CTL-960): TreatSickness; the card closes and "Feeling better." toasts. */
     data object TreatSickness : WorldAction
 
@@ -1860,6 +1894,9 @@ class WorldViewModel(
     /** The day the festival's noon toast was shown (CTL-868): once a day. */
     private var festivalToasted = 0
 
+    /** The day the typhoon eve's vehicle toast was shown (CTL-1007): once a day. */
+    private var stormToasted = 0
+
     /** The festival dress the village and the cooperative were last built with ([load]); null: undressed. */
     private var dressed: FestivalDress? = null
 
@@ -1939,7 +1976,7 @@ class WorldViewModel(
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
         val atChiefDesk = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
-            !ui.townBoardOpen &&
+            !ui.townBoardOpen && ui.licenseView == null &&
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
         val server = running.server
@@ -1992,6 +2029,13 @@ class WorldViewModel(
             hallPhotoCard = if (ui.hallPhotoOpen) world.hallPhotoCard(player) else null,
             officesButton = atChiefDesk,
             chiefDeskButton = atChiefDesk && world.isPlayerChief(player),
+            licenseButton = atChiefDesk && player.license == null,
+            licenseTest = ui.licenseView?.let { world.licenseTestUi(player, it) },
+            breakdown = if (cardsAway && stray == null && arrival == null && future == null) {
+                world.breakdownCard(player, ui.brokeDownKinds)
+            } else {
+                null
+            },
             chiefDesk = ui.chiefDeskView?.let { world.chiefDesk(player, it) },
             fundBoard = ui.fundBoardView?.let { world.fundBoard(player, it) },
             offices = ui.officesView?.let { world.officesSheet(player, it) },
@@ -2271,7 +2315,17 @@ class WorldViewModel(
                         sleepHeld = false,
                         night = nightSheet(night, start, morning),
                         // One card per landfall: the night that brought it is sent once (CTL-813).
-                        landfall = night.landfall?.let { storm -> landfallCard(storm, morning) },
+                        landfall = night.landfall?.let { storm ->
+                            landfallCard(
+                                storm,
+                                morning,
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.vehicleDamage.orEmpty(),
+                            )
+                        },
+                        // The vehicles that broke down overnight (CTL-1007): the card follows the morning card.
+                        brokeDownKinds = night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                            ?.vehiclesBroke.orEmpty(),
                         // The festival's results (CTL-868), when the player was in the ranking.
                         contestResults = night.contest?.let { contestResultsCard(it, morning.player.id) },
                         // The photo contest's results (CTL-955), after the main contest's.
@@ -2371,6 +2425,12 @@ class WorldViewModel(
                             .withFrameArrived(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }
                                     ?.framesArrived.orEmpty().isNotEmpty(),
+                            )
+                            // A vehicle broke down overnight (CTL-1007): the first line of all.
+                            .withBreakdowns(
+                                morning.player,
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                    ?.vehiclesBroke.orEmpty(),
                             ),
                         arrivalView = it.arrivalView.copy(
                             cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
@@ -2541,6 +2601,18 @@ class WorldViewModel(
             }
         }
         viewModelScope.launch {
+            // From 18:00 on a typhoon's eve, once: park the vehicle at home (CTL-1007; the notice came this morning).
+            game.game.collect { running ->
+                val state = running?.state ?: return@collect
+                val player = running.player
+                if (player.clock < STORM_EVENING_TOAST || stormToasted == state.date.day) return@collect
+                val notice = player.inbox.lastOrNull { it.kind == NoticeKind.VEHICLE_STORM && it.day == state.date.day }
+                    ?: return@collect
+                stormToasted = state.date.day
+                toast(player.stormNoticeText(notice), ToastType.Warning)
+            }
+        }
+        viewModelScope.launch {
             // The plaza (and the cooperative) change as the clock passes 12:00 and back the next morning.
             game.game.collect { running ->
                 running ?: return@collect
@@ -2692,6 +2764,15 @@ class WorldViewModel(
                 mechanicDoneToast(action.kind, before.player.cash - after.player.cash)
             }
 
+            is WorldAction.WaitForMechanic -> viewModelScope.launch {
+                val waited = game.act(Action.Wait(action.minutes)) ?: return@launch
+                waited.rejection?.let {
+                    toast(it.message(), ToastType.Warning)
+                    return@launch
+                }
+                onAction(WorldAction.CallMechanic(action.kind))
+            }
+
             is WorldAction.EnterCave -> caveAct(Action.EnterCave(action.floor), closeSheet = true)
 
             WorldAction.LeaveCave -> caveAct(Action.LeaveCave)
@@ -2813,6 +2894,20 @@ class WorldViewModel(
 
             WorldAction.OpenChiefDesk -> if (state.value.chiefDeskButton) {
                 local.update { it.copy(chiefDeskView = ChiefDeskView()) }
+            }
+
+            WorldAction.OpenLicenseTest -> if (state.value.licenseButton) {
+                local.update { it.copy(licenseView = LicenseView()) }
+            }
+
+            WorldAction.StartLicenseTest -> startLicenseTest()
+
+            is WorldAction.SubmitLicenseTest -> submitLicenseTest(action.answers)
+
+            WorldAction.CloseLicenseTest -> local.update { it.copy(licenseView = null) }
+
+            WorldAction.WalkItHome -> state.value.breakdown?.kind?.let { kind ->
+                local.update { it.copy(brokeDownKinds = it.brokeDownKinds - kind) }
             }
 
             is WorldAction.OpenDeskRate -> deskViewed {
@@ -4135,6 +4230,10 @@ class WorldViewModel(
             // The start-family card closes first (CTL-917).
             ui.startFamily != null -> onAction(WorldAction.CloseFamily)
 
+            ui.licenseTest != null -> onAction(WorldAction.CloseLicenseTest)
+
+            ui.breakdown != null -> onAction(WorldAction.WalkItHome)
+
             ui.sickCard != null -> onAction(WorldAction.CloseSickCard)
 
             ui.scorchedCard != null -> onAction(WorldAction.CloseScorchedCard)
@@ -5407,6 +5506,34 @@ class WorldViewModel(
                 toast(it.joinToString(" "), ToastType.Positive)
             }
             toast(findDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /** **Take the test** (CTL-1007): the questions start unless the engine would refuse now (the intro says why). */
+    private fun startLicenseTest() {
+        val running = game.game.value ?: return
+        val view = local.value.licenseView ?: return
+        if (view.stage != LicenseStage.Intro || running.state.licenseRefusal(running.player.id) != null) return
+        local.update { it.copy(licenseView = LicenseView(LicenseStage.Questions)) }
+    }
+
+    /**
+     * The five answers in (CTL-1007): [Action.TakeLicenseTest]; accepted, the result card with the engine's score;
+     * refused, its words as a toast and the card closes.
+     */
+    private fun submitLicenseTest(answers: List<Int>) {
+        if (local.value.licenseView?.stage != LicenseStage.Questions) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.TakeLicenseTest(answers))
+            val rejection = outcome?.rejection
+            if (outcome == null || rejection != null) {
+                local.update { it.copy(licenseView = null) }
+                rejection?.let { toast(it.message(), ToastType.Warning) }
+                return@launch
+            }
+            val test = outcome.licenseTest
+            val line = test?.let { licenseResultLine(it.score, answers.size, it.passed) }
+            local.update { it.copy(licenseView = LicenseView(LicenseStage.Result, line)) }
         }
     }
 
@@ -7436,6 +7563,9 @@ class WorldViewModel(
         /** When the "bed by 02:00" toast shows. */
         val BED_WARNING: Clock = Clock.at(1, 30)
 
+        /** When the typhoon eve's vehicle toast shows (CTL-1007). */
+        val STORM_EVENING_TOAST: Clock = Clock.at(18, 0)
+
         /** Your house: the upgraded one once bought (D-804's ladder: house-1, house-2, house-3). */
         fun homeMap(player: Player): String = homeMapOf(player.houseLevel)
     }
@@ -7822,6 +7952,12 @@ internal fun Rejection.message(): String = when (this) {
     Rejection.NoPost -> "You hold no post."
 
     is Rejection.NotYourPost -> "That shift is for the ${post.title}."
+
+    Rejection.AlreadyLicensed -> "You already have your driver's license."
+
+    Rejection.TestedToday -> "One try a day: test again tomorrow."
+
+    is Rejection.InvalidAnswers -> "Answer all $questions questions first."
 
     else -> "You can't do that now."
 }

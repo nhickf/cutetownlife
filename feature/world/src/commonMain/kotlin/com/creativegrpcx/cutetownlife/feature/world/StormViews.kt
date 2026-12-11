@@ -52,6 +52,10 @@ internal fun LandfallCardPanel(card: LandfallCard, onDismiss: () -> Unit, modifi
                 PixelText("Animals", color = colors.textSecondary)
                 card.animals.forEach { PixelText(it) }
             }
+            if (card.vehicles.isNotEmpty()) {
+                PixelText("Vehicles", color = colors.textSecondary)
+                card.vehicles.forEach { PixelText(it) }
+            }
             PixelText("Village", color = colors.textSecondary)
             PixelParagraph(card.village)
             PixelButton("OK", onDismiss, Modifier.fillMaxWidth().padding(top = scale.dp(Spacing.Space1)))

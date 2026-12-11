@@ -175,7 +175,9 @@ internal val WorldUiState.holdsWalking: Boolean
         casting != null || catchCard != null || shift != null || caveIn != null || cave != null || pause != null ||
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
-        photo != null || sickCard != null || scorchedCard != null || sleeping != null || connectionLost != null ||
+        photo != null || sickCard != null || scorchedCard != null || licenseTest != null || breakdown != null ||
+        sleeping != null ||
+        connectionLost != null ||
         cantReach != null || awayCard != null || chat.tray != null || playerCard != null
 
 /**
@@ -567,6 +569,19 @@ fun WorldScreen(
                                 label = state.chiefDeskLabel,
                             )
                         }
+                        // CTL-1007: License test tops the desk's stack (above the Chief's desk when that shows).
+                        if (state.licenseButton) {
+                            LicenseButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(
+                                            CONTEXT_BUTTON + Spacing.Space2 +
+                                                (if (state.chiefDeskButton) 5 else 4) * FUND_BOARD_ABOVE,
+                                        ),
+                                    ),
+                            )
+                        }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
                         if (state.familyButton) {
                             FamilyButton(
@@ -693,6 +708,14 @@ fun WorldScreen(
                 // CTL-917: the start-family card (or the expecting line) from the Family button.
                 state.startFamily != null && hud != null ->
                     StartFamilyCardPanel(state.startFamily, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-1007: the driver's license test from the chief desk.
+                state.licenseTest != null && hud != null ->
+                    LicenseTestPanel(state.licenseTest, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-1007: a vehicle broke down overnight, once the other cards are away.
+                state.breakdown != null && hud != null ->
+                    BreakdownCardPanel(state.breakdown, onAction, Modifier.align(Alignment.Center))
 
                 // CTL-960: the cold's card from the Sick chip.
                 state.sickCard != null && hud != null ->

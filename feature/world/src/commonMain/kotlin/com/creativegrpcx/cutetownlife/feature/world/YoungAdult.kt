@@ -120,6 +120,7 @@ private fun Notice.letterPesos(): Long = args.getOrNull(2)?.toLongOrNull() ?: 0L
 internal fun Player.noticeText(notice: Notice): String {
     val child = childOf(notice)
     return when {
+        notice.kind == NoticeKind.VEHICLE_STORM -> stormNoticeText(notice)
         child == null -> notice.text()
         notice.kind == NoticeKind.MOVED_OUT -> movedOutNotice(child)
         notice.kind == NoticeKind.FAMILY_LETTER -> familyLetterNotice(child, notice.letterPesos())

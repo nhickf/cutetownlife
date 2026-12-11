@@ -2210,6 +2210,19 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            outdoors), WorldAction.RepairVehicle, WorldAction.CallMechanic while broken, each Disabled with the engine's
                            words). HudUi.ridingChip "On the motorcycle"; one first-ride toast a kind; TravelSheet.vehicle /
                            vehicleKind (was .bicycle): the ridden vehicle's row, else the bicycle's; the night's VEHICLES line "Vehicles"
+                           The license test, breakdowns and storms on screen (CTL-1007, D-1502; License.kt, LicenseViews.kt,
+                           Breakdowns.kt, core:ui VehicleTexts' licenseQuestion(id): the ten questions' words, answers at the
+                           engine's LicenseQuiz indexes): at the chief desk **License test** (WorldUiState.licenseButton, unlicensed,
+                           on top of the desk's stack) -> OpenLicenseTest -> licenseTest (LicenseTestUi from licenseTestUi(player,
+                           LicenseView): Intro "₱300: 5 quick questions about the road. Pass with 4.", Take the test · ₱300 Disabled with
+                           licenseRefusal's words -> StartLicenseTest; Questions one a screen, answers in Compose state (LicenseQuizRun)
+                           -> SubmitLicenseTest(answers) -> TakeLicenseTest; Result licenseResultLine), CloseLicenseTest / Back. The
+                           morning after a breakdown (PlayerNight.vehiclesBroke) the card's first line brokeDownMorningLine
+                           (withBreakdowns, last in the chain), then WorldUiState.breakdown (BreakdownCardUi, VM memory brokeDownKinds,
+                           while still broken): Walk it home (WalkItHome) / Call a mechanic · ₱N (CallMechanic; before 06:00
+                           "Wait N min, then call" -> WaitForMechanic: Wait then call). VEHICLE_STORM worded by the player's one
+                           vehicle (Player.stormNoticeText; vehicleStormNotice(strength, carport, kind?)) in Messages and as a Warning
+                           toast from 18:00 on the eve, once; LandfallCard.vehicles "Tricycle −20% condition" (PlayerNight.vehicleDamage)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
