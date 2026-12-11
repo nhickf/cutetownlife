@@ -44,9 +44,11 @@ import com.creativegrpcx.cutetownlife.core.render.CharacterLook
 import com.creativegrpcx.cutetownlife.core.render.CharacterPortrait
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.render.prepare
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.Politics
+import com.creativegrpcx.cutetownlife.core.ui.GROWTH_PACE_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.INCIDENTS_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.POLITICS_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.line
@@ -227,6 +229,16 @@ internal fun WorldRow(state: CreateUiState, onAction: (CreateAction) -> Unit, ga
             contentDescription = INCIDENTS_LABEL,
         )
         PixelText(state.incidents.line, color = colors.textSecondary)
+        PixelText(GROWTH_PACE_LABEL)
+        SegmentedChoice(
+            options = GrowthPace.entries,
+            selected = state.growthPace,
+            onSelect = { onAction(CreateAction.SetGrowthPace(it)) },
+            label = { it.title() },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = GROWTH_PACE_LABEL,
+        )
+        PixelText(state.growthPace.line, color = colors.textSecondary)
     }
 }
 

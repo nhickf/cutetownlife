@@ -33,8 +33,8 @@ import com.creativegrpcx.cutetownlife.core.ui.PROJECT_FUNDS_ROW
 internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, onAction: (WorldAction) -> Unit) {
     AdaptiveSheet(
         title = when (desk.page) {
-            DeskPage.Home -> CHIEF_DESK_TITLE
-            DeskPage.Rate -> desk.rate?.title ?: CHIEF_DESK_TITLE
+            DeskPage.Home -> desk.title
+            DeskPage.Rate -> desk.rate?.title ?: desk.title
             DeskPage.Project -> "Next project"
             DeskPage.Fiesta -> FIESTA_BUDGET
             DeskPage.Treasurer -> TREASURER
@@ -268,8 +268,12 @@ private fun DeskChip(
 
 /** The chief desk's **Chief's desk** button for a player Chief, above Offices (CTL-939). */
 @Composable
-internal fun ChiefDeskButton(onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
-    PixelButton(CHIEF_DESK_BUTTON, { onAction(WorldAction.OpenChiefDesk) }, modifier.testTag(CHIEF_DESK_BUTTON_TAG))
+internal fun ChiefDeskButton(
+    onAction: (WorldAction) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = CHIEF_DESK_BUTTON,
+) {
+    PixelButton(label, { onAction(WorldAction.OpenChiefDesk) }, modifier.testTag(CHIEF_DESK_BUTTON_TAG))
 }
 
 /** The desk's nodes (UI tests). */

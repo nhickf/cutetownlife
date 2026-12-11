@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
@@ -50,7 +51,28 @@ class TownTextsTest {
     @Test
     fun everyLineFits() {
         val lines = Rank.entries.flatMap { listOf(it.title(), rankUpLine(it, 999_999_999)) } +
-            TownLevel.entries.flatMap { listOf(it.title(), chiefTitle(it), townLevelLine(it)) }
+            TownLevel.entries.flatMap { listOf(it.title(), chiefTitle(it), townLevelLine(it)) } +
+            TownLevel.entries.flatMap {
+                listOf(
+                    townBoardHeading("Sampaguita Heights", it),
+                    nextLevelLine(it, 1_000, 3),
+                    levelOpensLine(it),
+                    townLevelUpTitle(it, 1_000),
+                    jobOpensAtLine(it),
+                ) + townLevelUpNew(it, "Celine")
+            } +
+            GrowthPace.entries.flatMap { listOf(it.title(), it.line) } +
+            listOf(residentsLine(999, 1_000), TOP_LEVEL_LINE, PROJECT_NOT_STARTED, PROJECT_BUILT, GIVE_TO_FUND)
         lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
+    }
+
+    @Test
+    fun theTownBoardAndCardHaveTheirForm() {
+        assertEquals("Bagong Nayon · Village", townBoardHeading("Bagong Nayon", TownLevel.VILLAGE))
+        assertEquals("214 of 300 residents", residentsLine(214, 300))
+        assertEquals("City · 1,000 residents and 3 legacy projects", nextLevelLine(TownLevel.CITY, 1_000, 3))
+        assertEquals("We're a Town! 300 residents and three projects.", townLevelUpTitle(TownLevel.TOWN, 300))
+        assertEquals("Normal pace: a Town in about two years.", GrowthPace.NORMAL.line)
+        assertEquals("Opens at Town level", jobOpensAtLine(TownLevel.TOWN))
     }
 }

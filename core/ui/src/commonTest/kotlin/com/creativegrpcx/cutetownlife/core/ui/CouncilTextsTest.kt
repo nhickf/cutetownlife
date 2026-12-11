@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.sim.Change
 import com.creativegrpcx.cutetownlife.core.sim.Holder
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -66,5 +67,18 @@ class CouncilTextsTest {
             recallOpenLine("Typhoon 28"),
         ) + fiestaNotes(3_000)
         lines.forEach { assertTrue(it.length <= 70, "≤ 70: $it") }
+    }
+
+    @Test
+    fun theSeatReadsMayorFromTown() {
+        val change = Change.Treasurer(Holder.Villager("lita"))
+        assertTrue(proposalLine(change, "Rosa", null, level = TownLevel.TOWN).startsWith("Mayor Rosa proposes"))
+        assertEquals(
+            "Vote by Rainy 20; a majority of voters removes the Mayor.",
+            recallRuleLine("Rainy 20", TownLevel.CITY),
+        )
+        assertEquals("Mayor Juan stays (1–2).", recallResultLine(false, 1, 2, "Juan", null, TownLevel.TOWN))
+        assertEquals("The Mayor doesn't vote on a recall.", recallChiefLine(TownLevel.TOWN))
+        assertEquals("Chief Juan stays (1–2).", recallResultLine(false, 1, 2, "Juan", null))
     }
 }

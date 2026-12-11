@@ -535,9 +535,9 @@ fun WorldScreen(
                                     .padding(bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2)),
                             )
                         }
-                        // CTL-937: Offices sits above the Fund board.
-                        if (state.officesButton) {
-                            OfficesButton(
+                        // CTL-996: the Town board sits above the Fund board.
+                        if (state.townBoardButton) {
+                            TownBoardButton(
                                 onAction,
                                 Modifier.align(actionCorner)
                                     .padding(
@@ -545,14 +545,25 @@ fun WorldScreen(
                                     ),
                             )
                         }
-                        // CTL-939: a player Chief's desk sits above Offices.
-                        if (state.chiefDeskButton) {
-                            ChiefDeskButton(
+                        // CTL-937: Offices sits above the Town board.
+                        if (state.officesButton) {
+                            OfficesButton(
                                 onAction,
                                 Modifier.align(actionCorner)
                                     .padding(
                                         bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + 3 * FUND_BOARD_ABOVE),
                                     ),
+                            )
+                        }
+                        // CTL-939: a player Chief's (from Town, Mayor's) desk sits above Offices.
+                        if (state.chiefDeskButton) {
+                            ChiefDeskButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + 4 * FUND_BOARD_ABOVE),
+                                    ),
+                                label = state.chiefDeskLabel,
                             )
                         }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
@@ -584,6 +595,7 @@ fun WorldScreen(
             val photoResults = state.photoContestResults
             val election = state.electionResults
             val setComplete = state.setComplete.firstOrNull()
+            val townLevelUp = state.townLevelUp
             val landfall = state.landfall
             val morning = state.morning
             when {
@@ -625,6 +637,13 @@ fun WorldScreen(
                 setComplete != null && hud != null -> SetCompletePanel(
                     setComplete,
                     { onAction(WorldAction.DismissSetComplete) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                // CTL-996: the village reached a new level, after the set-complete card.
+                townLevelUp != null && hud != null -> TownLevelUpPanel(
+                    townLevelUp,
+                    onAction,
                     Modifier.align(Alignment.Center),
                 )
 
@@ -733,6 +752,7 @@ fun WorldScreen(
             state.fund?.let { FundSheetView(it, onAction) }
             state.projects?.let { ProjectSheetView(it, onAction) }
             state.fundBoard?.let { FundBoardSheetView(it, phone = false, onAction = onAction) }
+            state.townBoard?.let { TownBoardSheetView(it, onAction = onAction) }
             state.offices?.let { OfficesSheetView(it, onAction = onAction) }
             state.chiefDesk?.let { ChiefDeskSheetView(it, onAction = onAction) }
             state.dateSheet?.let { DateSheetView(it, onAction) }
@@ -1312,7 +1332,7 @@ internal val WorldUiState.sheetOpen: Boolean
         eatery != null || coop != null || bank != null || phone != null || bag != null || traps != null ||
         travel != null || pass != null || cart != null || caveMouth != null || smelt != null || junkshop != null ||
         fund != null || projects != null || animals != null || jobs != null || board != null || gift != null ||
-        fundBoard != null || offices != null || chiefDesk != null
+        fundBoard != null || townBoard != null || offices != null || chiefDesk != null
 
 /** Walking speed, art px a second (4 tiles). A feel number, not a rule: the clock counts tiles, not seconds. */
 private const val SPEED = 64f

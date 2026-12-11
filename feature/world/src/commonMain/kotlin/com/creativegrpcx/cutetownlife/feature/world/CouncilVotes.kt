@@ -11,12 +11,12 @@ import com.creativegrpcx.cutetownlife.core.sim.RecallResult
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.ui.COUNCIL_VOTE_HEAD
-import com.creativegrpcx.cutetownlife.core.ui.RECALL_CHIEF_LINE
 import com.creativegrpcx.cutetownlife.core.ui.RECALL_HEAD
 import com.creativegrpcx.cutetownlife.core.ui.councilVoteTodayLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.proposalLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedLine
+import com.creativegrpcx.cutetownlife.core.ui.recallChiefLine
 import com.creativegrpcx.cutetownlife.core.ui.recallResultLine
 import com.creativegrpcx.cutetownlife.core.ui.recallRuleLine
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
@@ -53,6 +53,7 @@ private fun GameState.proposalText(proposal: Proposal): String = proposalLine(
     proposerName(proposal),
     (proposal.change as? Change.NextProject)?.let { projectCost(it.project) },
     treasurerOf(proposal.change),
+    townLevel,
 )
 
 /** Whether [player] holds a council seat. */
@@ -97,11 +98,11 @@ internal fun GameState.recallCard(player: Player): RecallCard? {
         day = GameDate(open.opened).dayLabel,
         lines = listOf(
             RECALL_HEAD,
-            recallAskedLine(tunables.government.recallAskers, chief),
-            recallRuleLine(GameDate(open.closesOn).dayLabel),
+            recallAskedLine(tunables.government.recallAskers, chief, townLevel),
+            recallRuleLine(GameDate(open.closesOn).dayLabel, townLevel),
         ),
         canVote = mine == null && !isChief,
-        voted = if (isChief) RECALL_CHIEF_LINE else mine?.let { recallVotedLine(it) },
+        voted = if (isChief) recallChiefLine(townLevel) else mine?.let { recallVotedLine(it) },
     )
 }
 
@@ -141,4 +142,5 @@ internal fun GameState.recallResultToast(result: RecallResult): String = recallR
     keep = result.keepVotes,
     chief = players.firstOrNull { it.id == result.chief }?.name ?: result.chief,
     successor = result.successor?.let { treasurerName(it) },
+    level = townLevel,
 )

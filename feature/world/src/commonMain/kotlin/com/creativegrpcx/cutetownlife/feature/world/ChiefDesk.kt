@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.ProjectSize
 import com.creativegrpcx.cutetownlife.core.sim.Proposal
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.calendarEvents
 import com.creativegrpcx.cutetownlife.core.sim.inflated
@@ -30,6 +31,7 @@ import com.creativegrpcx.cutetownlife.core.sim.skimRefusal
 import com.creativegrpcx.cutetownlife.core.sim.treasurerEligible
 import com.creativegrpcx.cutetownlife.core.ui.KEEP_IT_CLEAN
 import com.creativegrpcx.cutetownlife.core.ui.PROJECT_FUNDS_ROW
+import com.creativegrpcx.cutetownlife.core.ui.chiefTitle
 import com.creativegrpcx.cutetownlife.core.ui.councilResultLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.fiestaBudgetLine
@@ -52,6 +54,9 @@ internal const val CHIEF_DESK_BUTTON = "Chief's desk"
 
 /** The sheet's title. */
 internal const val CHIEF_DESK_TITLE = "Chief's desk"
+
+/** The desk's name at [level]: "Chief's desk" or, from Town, "Mayor's desk" (CTL-996). */
+internal fun chiefDeskTitle(level: TownLevel): String = "${chiefTitle(level)}'s desk"
 
 internal const val SEND_TO_COUNCIL = "Send to the council"
 internal const val RATES_NOTE = "Villagers like lower rates; the Fund likes higher ones."
@@ -192,6 +197,8 @@ data class ChiefDeskUi(
     val fiesta: FiestaSheetUi? = null,
     val treasurer: TreasurerSheetUi? = null,
     val skim: SkimSheetUi? = null,
+    /** CTL-996: the desk's name, "Chief's desk" or "Mayor's desk" from Town. */
+    val title: String = CHIEF_DESK_TITLE,
 )
 
 /** Whether [player] holds the Chief's seat: only then the desk shows **Chief's desk**. */
@@ -226,7 +233,7 @@ internal fun nextSeasonStart(date: GameDate): GameDate =
 internal fun GameState.deskWhy(refusal: Rejection): String {
     val g = tunables.government
     return when (refusal) {
-        Rejection.NotChief -> "Only the Chief proposes"
+        Rejection.NotChief -> "Only the ${chiefTitle(townLevel)} proposes"
 
         is Rejection.NotHere -> "Go to the Village Hall"
 
@@ -352,6 +359,7 @@ fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
         fiesta = fiestaSheet(player, view.budget).takeIf { view.page == DeskPage.Fiesta },
         treasurer = treasurerSheet(player, view.treasurer).takeIf { view.page == DeskPage.Treasurer },
         skim = skimSheet(player).takeIf { view.page == DeskPage.Skim && skimRowShown(player) },
+        title = chiefDeskTitle(townLevel),
     )
 }
 

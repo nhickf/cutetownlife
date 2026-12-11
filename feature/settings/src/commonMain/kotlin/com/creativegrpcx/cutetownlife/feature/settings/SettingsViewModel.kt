@@ -11,6 +11,7 @@ import com.creativegrpcx.cutetownlife.core.data.SlotCard
 import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
 import com.creativegrpcx.cutetownlife.core.model.UiScale
 import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MiningDanger
 import com.creativegrpcx.cutetownlife.core.sim.Politics
@@ -44,6 +45,8 @@ data class WorldSettingsUi(
     /** CTL-960: the world's Politics and Incidents (tunables.drama); never locked. */
     val politics: Politics = Politics.DRAMA,
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
+    /** CTL-996: how fast the village grows (GameState.growthPace); never locked. */
+    val growthPace: GrowthPace = GrowthPace.NORMAL,
 ) {
     val choices: List<DangerChoice> get() = DANGER_CHOICES
 
@@ -133,6 +136,9 @@ sealed interface SettingsAction {
     /** World: this world's Politics (CTL-960), through the engine's `SetWorldDrama`. */
     data class SetPolitics(val politics: Politics) : SettingsAction
 
+    /** World: this world's growth pace (CTL-996), through the engine's `SetGrowthPace`. */
+    data class SetGrowthPace(val pace: GrowthPace) : SettingsAction
+
     /** World: this world's Incidents level (CTL-960), through the engine's `SetWorldDrama`. */
     data class SetIncidents(val incidents: IncidentLevel) : SettingsAction
 }
@@ -209,6 +215,7 @@ class SettingsViewModel(
                 locked = s.players.any { it.mining.floor != null },
                 politics = s.tunables.drama.politics,
                 incidents = s.tunables.drama.incidents,
+                growthPace = s.growthPace,
             )
         }
         val tabs = if (world != null) SettingsTab.entries else ui.tabs.filter { it != SettingsTab.World }
@@ -266,10 +273,12 @@ class SettingsViewModel(
             is SettingsAction.SetPolitics -> setDrama(Action.SetWorldDrama(politics = action.politics))
 
             is SettingsAction.SetIncidents -> setDrama(Action.SetWorldDrama(incidents = action.incidents))
+
+            is SettingsAction.SetGrowthPace -> setDrama(Action.SetGrowthPace(action.pace))
         }
     }
 
-    private fun setDrama(action: Action.SetWorldDrama) {
+    private fun setDrama(action: Action) {
         if (!fromGame) return
         viewModelScope.launch {
             val outcome = game.act(action)

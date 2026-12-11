@@ -48,9 +48,11 @@ import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastState
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.UiScale
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.Politics
 import com.creativegrpcx.cutetownlife.core.ui.ControlRow
+import com.creativegrpcx.cutetownlife.core.ui.GROWTH_PACE_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.INCIDENTS_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.KEYBOARD_CONTROLS
 import com.creativegrpcx.cutetownlife.core.ui.MOUSE_CONTROLS
@@ -317,6 +319,18 @@ private fun WorldRows(world: WorldSettingsUi, onAction: (SettingsAction) -> Unit
             contentDescription = INCIDENTS_LABEL,
         )
         PixelText(world.incidents.line, color = colors.textSecondary)
+    }
+    // CTL-996: the growth pace, never locked.
+    SettingRow(GROWTH_PACE_LABEL) {
+        SegmentedChoice(
+            options = GrowthPace.entries,
+            selected = world.growthPace,
+            onSelect = { onAction(SettingsAction.SetGrowthPace(it)) },
+            label = { it.title() },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = GROWTH_PACE_LABEL,
+        )
+        PixelText(world.growthPace.line, color = colors.textSecondary)
     }
 }
 

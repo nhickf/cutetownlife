@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.feature.settings
 
 import app.cash.turbine.test
+import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.MiningDanger
 import com.creativegrpcx.cutetownlife.core.sim.Politics
@@ -96,6 +97,19 @@ class WorldSettingsViewModelTest {
             viewModel.onAction(SettingsAction.SetPolitics(Politics.CLEAN))
             assertEquals(Politics.CLEAN, game.game.value!!.state.tunables.drama.politics)
             assertEquals(Politics.CLEAN, expectMostRecentItem().world?.politics)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun choosingGrowthPaceSendsTheAction() = runTest {
+        val game = running()
+        val viewModel = viewModel(game, fromGame = true)
+        viewModel.state.test {
+            assertEquals(GrowthPace.NORMAL, expectMostRecentItem().world?.growthPace)
+            viewModel.onAction(SettingsAction.SetGrowthPace(GrowthPace.FAST))
+            assertEquals(GrowthPace.FAST, game.game.value!!.state.growthPace)
+            assertEquals(GrowthPace.FAST, expectMostRecentItem().world?.growthPace)
             cancelAndIgnoreRemainingEvents()
         }
     }

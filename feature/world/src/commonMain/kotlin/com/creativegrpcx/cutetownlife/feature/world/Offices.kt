@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Post
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Seat
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.applyForPostRefusal
 import com.creativegrpcx.cutetownlife.core.sim.askRecallRefusal
@@ -24,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.votingToday
 import com.creativegrpcx.cutetownlife.core.sim.withdrawRefusal
 import com.creativegrpcx.cutetownlife.core.ui.ASK_RECALL
 import com.creativegrpcx.cutetownlife.core.ui.LEAVE_POST_LINE
+import com.creativegrpcx.cutetownlife.core.ui.chiefTitle
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.leavePostTitle
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -54,6 +56,12 @@ internal val Seat.seatTitle: String
         Seat.CHIEF -> "Chief"
         Seat.COUNCILOR -> "Councilor"
     }
+
+/** The seat's name at [level]: the Chief's is the Mayor's from Town (CTL-996); the engine keeps [Seat.CHIEF]. */
+internal fun Seat.titleAt(level: TownLevel): String = when (this) {
+    Seat.CHIEF -> chiefTitle(level)
+    Seat.COUNCILOR -> seatTitle
+}
 
 /** Which page of the Offices sheet is open: the offices, the filing sheet or the ballot. */
 enum class OfficesPage { Home, Filing, Ballot }
@@ -257,7 +265,7 @@ private fun TownProject.promiseLabel(state: GameState): String = "$title · ${pe
 /** "You're running for Councilor · promise: road repair". */
 private fun GameState.runningLine(c: Candidacy): String {
     val promise = c.promise?.let { "promise: ${it.title.lowercase()}" } ?: "no promise"
-    return "You're running for ${c.seat.seatTitle} · $promise"
+    return "You're running for ${c.seat.titleAt(townLevel)} · $promise"
 }
 
 /** The projects a candidate can promise: the Village list not built yet, in the AI Chief's order. */
@@ -274,14 +282,16 @@ fun GameState.officesSheet(player: Player, view: OfficesView): OfficesUi {
     val office = player.office
     val standing = when {
         filed != null -> runningLine(filed)
-        office != null -> "You're the ${office.seat.seatTitle} · to ${GameDate(office.termEnds).dayLabel}"
+        office != null -> "You're the ${office.seat.titleAt(townLevel)} · to ${GameDate(office.termEnds).dayLabel}"
         else -> null
     }
     val withdrawWhy = withdrawRefusal(player)
     val voteWhy = voteRefusal(player, null, emptyList())
     return OfficesUi(
         page = view.page,
-        chief = "Chief: ${holderName(offices.chief, player)} · to ${GameDate(offices.termEnds).dayLabel}",
+        chief = "${chiefTitle(
+            townLevel,
+        )}: ${holderName(offices.chief, player)} · to ${GameDate(offices.termEnds).dayLabel}",
         council = "Council: ${g.councilSeats} seats",
         holders = offices.council.map { holderName(it, player) },
         rule = "Elections at the end of each year. ${g.daysToRun} days in the village to run.",
@@ -311,10 +321,10 @@ fun GameState.officesSheet(player: Player, view: OfficesView): OfficesUi {
 private fun GameState.filingUi(player: Player, view: OfficesView): FilingUi {
     val refusal = fileRefusal(player, view.seat, view.promise)
     return FilingUi(
-        seats = Seat.entries.map { SeatChip(it, it.seatTitle, it == view.seat) },
+        seats = Seat.entries.map { SeatChip(it, it.titleAt(townLevel), it == view.seat) },
         promises = listOf(PromiseRow(null, NO_PROMISE, view.promise == null)) +
             promisable().map { PromiseRow(it, it.promiseLabel(this), it == view.promise) },
-        file = OfficeButton("File · ${view.seat.seatTitle}", refusal == null, refusal?.officeWhy()),
+        file = OfficeButton("File · ${view.seat.titleAt(townLevel)}", refusal == null, refusal?.officeWhy()),
     )
 }
 
@@ -339,7 +349,7 @@ private fun GameState.ballotUi(player: Player, view: OfficesView): BallotUi {
     fun name(holder: Holder) = holderName(holder, player, you = "${player.name} (you)")
     val full = council.size >= g.councilSeats
     return BallotUi(
-        chiefTitle = "Chief",
+        chiefTitle = chiefTitle(townLevel),
         chief = ballotFor(Seat.CHIEF).map { BallotChoice(it, name(it), detail(it), it == chief, enabled = true) },
         councilTitle = "Council · up to ${g.councilSeats}",
         council = ballotFor(Seat.COUNCILOR).map {
@@ -371,7 +381,8 @@ internal fun GameState.picked(view: OfficesView, seat: Seat, holder: Holder): Of
 }
 
 /** "You filed for Councilor." */
-internal fun filedToast(seat: Seat): String = "You filed for ${seat.seatTitle}."
+internal fun filedToast(seat: Seat, level: TownLevel = TownLevel.VILLAGE): String =
+    "You filed for ${seat.titleAt(level)}."
 
 internal const val WITHDREW_TOAST = "You withdrew from the race."
 internal const val VOTE_TOAST = "Your vote is cast."
@@ -379,5 +390,8 @@ internal const val VOTE_TOAST = "Your vote is cast."
 /** People: [role] with the seat a villager holds, unless the role already says it ("Councilor", "Village Chief"). */
 internal fun GameState.roleWithOffice(villagerId: String, role: String): String {
     val seat = offices.seatOf(Holder.Villager(villagerId)) ?: return role
-    return if (role.contains(seat.seatTitle)) role else "$role · ${seat.seatTitle}"
+    val title = seat.titleAt(townLevel)
+    // The role may still say "Village Chief" at Town: it reads "Village Mayor" there.
+    val said = if (townLevel >= TownLevel.TOWN) role.replace(Seat.CHIEF.seatTitle, title) else role
+    return if (said.contains(title)) said else "$said · $title"
 }

@@ -8,10 +8,12 @@ import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.RaceResult
 import com.creativegrpcx.cutetownlife.core.sim.Seat
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.ui.HeartScene
 import com.creativegrpcx.cutetownlife.core.ui.SceneBeat
 import com.creativegrpcx.cutetownlife.core.ui.SceneLine
 import com.creativegrpcx.cutetownlife.core.ui.SceneSpeaker
+import com.creativegrpcx.cutetownlife.core.ui.chiefTitle
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 
 // The election's results card and the oath (CTL-937, D-1401): after the night summary, before the landfall card.
@@ -57,7 +59,7 @@ internal fun electionResultsCard(state: GameState, result: ElectionResult, viewe
     val chiefWinner = result.chief.winners.firstOrNull()
     val chiefPart = chiefWinner?.let { w ->
         val pct = result.chief.tally.firstOrNull { it.holder == w }?.percent
-        "Chief: ${share(state.holderName(w, viewer), pct)}."
+        "${chiefTitle(state.townLevel)}: ${share(state.holderName(w, viewer), pct)}."
     }
     val councilNames = result.council.winners.map { w ->
         val pct = result.council.tally.firstOrNull { it.holder == w }?.percent.takeIf { w == me }
@@ -77,7 +79,9 @@ internal fun electionResultsCard(state: GameState, result: ElectionResult, viewe
                 val stay = race.winners.all { it is Holder.Villager }
                 add(
                     if (ranSeat == Seat.CHIEF) {
-                        "Not this year. ${winners.first()} ${if (stay) "stays" else "is"} Chief."
+                        "Not this year. ${winners.first()} ${if (stay) "stays" else "is"} ${chiefTitle(
+                            state.townLevel,
+                        )}."
                     } else if (stay) {
                         "Not this year. ${winners.joinedNames()} stay on the council."
                     } else {
@@ -98,7 +102,7 @@ internal fun electionResultsCard(state: GameState, result: ElectionResult, viewe
         },
         notes = if (lost) notes.drop(1) else notes,
         details = listOf(
-            RaceDetailUi("Chief", race(result.chief, "You").map { (n, p) -> "$n $p%" }),
+            RaceDetailUi(chiefTitle(state.townLevel), race(result.chief, "You").map { (n, p) -> "$n $p%" }),
             RaceDetailUi(
                 "Council · ${result.council.winners.size} seats",
                 race(result.council, "You").map { (n, p) -> "$n $p%" },
@@ -111,8 +115,8 @@ internal fun electionResultsCard(state: GameState, result: ElectionResult, viewe
 }
 
 /** The toast when the oath ends: "You took office: Councilor until Cool 28 next year." */
-internal fun tookOfficeToast(oath: OathUi): String =
-    "You took office: ${oath.seat.seatTitle} until ${GameDate(oath.termEnds).dayLabel} next year."
+internal fun tookOfficeToast(oath: OathUi, level: TownLevel = TownLevel.VILLAGE): String =
+    "You took office: ${oath.seat.titleAt(level)} until ${GameDate(oath.termEnds).dayLabel} next year."
 
 /** Rosa's oath (CTL-937, D-1401): one beat, "Take the oath", and her welcome. Rosa speaks as the scene's villager. */
 internal fun oathScene(seat: Seat): HeartScene = HeartScene(

@@ -147,7 +147,10 @@ class JobsViewModelTest {
         vm.openBoard()
         val board = assertNotNull(vm.ui.jobs)
         assertEquals("Both shifts done today", board.shifts)
-        assertTrue(board.rows.all { !it.enabled && it.button == "Worked today" }, "${board.rows}")
+        // The town jobs are still locked at Village (CTL-996): the lock reads before the day's limit.
+        val (town, side) = board.rows.partition { it.job == Job.RESTAURANT || it.job == Job.REPAIR_SHOP }
+        assertTrue(side.all { !it.enabled && it.button == "Worked today" }, "$side")
+        assertTrue(town.all { !it.enabled && it.button == "Opens at Town level" }, "$town")
 
         val wages = player.wagesDue
         game.sent.clear()
