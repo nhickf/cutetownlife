@@ -116,6 +116,9 @@ const val PROJECT_BUILT: String = "Built ✓"
 const val TOWN_TAB: String = "Town"
 const val LEGACY_TAB: String = "Legacy"
 
+/** The town board's third tab from Town (CTL-999): the regional fair. */
+const val FAIR_TAB: String = "Fair"
+
 /** The Legacy tab's intro: "Big projects that bring visitors: +2% buyers each." */
 fun legacyIntroLine(percent: Int): String = "Big projects that bring visitors: +$percent% buyers each."
 
@@ -167,7 +170,7 @@ fun jobOpensAtLine(level: TownLevel): String = "Opens at ${level.title()} level"
 
 private fun count(n: Int): String = n.toString().reversed().chunked(3).joinToString(",").reversed()
 
-// The regional fair (CTL-998, D-1504). The fair's screens follow in CTL-999.
+// The regional fair (CTL-998, D-1504; its screens CTL-999).
 
 /** An AI village's name at the regional fair; the world's own village is "we" in the notice. */
 fun FairVillage.title(): String = when (this) {
@@ -215,3 +218,67 @@ internal fun fairResults(args: List<String>): String {
 }
 
 private const val FAIR_ARGS = 4
+
+/** The town board's row and the results card's title. */
+const val REGIONAL_FAIR_TITLE: String = "Regional fair"
+
+/** A category's heading on the board and the results card: "Best crop". */
+fun FairCategory.heading(): String = title().replaceFirstChar { it.uppercase() }
+
+/** The fair row's first line: "Cool 20 · in the City · against 3 villages". */
+fun fairWhenLine(day: Int, villages: Int): String = "Cool $day · in the City · against $villages villages"
+
+/** The fair row's status: entries open until the day before the fair, the fair today, or when entries open. */
+fun fairEntriesLine(day: Int, open: Boolean, today: Boolean, closes: String): String = when {
+    today -> "The fair is today. Results tonight."
+    open -> "Enter at the Village Hall until Cool ${day - 1}, $closes."
+    else -> "Entries open Cool 1 to ${day - 1} at the Village Hall."
+}
+
+/** A category's entry so far when nobody entered: the village sends a villager's. */
+const val FAIR_VILLAGER_ENTRY: String = "A villager's entry"
+
+/** "Gold tomato", "Pork adobo": the entry's quality (silver and gold only) and item. */
+fun fairItemLine(quality: String?, item: String): String = if (quality == null) item else "$quality ${item.lowercase()}"
+
+/** The village's entry so far: "Gold tomato · Mara · 86". */
+fun fairEntryLine(item: String, who: String, score: Int): String = "$item · $who · $score"
+
+/** The player's own entry when another's is the village's: "Yours: Silver tomato · 64". */
+fun fairYoursLine(item: String, score: Int): String = "Yours: $item · $score"
+
+/** The fair row's Enter button. */
+const val FAIR_ENTER: String = "Enter"
+
+/** The entry sheet's title: "Regional fair · Best crop". */
+fun fairEntryTitle(category: FairCategory): String = "$REGIONAL_FAIR_TITLE · ${category.heading()}"
+
+/** The entry sheet's note: the best entry goes. */
+const val FAIR_ENTRY_NOTE: String = "The village sends its best entry. The judges keep it."
+
+/** The entry sheet with nothing to enter: "No crops in your bag.", "No dishes in your bag." */
+fun fairNothingLine(category: FairCategory): String = when (category) {
+    FairCategory.CROP -> "No crops in your bag."
+    FairCategory.DISH -> "No dishes in your bag."
+}
+
+/** The toast once entered: "Entered gold tomato in best crop · 86." */
+fun fairEnteredToast(item: String, category: FairCategory, score: Int): String =
+    "Entered ${item.lowercase()} in ${category.title()} · $score."
+
+/** Today in the village, the day before the fair: "Regional fair tomorrow: enter at the Village Hall until 17:00." */
+fun fairTomorrowLine(closes: String): String = "Regional fair tomorrow: enter at the Village Hall until $closes."
+
+/** The Calendar's day detail on the fair's day. */
+const val FAIR_CALENDAR_DETAIL: String = "In the City · best crop and best dish"
+
+/** A won category on the results card: "Best crop went to Bagong Nayon. More visitors all next year." */
+fun fairWonLine(category: FairCategory, village: String): String =
+    "${category.heading()} went to $village. More visitors all next year."
+
+/** A lost category on the results card: "San Isidro took best crop this year." */
+fun fairLostLine(category: FairCategory, winner: FairVillage): String =
+    "${winner.title()} took ${category.title()} this year."
+
+/** The village's row on the results card when a villager entered: "Grandma Pilar's entry". */
+fun fairVillagerEntryLine(villager: String): String = "$villager's entry"

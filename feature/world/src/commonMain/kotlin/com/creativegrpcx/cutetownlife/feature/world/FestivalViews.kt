@@ -145,7 +145,11 @@ internal fun ContestSheetView(
         }
         if (sheet.kind == ContestKind.JUDGED) {
             sheet.emptyLine?.let { PixelText(it, color = colors.textSecondary) }
-            sheet.rows.forEach { row -> ContestRowView(row, enabled = sheet.canAct, onAction) }
+            sheet.rows.forEach { row ->
+                ContestRowView(row, enabled = sheet.canAct) {
+                    onAction(WorldAction.SelectContestRow(row.itemId, row.quality))
+                }
+            }
         } else {
             sheet.cost?.let { PixelText(it) }
         }
@@ -177,7 +181,7 @@ internal fun ContestSheetView(
 }
 
 @Composable
-private fun ContestRowView(row: ContestRow, enabled: Boolean, onAction: (WorldAction) -> Unit) {
+internal fun ContestRowView(row: ContestRow, enabled: Boolean, onSelect: () -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     Row(
@@ -185,9 +189,7 @@ private fun ContestRowView(row: ContestRow, enabled: Boolean, onAction: (WorldAc
             .fillMaxWidth()
             .background(if (row.selected) colors.selectedFill else colors.insetFill)
             .border(scale.dp(1), if (row.selected) colors.selectedBorder else colors.insetBorder)
-            .clickable(enabled = enabled, role = Role.RadioButton) {
-                onAction(WorldAction.SelectContestRow(row.itemId, row.quality))
-            }
+            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onSelect)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${row.name}, ${row.quality.name.lowercase()}, score ${row.score}"
                 this.selected = row.selected

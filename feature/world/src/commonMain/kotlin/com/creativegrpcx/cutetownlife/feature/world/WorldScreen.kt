@@ -593,6 +593,7 @@ fun WorldScreen(
             val night = state.night
             val results = state.contestResults
             val photoResults = state.photoContestResults
+            val fairResults = state.fairResults
             val election = state.electionResults
             val setComplete = state.setComplete.firstOrNull()
             val townLevelUp = state.townLevelUp
@@ -624,6 +625,13 @@ fun WorldScreen(
                     photoResults,
                     atlas,
                     { onAction(WorldAction.DismissPhotoContestResults) },
+                    Modifier.align(Alignment.Center),
+                )
+
+                // CTL-999: the regional fair's results, after the contests', before the election's.
+                fairResults != null && hud != null -> FairResultsPanel(
+                    fairResults,
+                    { onAction(WorldAction.DismissFairResults) },
                     Modifier.align(Alignment.Center),
                 )
 

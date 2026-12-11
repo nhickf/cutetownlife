@@ -45,6 +45,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.CollectionSet
 import com.creativegrpcx.cutetownlife.core.sim.DatePlace
 import com.creativegrpcx.cutetownlife.core.sim.Evidence
+import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FamilyKind as Birth
 import com.creativegrpcx.cutetownlife.core.sim.FirstSeasonGoals
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
@@ -101,6 +102,7 @@ import com.creativegrpcx.cutetownlife.core.sim.contestCancelled
 import com.creativegrpcx.cutetownlife.core.sim.contestEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.contestToday
 import com.creativegrpcx.cutetownlife.core.sim.dailyGoalsOf
+import com.creativegrpcx.cutetownlife.core.sim.fairEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.goalProgress
@@ -145,6 +147,7 @@ import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.craftedToast
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.fairEnteredToast
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
 import com.creativegrpcx.cutetownlife.core.ui.firstFindToast
@@ -541,6 +544,8 @@ data class WorldUiState(
     val homeFrames: List<HomeFrameUi> = emptyList(),
     /** The photo contest's results card (CTL-955): after the main contest's, before the election's. */
     val photoContestResults: PhotoContestResultsCard? = null,
+    /** The regional fair's results card (CTL-999): after the contests' results, before the election's. */
+    val fairResults: FairResultsCardUi? = null,
     /**
      * The Village Hall's winning photo (CTL-955): the **Look** button at the records shelf while one hangs
      * ([hallPhotoButton]), [hallPhotoOpen] once looked at, [hallPhotoCard] what it shows.
@@ -870,6 +875,18 @@ sealed interface WorldAction {
 
     /** A built legacy project's plaque on the Legacy tab (CTL-997). */
     data class OpenLegacyPlaque(val project: TownProject) : WorldAction
+
+    /** The fair row's **Enter** (CTL-999): the entry sheet for [category] inside the board. */
+    data class OpenFairEntry(val category: FairCategory) : WorldAction
+
+    /** A row picked on the fair's entry sheet (CTL-999). */
+    data class SelectFairEntry(val itemId: String, val quality: Quality) : WorldAction
+
+    /** The entry sheet's **Enter** (CTL-999): sends EnterRegionalFair with the picked row. */
+    data object EnterFair : WorldAction
+
+    /** The fair's results card's **OK** (CTL-999), or a tap, or the first step. */
+    data object DismissFairResults : WorldAction
 
     /** The board's **Give to the Fund**: closes it and opens the Fund sheet on its Donate tab. */
     data object TownBoardGive : WorldAction
@@ -1852,7 +1869,7 @@ class WorldViewModel(
             .orEmpty()
         // The cards that wait for the night's cards and the morning card to go (CTL-908, CTL-917).
         val cardsAway = ui.map != null && ui.night == null && ui.contestResults == null &&
-            ui.photoContestResults == null && ui.hearing == null &&
+            ui.photoContestResults == null && ui.fairResults == null && ui.hearing == null &&
             ui.electionResults == null && ui.setComplete.isEmpty() && ui.townLevelUp == null && ui.landfall == null &&
             ui.morning == null && !player.mustChooseWake &&
             player.bedtime == null &&
@@ -2056,7 +2073,8 @@ class WorldViewModel(
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
             tip = if (ui.map == null || ui.night != null || ui.contestResults != null ||
-                ui.photoContestResults != null || ui.electionResults != null || ui.hearing != null ||
+                ui.photoContestResults != null || ui.fairResults != null || ui.electionResults != null ||
+                ui.hearing != null ||
                 ui.setComplete.isNotEmpty() || ui.townLevelUp != null || ui.landfall != null || ui.morning != null ||
                 player.mustChooseWake
             ) {
@@ -2067,7 +2085,7 @@ class WorldViewModel(
             // CTL-946: the first-find card never shows over a night card.
             firstFind = ui.firstFind?.takeIf {
                 ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
-                    ui.electionResults == null && ui.hearing == null &&
+                    ui.fairResults == null && ui.electionResults == null && ui.hearing == null &&
                     ui.setComplete.isEmpty() && ui.townLevelUp == null && ui.landfall == null && ui.morning == null
             },
             goals = goalsFor(running),
@@ -2206,6 +2224,12 @@ class WorldViewModel(
                         photoContestResults = night.photoContest?.let {
                             photoContestResultsCard(it, morning.player.id)
                         },
+                        // The regional fair's results (CTL-999), for every human, after the contests' results.
+                        fairResults = night.fair?.takeIf { morning.player.human }?.let { fair ->
+                            val plaque = night.players.firstOrNull { p -> p.playerId == morning.player.id }
+                                ?.plaques.orEmpty().contains(Plaque.REGIONAL_FAIR)
+                            morning.state.fairResultsCard(fair, morning.player, morning.villageName, plaque)
+                        },
                         contestView = null,
                         // The election's results (CTL-937), for a human in a world that held one.
                         electionResults = night.election?.takeIf { morning.player.human }
@@ -2309,15 +2333,16 @@ class WorldViewModel(
             // The council's result (CTL-939) shows once the night summary, the results and the morning card are away.
             local.collect { ui ->
                 if (ui.hearing != null && ui.heartScene == null && ui.night == null && ui.contestResults == null &&
-                    ui.photoContestResults == null && ui.electionResults == null && ui.setComplete.isEmpty() &&
-                    ui.townLevelUp == null
+                    ui.photoContestResults == null && ui.fairResults == null && ui.electionResults == null &&
+                    ui.setComplete.isEmpty() && ui.townLevelUp == null
                 ) {
                     startHearing(ui.hearing)
                     return@collect
                 }
                 val cardsAway = ui.night == null && ui.contestResults == null && ui.photoContestResults == null &&
-                    ui.electionResults == null && ui.hearing == null && ui.heartScene == null &&
-                    ui.setComplete.isEmpty() && ui.townLevelUp == null && ui.landfall == null && ui.morning == null
+                    ui.fairResults == null && ui.electionResults == null && ui.hearing == null &&
+                    ui.heartScene == null && ui.setComplete.isEmpty() && ui.townLevelUp == null &&
+                    ui.landfall == null && ui.morning == null
                 if (!cardsAway) return@collect
                 val message = ui.councilToast
                 if (message != null) {
@@ -2658,8 +2683,10 @@ class WorldViewModel(
             }
 
             WorldAction.CloseTownBoard -> local.update {
-                // An open plaque goes back to the list first (CTL-997).
-                if (it.townBoardOpen && it.townBoardView.plaque != null) {
+                // An open plaque goes back to the list first (CTL-997), the fair's entry sheet too (CTL-999).
+                if (it.townBoardOpen && it.townBoardView.fairEntry != null) {
+                    it.copy(townBoardView = it.townBoardView.copy(fairEntry = null, fairChoice = null))
+                } else if (it.townBoardOpen && it.townBoardView.plaque != null) {
                     it.copy(townBoardView = it.townBoardView.copy(plaque = null))
                 } else {
                     it.copy(townBoardOpen = false, townBoardView = TownBoardView())
@@ -2673,6 +2700,23 @@ class WorldViewModel(
             is WorldAction.OpenLegacyPlaque -> if (local.value.townBoardOpen) {
                 local.update { it.copy(townBoardView = TownBoardView(TownBoardTab.Legacy, action.project)) }
             }
+
+            is WorldAction.OpenFairEntry -> if (local.value.townBoardOpen) {
+                local.update {
+                    it.copy(townBoardView = TownBoardView(TownBoardTab.Fair, fairEntry = action.category))
+                }
+            }
+
+            is WorldAction.SelectFairEntry -> if (local.value.townBoardView.fairEntry != null) {
+                local.update {
+                    val choice = ContestChoice(action.itemId, action.quality)
+                    it.copy(townBoardView = it.townBoardView.copy(fairChoice = choice))
+                }
+            }
+
+            WorldAction.EnterFair -> state.value.townBoard?.fairEntry?.let(::enterFair)
+
+            WorldAction.DismissFairResults -> local.update { it.copy(fairResults = null) }
 
             WorldAction.TownBoardGive -> if (local.value.townBoardOpen) {
                 local.update {
@@ -4170,6 +4214,8 @@ class WorldViewModel(
                 ui.copy(tile = tile, facing = facing, contestResults = null)
             } else if (ui.photoContestResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, photoContestResults = null)
+            } else if (ui.fairResults != null && ui.night == null) {
+                ui.copy(tile = tile, facing = facing, fairResults = null)
             } else if (ui.electionResults != null && ui.night == null) {
                 ui.copy(tile = tile, facing = facing, electionResults = null)
             } else if (ui.setComplete.isNotEmpty() && ui.night == null) {
@@ -5468,6 +5514,24 @@ class WorldViewModel(
         }
     }
 
+    /** Sends the fair entry sheet's picked row (CTL-999); accepted: back to the board and a toast with the score. */
+    private fun enterFair(sheet: FairEntrySheetUi) {
+        val row = sheet.choice ?: return
+        if (!sheet.canEnter) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.EnterRegionalFair(sheet.category, row.itemId, row.quality)) ?: return@launch
+            val running = game.game.value ?: return@launch
+            outcome.rejection?.let {
+                toast(running.state.fairRefusalLine(it), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(townBoardView = it.townBoardView.copy(fairEntry = null, fairChoice = null)) }
+            running.state.fairEntryOf(running.player.id, sheet.category)?.let {
+                toast(fairEnteredToast(fairItem(it.itemId, it.quality), sheet.category, it.score), ToastType.Positive)
+            }
+        }
+    }
+
     /** Sends an entry (Enter, Auto or the run's score); a refusal toasts the engine's reason, an entry says its score. */
     private fun enterContest(action: Action.EnterContest) {
         viewModelScope.launch {
@@ -6710,7 +6774,7 @@ class WorldViewModel(
         firstFindJob = viewModelScope.launch {
             local.first {
                 it.night == null && it.contestResults == null && it.photoContestResults == null &&
-                    it.electionResults == null && it.hearing == null &&
+                    it.fairResults == null && it.electionResults == null && it.hearing == null &&
                     it.setComplete.isEmpty() && it.townLevelUp == null && it.landfall == null && it.morning == null
             }
             local.update { it.copy(firstFind = card) }

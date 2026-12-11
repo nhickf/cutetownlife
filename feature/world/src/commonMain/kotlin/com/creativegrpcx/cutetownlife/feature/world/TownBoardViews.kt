@@ -41,6 +41,11 @@ internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null,
         modifier = Modifier.testTag(TOWN_BOARD_TAG),
         layout = layout,
     ) {
+        // CTL-999: the fair's entry sheet takes the board's place while it is open (Back returns to the board).
+        board.fairEntry?.let {
+            FairEntryView(it, onAction)
+            return@AdaptiveSheet
+        }
         PixelText(board.heading, Modifier.testTag(TOWN_BOARD_HEADING_TAG), style = CuteTown.type.title)
         if (board.legacy != null) {
             Box(Modifier.testTag(TOWN_BOARD_TABS_TAG)) {
@@ -50,6 +55,11 @@ internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null,
                     { onAction(WorldAction.SelectTownBoardTab(TownBoardTab.entries[it])) },
                 )
             }
+        }
+        // CTL-999: the Fair tab holds the Regional fair row.
+        if (board.fair != null && board.tab == TownBoardTab.Fair) {
+            FairRowView(board.fair, onAction)
+            return@AdaptiveSheet
         }
         if (board.legacy != null && board.tab == TownBoardTab.Legacy) {
             LegacyTabView(board.legacy, onAction)

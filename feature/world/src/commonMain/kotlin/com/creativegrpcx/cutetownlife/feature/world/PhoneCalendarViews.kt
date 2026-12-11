@@ -237,7 +237,7 @@ private fun Marker(mark: CalendarMark, atlas: Atlas) {
         Sprite(atlas, mark.sprite, Modifier.size(scale.dp(sprite.frameWidth), scale.dp(sprite.h)))
     } else {
         val (rows, color) = when (mark) {
-            CalendarMark.Festival, CalendarMark.Election -> FLAG to Primitives.Gold500
+            CalendarMark.Festival, CalendarMark.Election, CalendarMark.Fair -> FLAG to Primitives.Gold500
             CalendarMark.Payday -> COIN_MARK to CuteTown.colors.statusPositive
             CalendarMark.Storm -> BOLT to CuteTown.colors.statusInfo
             CalendarMark.Birthday -> CAKE to CuteTown.colors.statusDanger
