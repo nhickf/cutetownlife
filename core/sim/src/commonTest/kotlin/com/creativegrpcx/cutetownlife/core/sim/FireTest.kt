@@ -308,7 +308,7 @@ class FireTest {
 
     @Test
     fun aVersion55SaveLoadsWithTheFireDefaults() {
-        assertEquals(68, SaveCodec.CURRENT_VERSION)
+        assertEquals(69, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val old = SaveCodec.encode(state)
             .replace(Regex(",\"fireChancePercent\":\\d+,\"fireDryPercent\":\\d+,\"fireCookedPercent\":\\d+"), "")

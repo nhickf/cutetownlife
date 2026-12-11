@@ -52,6 +52,8 @@ data class TownTunables(
     /** A win adds this many percent to every day's demand (CTL-998: more visitors) for [fairDemandDays] days. */
     val fairDemandPercent: Int = 5,
     val fairDemandDays: Int = 112,
+    /** The places beyond the village and how to get there (CTL-1000, D-1501; [routeOpen]). */
+    val routes: Map<Route, RouteSpec> = DEFAULT_ROUTES,
 ) {
     /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
     fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100

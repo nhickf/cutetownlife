@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
 import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
@@ -7,7 +8,10 @@ import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Rank
+import com.creativegrpcx.cutetownlife.core.sim.Route
+import com.creativegrpcx.cutetownlife.core.sim.RouteMode
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.TownTunables
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,5 +156,38 @@ class FairScreenTextsTest {
         )
         assertEquals("San Isidro took best crop this year.", fairLostLine(FairCategory.CROP, FairVillage.SAN_ISIDRO))
         assertEquals("Regional fair tomorrow: enter at the Village Hall until 17:00.", fairTomorrowLine("17:00"))
+    }
+
+    @Test
+    fun theRegionWordsHaveTheirFormAndFit() {
+        assertEquals("Quarry · 40 min by jeep · ₱25", routeTripLine(Route.QUARRY, 40, 25, RouteMode.JEEP))
+        assertEquals("City · 60 min by jeep · ₱30 each way", routeTripLine(Route.CITY, 60, 30, RouteMode.JEEP))
+        assertEquals("Island · 45 min by boat · ₱50", routeTripLine(Route.ISLAND, 45, 50, RouteMode.BOAT))
+        assertEquals(
+            "Jeeps 06:00–18:00 from the jeep stop",
+            ridesLine(Route.QUARRY, RouteMode.JEEP, Clock.at(6, 0), Clock.at(18, 0)),
+        )
+        val both = listOf(TownProject.WAITING_SHED, TownProject.QUARRY_ROAD)
+        assertEquals("City · opens with the waiting shed and the road repair", routeClosedTitle(Route.CITY, both))
+        assertEquals("Opens with the fishing pier", routeOpensWithLine(listOf(TownProject.FISHING_PIER)))
+        assertEquals("Kai is at the Quarry", whoIsAtLine("Kai", Route.QUARRY))
+        assertEquals("Lena is in the Village", whoIsAtLine("Lena", null))
+        val name = "Sixteen letters!"
+        val lines = Route.entries.flatMap { r ->
+            RouteMode.entries.flatMap { m ->
+                listOf(
+                    routeTripLine(r, 999, 9_999, m),
+                    ridesLine(r, m, Clock.at(6, 0), Clock.at(18, 0)),
+                    whoIsAtLine(name, r),
+                    routeClosedTitle(r, both),
+                )
+            }
+        } + listOf(
+            routeOpensWithLine(both), whoIsAtLine(name, null), MAP_LATER, LATER_UPDATE, COUNCIL_PICKS,
+            TRAVEL_FROM_STOP, REGION_HINT, YOU_ARE_HERE,
+            routeProjectLine(TownProject.FOUNDERS_STATUE, "building · done Typhoon 28"),
+            routeProjectLine(TownProject.FISHING_PIER, "₱999,999 of ₱1,000,000"),
+        )
+        lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "too long: $it") }
     }
 }

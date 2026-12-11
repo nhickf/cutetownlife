@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 68
+    const val CURRENT_VERSION = 69
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -109,7 +109,14 @@ object SaveCodec {
         65 to ::townLevels,
         66 to ::legacyProjects,
         67 to ::regionalFair,
+        68 to ::regionMap,
     )
+
+    /**
+     * Version 68 → 69: the region map (CTL-1000). The routes ([TownTunables.routes]) at their defaults, which the
+     * defaults give. Nothing needs writing.
+     */
+    internal fun regionMap(state: JsonObject): JsonObject = state
 
     /**
      * Version 67 → 68: the regional fair (CTL-998). No entries, never won ([GameState.fairWonOn] null), the fair's town

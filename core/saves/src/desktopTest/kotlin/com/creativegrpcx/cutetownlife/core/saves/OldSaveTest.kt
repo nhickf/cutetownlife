@@ -210,11 +210,23 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v68.json is world-v67.json as version 68 writes it (CTL-998's fields at their defaults: no fair entries).
+        val loaded = load("world-v68.json")
+        assertEquals(68, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(69, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v68 -> 69 migration (CTL-1000): the routes at their defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion67SaveLoads() {
         // world-v67.json is world-v66.json as version 67 writes it (CTL-997's legacy rows, no legacy donors).
         val loaded = load("world-v67.json")
         assertEquals(67, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(68, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v67 -> 68 migration (CTL-998): no fair entries, never won, the fair's numbers at their defaults.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

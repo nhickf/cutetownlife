@@ -1335,6 +1335,12 @@ sealed interface WorldAction {
     /** A place tapped on the phone's Map (its name in the map's `places`), or null to clear it (CTL-820). */
     data class SelectMapPlace(val place: String?) : WorldAction
 
+    /** The Map app's tab: the village or the region (CTL-1000). */
+    data class SelectMapTab(val tab: MapTab) : WorldAction
+
+    /** A place tapped on the region map, or null to clear it (CTL-1000). */
+    data class SelectRegionPlace(val place: RegionPlace?) : WorldAction
+
     /** The Calendar's `<` ([delta] −1) and `>` (+1): another season, this one to three on (CTL-822). */
     data class PageCalendar(val delta: Int) : WorldAction
 
@@ -2029,10 +2035,20 @@ class WorldViewModel(
 
                 is PhoneScreen.Map -> maps[VILLAGE]?.let { (village, grid) ->
                     val you = youOnVillage(village, ui.map, ui.tile)
+                    val region = if (phoneAt.tab == MapTab.Region) {
+                        world.regionMap(
+                            player,
+                            regionOf(ui.map?.id),
+                            phoneAt.region,
+                            running.server?.spots.orEmpty().mapValues { it.value.map },
+                        )
+                    } else {
+                        null
+                    }
                     PhoneSheet.MapApp(
                         world.phoneMap(player, village, grid, you, phoneAt.selected) { place ->
                             villagePlaces()?.placeTile(place)
-                        },
+                        }.copy(tab = phoneAt.tab, region = region),
                     )
                 }
 
@@ -3459,8 +3475,16 @@ class WorldViewModel(
                 phoneScreen.value = it.copy(selected = action.day)
             }
 
-            is WorldAction.SelectMapPlace -> if (phoneScreen.value is PhoneScreen.Map) {
-                phoneScreen.value = PhoneScreen.Map(selected = action.place)
+            is WorldAction.SelectMapPlace -> (phoneScreen.value as? PhoneScreen.Map)?.let {
+                phoneScreen.value = it.copy(selected = action.place)
+            }
+
+            is WorldAction.SelectMapTab -> (phoneScreen.value as? PhoneScreen.Map)?.let {
+                phoneScreen.value = it.copy(tab = action.tab)
+            }
+
+            is WorldAction.SelectRegionPlace -> (phoneScreen.value as? PhoneScreen.Map)?.let {
+                phoneScreen.value = it.copy(region = action.place)
             }
 
             WorldAction.PhoneBackToHome -> if (phoneScreen.value != null) phoneScreen.value = PhoneScreen.Home
@@ -7789,7 +7813,9 @@ private sealed interface PhoneScreen {
 
     data object Paper : PhoneScreen
 
-    data class Map(val selected: String?) : PhoneScreen
+    /** The Map app: the village's [selected] place, or (CTL-1000) the Region [tab] with [region] selected. */
+    data class Map(val selected: String?, val tab: MapTab = MapTab.Village, val region: RegionPlace? = null) :
+        PhoneScreen
 
     /** The Calendar on [page] seasons from this one, [selected] the absolute day detailed (CTL-822). */
     data class Calendar(val page: Int, val selected: Int?) : PhoneScreen
