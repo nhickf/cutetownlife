@@ -63,6 +63,14 @@ internal fun HudClock(hud: HudUi, modifier: Modifier = Modifier) {
                 WeatherGlyph(hud.weather)
             }
             PixelText(hud.date, style = CuteTown.type.body, color = CuteTown.colors.textSecondary)
+            // The riding chip (CTL-1001): under the clock, for as long as you ride.
+            if (hud.riding) {
+                PixelText(
+                    RIDING_CHIP_TEXT,
+                    Modifier.testTag(RIDING_CHIP_TAG),
+                    color = CuteTown.colors.statusPositive,
+                )
+            }
         }
     }
 }

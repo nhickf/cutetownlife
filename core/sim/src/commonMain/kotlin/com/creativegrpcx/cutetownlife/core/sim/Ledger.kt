@@ -202,6 +202,9 @@ enum class MoneyFlow {
      * region, a faucet. No player's flows carry it: the Fund book does ([FundLine.FAIR_PRIZE]).
      */
     FAIR_PRIZE,
+
+    /** A vehicle bought at the Hardware Store (CTL-1001): a want, out of operating income like [FURNITURE]. */
+    VEHICLES,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -217,7 +220,7 @@ enum class MoneyFlow {
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
-            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE, HELPER_WAGES,
+            JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE, HELPER_WAGES, VEHICLES,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
@@ -263,7 +266,7 @@ val Player.loanLeft: Long get() = loan?.principalLeft ?: 0
 /**
  * What player [playerId] is worth (Design Review M3): cash + savings + goods at today's wholesale sell quote (by
  * quality; goods the market doesn't trade count 0) + assets at [Tunables.assetResalePercent] of what they cost
- * (animals, every [Upgrade] owned and the furniture bought, [Furnishings.bought]; the starting coop, pen, house and tier 1 tools were never bought, so they count 0) − loan
+ * (animals, every [Upgrade] owned and the furniture bought, [Furnishings.bought]; and a vehicle at [VehicleTunables.valuePercent] of its price, CTL-1001; the starting coop, pen, house and tier 1 tools were never bought, so they count 0) − loan
  * principal still owed − debt. Goods and money on the marketplace board are still the player's and count the same,
  * and so do the goods in the house's chests (CTL-888).
  */
@@ -282,7 +285,9 @@ fun GameState.netWorth(playerId: String): Long {
         if (it.kind == AnimalKind.CHICKEN) t.livestock.chickPrice else t.livestock.pigletPrice
     } +
         Upgrade.entries.filter { player.owns(it) }.sumOf { t.price(it) } + player.furniture.bought(t)
-    return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 -
+    // A vehicle counts at its own share of the price (CTL-1001, VehicleTunables.valuePercent), not the assets' resale.
+    val vehicle = player.vehicle?.let { t.vehicleValue(it.kind) } ?: 0L
+    return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 + vehicle -
         player.loanLeft - player.debt
 }
 

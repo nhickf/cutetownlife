@@ -302,6 +302,7 @@ fun WorldScreen(
                 onAction = worldAction,
                 onInput = { keyboard = it },
                 wet = state.hud?.wet == true,
+                speedFactor = state.hud?.speedFactor ?: 1f,
                 plots = state.plots,
                 inReach = state.inReach,
                 feedback = feedback,
@@ -749,7 +750,7 @@ fun WorldScreen(
             state.coop?.let { CoopSheetView(it, atlas, onAction) }
             state.bank?.let { BankSheetView(it, onAction) }
             state.phone?.let { PhoneSheetView(it, atlas, onAction = onAction) }
-            state.bag?.let { BagSheetView(it, state.skills, atlas, onAction) }
+            state.bag?.let { BagSheetView(it, state.skills, atlas, state.vehicle, onAction) }
             state.traps?.let { TrapsSheetView(it, onAction) }
             state.travel?.let { TravelSheetView(it, onAction) }
             state.pass?.let { PassSheetView(it, onAction) }
@@ -866,6 +867,7 @@ private fun Walker(
     photo: PhotoModeUi? = null,
     photoCamera: PhotoCameraState? = null,
     photoLayer: GraphicsLayer? = null,
+    speedFactor: Float = 1f,
 ) {
     val grid = remember(map) { CollisionGrid.of(map) }
     val cam = photoCamera.takeIf { photo != null }
@@ -878,6 +880,7 @@ private fun Walker(
     val unit = CuteTown.scale.px(density).roundToInt().coerceAtLeast(1)
     val colors = CuteTown.colors
     val walk = remember(arrival) { WalkState(map, Offset(arrival.at.x.toFloat(), arrival.at.y.toFloat())) }
+    SideEffect { walk.speedFactor = speedFactor }
     var view by remember { mutableStateOf(IntSize.Zero) }
     val focus = remember { FocusRequester() }
     val actions by rememberUpdatedState(onAction)
@@ -1226,6 +1229,9 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     /** The way the character faces: the direction of the last move (the walk frames' row). */
     var facing by mutableStateOf(CharacterFacing.Down)
 
+    /** 1 on foot; footCrossMinutes / bicycleCrossMinutes while riding a bicycle that isn't worn (CTL-1001). */
+    var speedFactor = 1f
+
     private var tile = map.tileAt(start.toPoint())
     private var bumped: Tile? = null
 
@@ -1246,7 +1252,7 @@ private class WalkState(private val map: TiledMap, start: Offset) {
     }
 
     private fun move(dt: Float, grid: CollisionGrid, onAction: (WorldAction) -> Unit) {
-        val reach = SPEED * dt
+        val reach = SPEED * speedFactor * dt
         val keyDir = keyDirection()
         var dir = when {
             keyDir != Offset.Zero -> keyDir.also { path = emptyList() }

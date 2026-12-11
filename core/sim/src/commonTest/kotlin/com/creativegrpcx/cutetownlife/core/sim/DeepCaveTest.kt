@@ -221,7 +221,7 @@ class DeepCaveTest {
         assertIs<DecodeResult.Ok>(result)
         assertEquals(54, result.fromVersion)
         assertEquals(played, result.state)
-        assertEquals(69, SaveCodec.CURRENT_VERSION)
+        assertEquals(70, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

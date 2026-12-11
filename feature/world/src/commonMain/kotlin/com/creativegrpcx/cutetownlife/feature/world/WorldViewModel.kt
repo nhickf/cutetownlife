@@ -85,6 +85,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
 import com.creativegrpcx.cutetownlife.core.sim.Weather
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
@@ -116,6 +117,7 @@ import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.riding
 import com.creativegrpcx.cutetownlife.core.sim.skimPesos
 import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.tool
@@ -219,6 +221,13 @@ data class HudUi(
     val sickUntil: String? = null,
     /** True while the kitchen is scorched (CTL-966): the Scorched chip under the stamina bar. */
     val scorched: Boolean = false,
+    /** True while riding the bicycle (CTL-1001): the "On the bicycle" chip. */
+    val riding: Boolean = false,
+    /**
+     * The walker's speed factor while riding a bicycle that isn't worn (CTL-1001): footCrossMinutes / bicycleCrossMinutes
+     * (20 / 12), 1 otherwise. A flag in the state, never per frame.
+     */
+    val speedFactor: Float = 1f,
 )
 
 /**
@@ -302,6 +311,9 @@ data class WorldUiState(
     val phoneGlow: Boolean = false,
     val bag: BagSheet? = null,
     val skills: SkillsPanel? = null,
+
+    /** The bag's Vehicle tab (CTL-1001); null on the other tabs. */
+    val vehicle: VehiclePanel? = null,
     val mealConfirm: MealConfirmUi? = null,
     val look: List<String> = emptyList(),
     val tip: TipUi? = null,
@@ -808,7 +820,10 @@ sealed interface WorldAction {
     data object CollectTraps : WorldAction
 
     /** Take the trip from the travel sheet: to the quarry or back, by jeep or on foot. */
-    data class Travel(val walk: Boolean) : WorldAction
+    data class Travel(val walk: Boolean, val by: VehicleKind? = null) : WorldAction
+
+    /** Get on (true) or off (false) the bicycle (CTL-1001): the Vehicle tab's Ride / Get off -> Action.RideVehicle. */
+    data class Ride(val on: Boolean) : WorldAction
 
     /** Buy the quarry pass at the Village Hall's desk. */
     data object BuyPass : WorldAction
@@ -1801,6 +1816,9 @@ class WorldViewModel(
     /** The meal waiting for [WorldUiState.mealConfirm]'s answer. */
     private var pendingMeal: Action? = null
     private var tilesWalked = 0
+
+    /** True once the first-ride toast has shown in this game (CTL-1001; VM memory, not saved). */
+    private var rideToasted = false
     private var arrivals = 0
     private var feedbacks = 0
     private var casts = 0
@@ -2086,6 +2104,8 @@ class WorldViewModel(
             phoneGlow = read != world.date.day || world.councilVoteWaiting(player) || world.recallVoteWaiting(player),
             bag = bag?.let { world.bagSheet(player, it.selected, it.quality).copy(tab = it.tab) },
             skills = bag?.takeIf { it.tab == BagTab.Skills }?.let { world.skillsPanel(player, it.skill) },
+            vehicle = bag?.takeIf { it.tab == BagTab.Vehicle }
+                ?.let { world.vehiclePanel(player, indoors = ui.map?.id !in OUTDOOR_MAPS) },
             look = running.look,
             // A tip waits for the night cards and the pass-out choice to go (D-604 comes first).
             tip = if (ui.map == null || ui.night != null || ui.contestResults != null ||
@@ -2642,7 +2662,9 @@ class WorldViewModel(
                 "Trap set: ${f.trapsSet} of ${f.traps} in the river. Check them tomorrow morning."
             }
 
-            is WorldAction.Travel -> travel(action.walk)
+            is WorldAction.Travel -> travel(action.walk, action.by)
+
+            is WorldAction.Ride -> ride(action.on)
 
             is WorldAction.EnterCave -> caveAct(Action.EnterCave(action.floor), closeSheet = true)
 
@@ -4228,6 +4250,26 @@ class WorldViewModel(
         }
     }
 
+    /** Gets on or off the bicycle (CTL-1001): outdoors only; the first ride toasts the crossing time (VM memory). */
+    private fun ride(on: Boolean) {
+        if (on && local.value.map?.id !in OUTDOOR_MAPS) {
+            toast(RIDE_OUTDOORS, ToastType.Warning)
+            return
+        }
+        viewModelScope.launch {
+            val running = game.game.value ?: return@launch
+            val outcome = game.act(Action.RideVehicle(on)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            if (on && !rideToasted) {
+                rideToasted = true
+                toast(firstRideToast(running.state.tunables), ToastType.Positive)
+            }
+        }
+    }
+
     private fun moved(tile: Tile) {
         val from = local.value.tile
         if (tile == from) return
@@ -4252,8 +4294,14 @@ class WorldViewModel(
                 ui.copy(tile = tile, facing = facing, morning = null)
             }
         }
+        // CTL-1001: a bicycle that isn't worn crosses more tiles for each minute walked (tilesPerWalk).
         tilesWalked++
-        if (tilesWalked % TILES_PER_WALK_MINUTE == 0) viewModelScope.launch { game.act(Action.Walk(1)) }
+        game.game.value?.let { running ->
+            if (tilesWalked >= tilesPerWalk(running.player, running.state.tunables)) {
+                tilesWalked = 0
+                viewModelScope.launch { game.act(Action.Walk(1)) }
+            }
+        }
         // The host hears where you are (CTL-989); offline nothing is sent.
         local.value.map?.let { shown -> viewModelScope.launch { game.moved(shown.id, tile.x, tile.y) } }
         doorAt(tile)?.let(::goThrough)
@@ -4531,12 +4579,13 @@ class WorldViewModel(
      * The trip from the travel sheet (D-1102): to the quarry or back, by jeep or on foot. The clock moves by the
      * engine; the map changes with it. A refusal toasts the engine's reason and the player stays where they are.
      */
-    private fun travel(walk: Boolean) {
+    private fun travel(walk: Boolean, by: VehicleKind? = null) {
         val leaving = game.game.value?.player?.mining?.atQuarry ?: return
         local.update { it.copy(quarrySheet = null) }
         viewModelScope.launch {
             val before = game.game.value ?: return@launch
-            val outcome = game.act(if (leaving) Action.LeaveQuarry(walk) else Action.GoToQuarry(walk)) ?: return@launch
+            val trip = if (leaving) Action.LeaveQuarry(walk, by) else Action.GoToQuarry(walk, by)
+            val outcome = game.act(trip) ?: return@launch
             outcome.rejection?.let {
                 toast(it.message(), ToastType.Warning)
                 return@launch
@@ -5639,6 +5688,8 @@ class WorldViewModel(
             StoreItem.Backpack -> Action.BuyBackpack
             is StoreItem.Furniture -> Action.BuyFurniture(item.kind)
             StoreItem.RepairKitchen -> Action.RepairKitchen
+            is StoreItem.Vehicle -> Action.BuyVehicle(item.kind)
+            StoreItem.RepairVehicle -> Action.RepairVehicle
             StoreItem.Mansion -> return
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
@@ -6405,6 +6456,8 @@ class WorldViewModel(
         }
         val map = loaded.first
         val at = map.spawns[spawn] ?: PixelPoint(map.pixelWidth / 2, map.pixelHeight / 2)
+        // CTL-1001: a room is entered on foot; riding is outdoors only.
+        if (mapId !in OUTDOOR_MAPS && game.game.value?.player?.riding == true) game.act(Action.RideVehicle(false))
         pickerPlot.value = null
         shop.value = null
         neighbourTalking.value = null
@@ -7438,6 +7491,12 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.AlreadyOwned -> "You already have that."
 
+    is Rejection.AlreadyOwnsVehicle -> "You already have a bicycle."
+
+    is Rejection.NoVehicle -> "You have no bicycle."
+
+    is Rejection.NotWorn -> "The bicycle is like new."
+
     is Rejection.NeedsHouseUpgrade1 -> "Upgrade 1 comes first."
 
     is Rejection.NothingToRepair -> "That tool is like new."
@@ -7731,6 +7790,8 @@ private fun hudOf(running: RunningGame): HudUi {
         refreshedUntil = player.boost?.takeIf { player.refreshed() }?.until?.short(),
         sickUntil = player.sick?.let(::sickUntilLabel),
         scorched = player.scorched != null,
+        riding = player.riding,
+        speedFactor = ridingSpeedFactor(player, running.state.tunables),
     )
 }
 

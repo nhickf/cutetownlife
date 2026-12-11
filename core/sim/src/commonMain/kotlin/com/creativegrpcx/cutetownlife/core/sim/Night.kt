@@ -714,7 +714,8 @@ private class Night(private val evening: GameState) {
                     // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
                     val (family, arrival) = state.withArrival(state.withSchoolDay(home))
                     if (arrival != null) arrivals[player.id] = arrival
-                    family
+                    // A vehicle ridden today wears; nobody is still riding in the morning (CTL-1001).
+                    family.vehicleOvernight(date.day, state.tunables)
                 }
                 // A young adult who chose a life of their own moves out (CTL-971).
                 val (moved, movers) = state.withMovedOut()
