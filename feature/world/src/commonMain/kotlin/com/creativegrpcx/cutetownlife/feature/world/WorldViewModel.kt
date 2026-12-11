@@ -114,6 +114,7 @@ import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.isRiding
+import com.creativegrpcx.cutetownlife.core.sim.jeepneyTripAt
 import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.leasePrice
 import com.creativegrpcx.cutetownlife.core.sim.licenseRefusal
@@ -122,6 +123,7 @@ import com.creativegrpcx.cutetownlife.core.sim.passenger
 import com.creativegrpcx.cutetownlife.core.sim.photo
 import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
+import com.creativegrpcx.cutetownlife.core.sim.proLicenseRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import com.creativegrpcx.cutetownlife.core.sim.skimPesos
@@ -151,12 +153,15 @@ import com.creativegrpcx.cutetownlife.core.ui.PhotoSaveResult
 import com.creativegrpcx.cutetownlife.core.ui.PhotoSticker
 import com.creativegrpcx.cutetownlife.core.ui.PhotoTab
 import com.creativegrpcx.cutetownlife.core.ui.REPAIRED_TOAST
+import com.creativegrpcx.cutetownlife.core.ui.ROUTE_FRANCHISE_BOUGHT
 import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
 import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.craftedToast
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
+import com.creativegrpcx.cutetownlife.core.ui.driverGoneToast
+import com.creativegrpcx.cutetownlife.core.ui.driverHiredToast
 import com.creativegrpcx.cutetownlife.core.ui.fairEnteredToast
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
@@ -170,11 +175,13 @@ import com.creativegrpcx.cutetownlife.core.ui.leftToast
 import com.creativegrpcx.cutetownlife.core.ui.licenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.mechanicDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
+import com.creativegrpcx.cutetownlife.core.ui.orderedToast
 import com.creativegrpcx.cutetownlife.core.ui.ownLifeChosenToast
 import com.creativegrpcx.cutetownlife.core.ui.passedToast
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
+import com.creativegrpcx.cutetownlife.core.ui.proLicenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
 import com.creativegrpcx.cutetownlife.core.ui.rideDoneToast
@@ -402,6 +409,8 @@ data class WorldUiState(
      * unlicensed, [licenseView] the card's stage (VM memory, not saved), [licenseTest] what it shows.
      */
     val licenseButton: Boolean = false,
+    /** CTL-1015: the button is **Professional test** (licensed, from Town) and opens the professional test. */
+    val licenseProfessional: Boolean = false,
     val licenseView: LicenseView? = null,
     val licenseTest: LicenseTestUi? = null,
     /**
@@ -420,6 +429,16 @@ data class WorldUiState(
     val franchiseCard: FranchiseCardUi? = null,
     val driving: String? = null,
     val passengerCard: PassengerCardUi? = null,
+    /**
+     * The jeepney (CTL-1015, D-1503): [routeFranchiseButton] **Route franchise** at the chief desk (from Town, with a
+     * jeepney, until held), [routeFranchiseOpen] its card (VM memory) and [routeFranchiseCard] what it shows;
+     * [jeepneyTripHour] the trip the player set off on (VM memory) and [jeepneyTrip] its card.
+     */
+    val routeFranchiseButton: Boolean = false,
+    val routeFranchiseOpen: Boolean = false,
+    val routeFranchiseCard: FranchiseCardUi? = null,
+    val jeepneyTripHour: Int? = null,
+    val jeepneyTrip: JeepneyTripCardUi? = null,
     /** The council's result (CTL-939), toasted once the night's and the morning's cards are away. */
     val councilToast: ToastMessage? = null,
 
@@ -1546,6 +1565,24 @@ sealed interface WorldAction {
     /** **Drive** once its bar filled (CTL-1009): Action.TakeRide; the fare and XP toast. */
     data class DriveRide(val id: String) : WorldAction
 
+    /** The chief desk's **Route franchise** button (CTL-1015): opens the route franchise card. */
+    data object OpenRouteFranchise : WorldAction
+
+    /** **Not now** on the route franchise card, or Back (CTL-1015). */
+    data object CloseRouteFranchise : WorldAction
+
+    /** **Get it** on the route franchise card (CTL-1015): Action.BuyRouteFranchise; the card closes, a toast follows. */
+    data object BuyRouteFranchise : WorldAction
+
+    /** The trip card's bar filled (CTL-1015): Action.DriveJeepneyTrip for the trip leaving at [hour]; the fares toast. */
+    data class DriveJeepneyTrip(val hour: Int) : WorldAction
+
+    /** **Hire a driver** on a tricycle's or jeepney's card (CTL-1015): Action.HireDriver([kind]). */
+    data class HireDriver(val kind: VehicleKind) : WorldAction
+
+    /** **Let go** on the card of the vehicle with a driver (CTL-1015): Action.FireDriver. */
+    data object FireDriver : WorldAction
+
     /** **See the healer** on the sick card (CTL-960): TreatSickness; the card closes and "Feeling better." toasts. */
     data object TreatSickness : WorldAction
 
@@ -1937,6 +1974,9 @@ class WorldViewModel(
     /** The rides the player drove by day (CTL-1009): the night summary's "Tricycle rides · 9"; the last days only. */
     private val ridesByDay = mutableMapOf<Int, Int>()
 
+    /** The jeepney trips driven each day (CTL-1015), for the night's lines. */
+    private val jeepneyByDay = mutableMapOf<Int, JeepneyDay>()
+
     /** The day the player was last seen in the terminal line (CTL-1009): leaving it that day toasts. */
     private var inLineOn = 0
 
@@ -2019,7 +2059,7 @@ class WorldViewModel(
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
         val atChiefDesk = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
-            !ui.townBoardOpen && ui.licenseView == null && !ui.franchiseOpen &&
+            !ui.townBoardOpen && ui.licenseView == null && !ui.franchiseOpen && !ui.routeFranchiseOpen &&
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
         val server = running.server
@@ -2072,10 +2112,14 @@ class WorldViewModel(
             hallPhotoCard = if (ui.hallPhotoOpen) world.hallPhotoCard(player) else null,
             officesButton = atChiefDesk,
             chiefDeskButton = atChiefDesk && world.isPlayerChief(player),
-            licenseButton = atChiefDesk && player.license == null,
+            licenseButton = atChiefDesk && world.licenseTestOffered(player) != null,
+            licenseProfessional = world.licenseTestOffered(player) == true,
             licenseTest = ui.licenseView?.let { world.licenseTestUi(player, it) },
             franchiseButton = atChiefDesk && player.franchise == null,
             franchiseCard = if (ui.franchiseOpen) world.franchiseCard(player) else null,
+            routeFranchiseButton = atChiefDesk && world.routeFranchiseOffered(player),
+            routeFranchiseCard = if (ui.routeFranchiseOpen) world.routeFranchiseCard(player) else null,
+            jeepneyTrip = ui.jeepneyTripHour?.let { world.jeepneyTripCard(it) },
             // CTL-1009: the first passenger offered to you, once the cards are away and nothing else is open.
             passengerCard = if (cardsAway && stray == null && arrival == null && future == null &&
                 ui.lateSleep == null && ui.shift == null && visit == null && decor == null && ui.pause == null
@@ -2366,7 +2410,13 @@ class WorldViewModel(
                     it.copy(
                         shift = null,
                         sleepHeld = false,
-                        night = nightSheet(night, start, morning, ridesByDay[night.night.day] ?: 0),
+                        night = nightSheet(
+                            night,
+                            start,
+                            morning,
+                            ridesByDay[night.night.day] ?: 0,
+                            jeepneyByDay[night.night.day],
+                        ),
                         // One card per landfall: the night that brought it is sent once (CTL-813).
                         landfall = night.landfall?.let { storm ->
                             landfallCard(
@@ -2484,6 +2534,10 @@ class WorldViewModel(
                                 morning.player,
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }
                                     ?.vehiclesBroke.orEmpty(),
+                            )
+                            // A Town vehicle came from the City overnight (CTL-1015).
+                            .withVehicleArrived(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }?.vehicleArrived,
                             ),
                         arrivalView = it.arrivalView.copy(
                             cribBoxed = it.arrivalView.cribBoxed + listOfNotNull(
@@ -2660,6 +2714,9 @@ class WorldViewModel(
                 val day = state.date.day
                 ridesByDay[day] = state.terminal.done.count { it.value == running.playerId }
                 ridesByDay.keys.removeAll { it < day - 2 }
+                // CTL-1015: the jeepney trips driven today (the night's driver adds his after the day has turned).
+                jeepneyByDay[day] = state.jeepneyDay(running.player)
+                jeepneyByDay.keys.removeAll { it < day - 2 }
                 val inLine = running.playerId in state.terminal.line
                 if (!inLine && inLineOn == day && running.player.bedtime == null) toast(LEFT_LINE, ToastType.Info)
                 inLineOn = if (inLine) day else 0
@@ -2963,7 +3020,7 @@ class WorldViewModel(
             }
 
             WorldAction.OpenLicenseTest -> if (state.value.licenseButton) {
-                local.update { it.copy(licenseView = LicenseView()) }
+                local.update { it.copy(licenseView = LicenseView(professional = state.value.licenseProfessional)) }
             }
 
             WorldAction.StartLicenseTest -> startLicenseTest()
@@ -2987,6 +3044,25 @@ class WorldViewModel(
             is WorldAction.PassPassenger -> passPassenger(action.id)
 
             is WorldAction.DriveRide -> driveRide(action.id)
+
+            WorldAction.OpenRouteFranchise -> if (state.value.routeFranchiseButton) {
+                local.update { it.copy(routeFranchiseOpen = true) }
+            }
+
+            WorldAction.CloseRouteFranchise -> local.update { it.copy(routeFranchiseOpen = false) }
+
+            WorldAction.BuyRouteFranchise -> buyRouteFranchise()
+
+            is WorldAction.DriveJeepneyTrip -> driveJeepneyTrip(action.hour)
+
+            is WorldAction.HireDriver -> shopAct(Action.HireDriver(action.kind)) { _, _ ->
+                driverHiredToast(action.kind)
+            }
+
+            WorldAction.FireDriver -> {
+                val kind = game.game.value?.player?.driver?.kind
+                if (kind != null) shopAct(Action.FireDriver) { _, _ -> driverGoneToast(kind) }
+            }
 
             WorldAction.WalkItHome -> state.value.breakdown?.kind?.let { kind ->
                 local.update { it.copy(brokeDownKinds = it.brokeDownKinds - kind) }
@@ -4316,6 +4392,11 @@ class WorldViewModel(
 
             ui.franchiseCard != null -> onAction(WorldAction.CloseFranchise)
 
+            ui.routeFranchiseCard != null -> onAction(WorldAction.CloseRouteFranchise)
+
+            // CTL-1015: Back on the trip card stays home (nothing was sent).
+            ui.jeepneyTrip != null -> local.update { it.copy(jeepneyTripHour = null) }
+
             // CTL-1009: Back on the drive card goes back to the passenger; on the passenger card it passes.
             ui.passengerCard?.drive != null -> local.update { it.copy(driving = null) }
 
@@ -4607,7 +4688,11 @@ class WorldViewModel(
             if (near.verb == Verb.Traps) return running.state.trapsVerb(player).copy(interactable = thing)
             when (near.verb) {
                 // CTL-1009: on a tricycle with a franchise the stop is the terminal (Join line, then Wait).
-                Verb.Travel -> return (running.state.terminalVerb(player) ?: running.state.stopVerb(player))
+                // CTL-1015: on the jeepney with the route franchise it is the trip's stop (Drive 9:00 trip).
+                Verb.Travel -> return (
+                    running.state.jeepneyVerb(player) ?: running.state.terminalVerb(player)
+                        ?: running.state.stopVerb(player)
+                    )
                     .copy(interactable = thing)
 
                 Verb.Break -> return running.state.rockVerb(player).copy(interactable = thing)
@@ -4748,6 +4833,12 @@ class WorldViewModel(
             Verb.JoinLine -> joinLine()
 
             Verb.WaitRider -> waitRider()
+
+            Verb.DriveTrip -> game.game.value?.let { running ->
+                running.state.tunables.jeepneyTripAt(running.player.clock)?.let { hour ->
+                    local.update { it.copy(jeepneyTripHour = hour) }
+                }
+            }
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -5618,6 +5709,42 @@ class WorldViewModel(
         }
     }
 
+    /** **Get it** on the route franchise card (CTL-1015): BuyRouteFranchise; accepted, the card closes. */
+    private fun buyRouteFranchise() {
+        if (!local.value.routeFranchiseOpen) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.BuyRouteFranchise) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(routeFranchiseOpen = false) }
+            toast(ROUTE_FRANCHISE_BOUGHT, ToastType.Positive)
+        }
+    }
+
+    /**
+     * The trip card's bar filled (CTL-1015): DriveJeepneyTrip from the jeep stop; "+₱780 · +20 Labor XP" from the
+     * engine's fares and the Labor XP gained.
+     */
+    private fun driveJeepneyTrip(hour: Int) {
+        if (local.value.jeepneyTripHour != hour) return
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.DriveJeepneyTrip(TERMINAL_PLACE))
+            local.update { it.copy(jeepneyTripHour = null) }
+            if (outcome == null) return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            val pesos = outcome.jeepneyTrip?.pesos ?: return@launch
+            val xp = after.player.xp(Skill.LABOR) - before.player.xp(Skill.LABOR)
+            toast(rideDoneToast(pesos, xp), ToastType.Positive)
+        }
+    }
+
     /** **Join line** at the jeep stop (CTL-1009): JoinTerminal; the toast names your place and who is ahead. */
     private fun joinLine() {
         viewModelScope.launch {
@@ -5681,8 +5808,13 @@ class WorldViewModel(
     private fun startLicenseTest() {
         val running = game.game.value ?: return
         val view = local.value.licenseView ?: return
-        if (view.stage != LicenseStage.Intro || running.state.licenseRefusal(running.player.id) != null) return
-        local.update { it.copy(licenseView = LicenseView(LicenseStage.Questions)) }
+        val refusal = if (view.professional) {
+            running.state.proLicenseRefusal(running.player.id)
+        } else {
+            running.state.licenseRefusal(running.player.id)
+        }
+        if (view.stage != LicenseStage.Intro || refusal != null) return
+        local.update { it.copy(licenseView = view.copy(stage = LicenseStage.Questions)) }
     }
 
     /**
@@ -5690,9 +5822,10 @@ class WorldViewModel(
      * refused, its words as a toast and the card closes.
      */
     private fun submitLicenseTest(answers: List<Int>) {
-        if (local.value.licenseView?.stage != LicenseStage.Questions) return
+        val view = local.value.licenseView ?: return
+        if (view.stage != LicenseStage.Questions) return
         viewModelScope.launch {
-            val outcome = game.act(Action.TakeLicenseTest(answers))
+            val outcome = game.act(Action.TakeLicenseTest(answers, professional = view.professional))
             val rejection = outcome?.rejection
             if (outcome == null || rejection != null) {
                 local.update { it.copy(licenseView = null) }
@@ -5700,8 +5833,14 @@ class WorldViewModel(
                 return@launch
             }
             val test = outcome.licenseTest
-            val line = test?.let { licenseResultLine(it.score, answers.size, it.passed) }
-            local.update { it.copy(licenseView = LicenseView(LicenseStage.Result, line)) }
+            val line = test?.let {
+                if (view.professional) {
+                    proLicenseResultLine(it.score, answers.size, it.passed)
+                } else {
+                    licenseResultLine(it.score, answers.size, it.passed)
+                }
+            }
+            local.update { it.copy(licenseView = view.copy(stage = LicenseStage.Result, result = line)) }
         }
     }
 
@@ -6049,6 +6188,13 @@ class WorldViewModel(
                 StoreItem.RepairKitchen -> REPAIRED_TOAST
 
                 is StoreItem.Lease -> after.state.leasePrice(item.kind).let { leasedToast(item.kind, it) }
+
+                // CTL-1015: a Town vehicle is ordered from the City and comes in the morning.
+                is StoreItem.Vehicle -> if (after.player.vehicleOrder?.kind == item.kind) {
+                    orderedToast(item.kind)
+                } else {
+                    "$name: done for $paid."
+                }
 
                 else -> "$name: done for $paid."
             }
@@ -7855,7 +8001,14 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.NotWorn -> "It is like new."
 
-    is Rejection.NeedsLicense -> "A ${vehicleName(kind).lowercase()} needs a driver's license."
+    is Rejection.NeedsLicense -> if (kind == VehicleKind.JEEPNEY) {
+        "A jeepney needs the professional license."
+    } else {
+        "A ${vehicleName(kind).lowercase()} needs a driver's license."
+    }
+
+    // CTL-1015: the Town vehicles, the professional test and the route franchise.
+    Rejection.NotTown -> "Only once the village is a Town."
 
     is Rejection.Leasing -> "You lease a ${vehicleName(kind).lowercase()} already."
 

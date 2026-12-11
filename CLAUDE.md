@@ -2339,6 +2339,22 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            night summary's Transport section (NightSheet.transport / transportNet, transportLines: "Tricycle rides · 9"
                            with FARES_EARNED, Fuel, Tricycle lease, "Transport net"; the rides from the VM's ridesByDay, terminal.done)
                            only on a day with a ride; moneyLines include it
+                           Town vehicles and the jeepney on screen (CTL-1015, D-1502, D-1503; Jeepney.kt, core:ui TransportTexts.kt): the
+                           Vehicles tab lists the multicab and the jeepney (townVehicleRow): below Town greyed TOWN_ONLY "Town", at Town
+                           **Order · ₱60,000** with FROM_THE_CITY (or the refusal), ORDERED while Player.vehicleOrder waits, toast
+                           orderedToast; the morning card's first line vehicleArrivedLine (withVehicleArrived, PlayerNight.vehicleArrived).
+                           The desk's license button is **Professional test** once licensed from Town (licenseTestOffered;
+                           LicenseView.professional: proLicenseIntro, proLicenseQuestion pro-1..12 at the engine's indexes,
+                           TakeLicenseTest(professional = true), proLicenseResultLine). **Route franchise** (routeFranchiseOffered: Town, a
+                           jeepney, not held) -> the franchise card with FranchiseCardUi.route -> BuyRouteFranchise. The jeep stop on the
+                           jeepney with the route franchise is jeepneyVerb before terminalVerb: Verb.DriveTrip with InReach.label "Drive
+                           9:00 trip" (the context button reads label before the verb's), Disabled "Next trip 12:00" / "No trips" / "Trip
+                           taken" / "Storm"; Use -> WorldUiState.jeepneyTrip (jeepneyTripTitle, a bar over DRIVE_BAR_MS from the start,
+                           Back stays) -> WorldAction.DriveJeepneyTrip -> Action.DriveJeepneyTrip("stop"), toast rideDoneToast. The bag's
+                           tricycle / jeepney card: driverButton (**Hire a driver · ₱250 a day** -> HireDriver, **Let go** -> FireDriver),
+                           "Driver hired", Ride Disabled WITH_DRIVER while the driver has it out. The night's transport section adds
+                           "Jeepney trips · 3" (the VM's jeepneyByDay: JeepneyDay from Player.tripsToday) and the driver's line
+                           (PlayerNight.driver: "Driver: 8 rides · ₱120 − ₱250 wage", net; its wage out of Today's helper wages)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

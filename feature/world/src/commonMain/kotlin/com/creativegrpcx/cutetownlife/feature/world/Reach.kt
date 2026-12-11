@@ -107,6 +107,9 @@ enum class Verb(val label: String) {
 
     /** In the terminal line with nobody to drive yet (CTL-1009): wait for the next rider. */
     WaitRider("Wait"),
+
+    /** The jeep stop on the jeepney with the route franchise (CTL-1015): "Drive 9:00 trip" ([InReach.label]). */
+    DriveTrip("Drive"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -115,7 +118,8 @@ data class Blocked(val label: String, val detail: String)
 /**
  * The thing in reach of the player and what the context button does with it: an [interactable] (a plot when [plot]
  * is set, the index into the player's plots) or a [door]. [blocked] says why it can't happen now (the button is
- * Disabled and the cursor red); [cost] is the action's time and stamina ("5 min · 3 stamina").
+ * Disabled and the cursor red); [cost] is the action's time and stamina ("5 min · 3 stamina"). [label] replaces the
+ * verb's word on the button when set (CTL-1015: "Drive 9:00 trip").
  */
 data class InReach(
     val verb: Verb,
@@ -124,6 +128,7 @@ data class InReach(
     val plot: Int? = null,
     val blocked: Blocked? = null,
     val cost: String? = null,
+    val label: String? = null,
 )
 
 /**

@@ -127,6 +127,9 @@ class VehiclesViewModelTest {
                 StoreItem.Vehicle(VehicleKind.MOTORCYCLE),
                 StoreItem.Vehicle(VehicleKind.TRICYCLE),
                 StoreItem.Lease(VehicleKind.TRICYCLE),
+                // CTL-1015: the Town vehicles, greyed below Town.
+                StoreItem.Vehicle(VehicleKind.MULTICAB),
+                StoreItem.Vehicle(VehicleKind.JEEPNEY),
             ),
             sheet.rows.map { it.item },
         )

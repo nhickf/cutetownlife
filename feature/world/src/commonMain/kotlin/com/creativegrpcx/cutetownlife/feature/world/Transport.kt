@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
+import com.creativegrpcx.cutetownlife.core.sim.DriverNight
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -40,7 +41,8 @@ import com.creativegrpcx.cutetownlife.core.ui.tricycleRidesLine
 
 /**
  * The franchise card (CTL-1009): [title], [lines] (the price and the season fee, what it is for), [buyButton]
- * ("Get it · ₱1,500") Disabled with [blocked] (the engine's refusal in words), and [notNow].
+ * ("Get it · ₱1,500") Disabled with [blocked] (the engine's refusal in words), and [notNow]. [route]: the jeepney's
+ * route franchise card (CTL-1015), whose buttons send the route's actions.
  */
 data class FranchiseCardUi(
     val title: String,
@@ -48,6 +50,7 @@ data class FranchiseCardUi(
     val buyButton: String,
     val blocked: String?,
     val notNow: String = FRANCHISE_NOT_NOW,
+    val route: Boolean = false,
 )
 
 /** [player]'s franchise card, from the engine's prices and [franchiseRefusal]. */
@@ -153,13 +156,25 @@ internal fun GameState.joinedToast(player: Player): String? {
 
 /**
  * The night summary's transport lines (CTL-1009, D-1503) from the night's [flows] and the [rides] driven: "Tricycle
- * rides · 9 · +₱135", then the fuel and the lease; empty on a day without a ride (fuel and lease stay in Today then).
+ * rides · 9 · +₱135", then (CTL-1015) "Jeepney trips · 3" with the trips' fares ([jeepney]) and the hired [driver]'s
+ * "Driver: 8 rides · ₱120 − ₱250 wage", then the fuel and the lease; empty on a day without a ride, a trip or a driver at
+ * work (fuel and lease stay in Today then). The tricycle's line keeps the fares the other two don't.
  */
-internal fun transportLines(flows: Map<MoneyFlow, Long>, rides: Int): List<SummaryLine> {
+internal fun transportLines(
+    flows: Map<MoneyFlow, Long>,
+    rides: Int,
+    jeepney: JeepneyDay? = null,
+    driver: DriverNight? = null,
+): List<SummaryLine> {
     val fares = flows[MoneyFlow.FARES_EARNED] ?: 0L
-    if (fares == 0L && rides == 0) return emptyList()
+    val jeepneyLine = jeepneyLine(jeepney)
+    val driverLine = driverLine(driver)
+    if (fares == 0L && rides == 0 && jeepneyLine == null && driverLine == null) return emptyList()
+    val tricycle = fares - (jeepneyLine?.amount ?: 0L) - (driverLine?.let { driver?.fares } ?: 0L)
     return buildList {
-        add(SummaryLine(tricycleRidesLine(rides), fares, LineKind.Income))
+        if (rides > 0 || tricycle != 0L) add(SummaryLine(tricycleRidesLine(rides), tricycle, LineKind.Income))
+        jeepneyLine?.let(::add)
+        driverLine?.let(::add)
         TRANSPORT_COSTS.forEach { (kind, label) ->
             flows[kind]?.takeIf { it != 0L }?.let { add(SummaryLine(label, it, LineKind.Cost)) }
         }

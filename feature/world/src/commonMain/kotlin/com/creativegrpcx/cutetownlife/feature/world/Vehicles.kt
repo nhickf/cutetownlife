@@ -32,16 +32,19 @@ import com.creativegrpcx.cutetownlife.core.sim.ridden
 import com.creativegrpcx.cutetownlife.core.sim.vehicleRepairPrice
 import com.creativegrpcx.cutetownlife.core.sim.vehicleSpec
 import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
+import com.creativegrpcx.cutetownlife.core.sim.withDriver
 import com.creativegrpcx.cutetownlife.core.ui.BROKEN_DOWN
 import com.creativegrpcx.cutetownlife.core.ui.LICENSE_NEEDED
 import com.creativegrpcx.cutetownlife.core.ui.NO_LICENSE_LINE
 import com.creativegrpcx.cutetownlife.core.ui.NO_VEHICLE_LINE
+import com.creativegrpcx.cutetownlife.core.ui.WITH_DRIVER
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.firstRideLine
 import com.creativegrpcx.cutetownlife.core.ui.leasedFromLine
 import com.creativegrpcx.cutetownlife.core.ui.licenseLine
 import com.creativegrpcx.cutetownlife.core.ui.mechanicButton
 import com.creativegrpcx.cutetownlife.core.ui.parkedLine
+import com.creativegrpcx.cutetownlife.core.ui.proLicenseLine
 import com.creativegrpcx.cutetownlife.core.ui.repairVehicleButton
 import com.creativegrpcx.cutetownlife.core.ui.title
 import com.creativegrpcx.cutetownlife.core.ui.vehicleCargoLine
@@ -66,7 +69,9 @@ data class VehicleButton(val label: String, val enabled: Boolean, val why: Strin
  * [fraction], [conditionLine] ("Condition 86%", or [BROKEN_DOWN] with the condition) in its [tone] (amber below the
  * worn line, red when [broken]), the [fuelLine], the [cargoLine], where it is [parked] (the carport), [leasedLine] for a
  * leased one, [wornLine]; **Ride** / **Get off** ([ride]: "Ride", "Get off", or why not: [RIDE_OUTDOORS],
- * [BROKEN_DOWN], [LICENSE_NEEDED]); [repair] while below 100 or broken and not leased, [mechanic] while broken.
+ * [BROKEN_DOWN], [LICENSE_NEEDED], [WITH_DRIVER]); [repair] while below 100 or broken and not leased, [mechanic] while
+ * broken. CTL-1015: a tricycle's or jeepney's [driver] button (**Hire a driver · ₱250 a day**, or **Let go** while
+ * [driverHired], with [driverLine] "Driver hired").
  */
 data class VehicleCard(
     val kind: VehicleKind,
@@ -86,6 +91,9 @@ data class VehicleCard(
     val ride: VehicleButton,
     val repair: VehicleButton? = null,
     val mechanic: VehicleButton? = null,
+    val driver: VehicleButton? = null,
+    val driverHired: Boolean = false,
+    val driverLine: String? = null,
 )
 
 /**
@@ -106,8 +114,11 @@ internal fun Tunables.vehicleLine(kind: VehicleKind): String =
     vehicleSpec(kind)?.let { "${it.cargoKg} kg · ${it.minutesAcross} min across the village" } ?: ""
 
 /** The driver's license line (CTL-1006): "Driver's license · since Rainy 4" or "No license: test at the Village Hall". */
-internal fun Player.licenseText(): String =
-    license?.let { licenseLine(GameDate(it.sinceDay).dayLabel) } ?: NO_LICENSE_LINE
+internal fun Player.licenseText(): String = license?.let {
+    val since = GameDate(it.sinceDay).dayLabel
+    // CTL-1015: the professional license (the jeepney's) names itself.
+    if (it.professional) proLicenseLine(since) else licenseLine(since)
+} ?: NO_LICENSE_LINE
 
 /** [player]'s Vehicle tab; [indoors] disables Ride (a room: riding is outdoors only). */
 fun GameState.vehiclePanel(player: Player, indoors: Boolean): VehiclePanel {
@@ -125,12 +136,20 @@ private fun GameState.vehicleCard(player: Player, vehicle: Vehicle, indoors: Boo
     val spec = tunables.vehicleSpec(kind)
     val worn = tunables.vehicleWorn(vehicle) && !vehicle.broken
     val riding = player.riding == kind
-    val needsLicense = spec?.needsLicense == true && player.license == null
+    val needsLicense = (spec?.needsLicense == true && player.license == null) ||
+        (spec?.professional == true && player.license?.professional != true)
     val ride = when {
         riding -> VehicleButton("Get off", enabled = true)
+
+        player.withDriver(date.day) == kind ->
+            VehicleButton(WITH_DRIVER, enabled = false, why = Rejection.WithDriver(kind).message())
+
         vehicle.broken -> VehicleButton(BROKEN_DOWN, enabled = false, why = Rejection.Broken(kind).message())
+
         needsLicense -> VehicleButton(LICENSE_NEEDED, enabled = false, why = Rejection.NeedsLicense(kind).message())
+
         indoors -> VehicleButton(RIDE_OUTDOORS, enabled = false)
+
         else -> VehicleButton("Ride", enabled = true)
     }
     val repair = if (!vehicle.leased && (vehicle.condition < 100 || vehicle.broken)) {
@@ -171,6 +190,9 @@ private fun GameState.vehicleCard(player: Player, vehicle: Vehicle, indoors: Boo
         ride = ride,
         repair = repair,
         mechanic = mechanic,
+        driver = driverButton(player, vehicle),
+        driverHired = player.driver?.kind == kind,
+        driverLine = player.driverLine(vehicle),
     )
 }
 
@@ -224,9 +246,13 @@ internal fun VehicleContent(panel: VehiclePanel, onAction: (WorldAction) -> Unit
                     Modifier.fillMaxWidth(),
                     enabled = card.ride.enabled,
                 )
+                card.driverLine?.let { PixelText(it, color = colors.statusPositive) }
                 listOfNotNull(
                     card.repair?.let { it to WorldAction.RepairVehicle(card.kind) },
                     card.mechanic?.let { it to WorldAction.CallMechanic(card.kind) },
+                    card.driver?.let {
+                        it to if (card.driverHired) WorldAction.FireDriver else WorldAction.HireDriver(card.kind)
+                    },
                 ).forEach { (button, action) ->
                     button.why?.takeUnless { button.enabled }?.let { PixelText(it, color = colors.textSecondary) }
                     PixelButton(button.label, { onAction(action) }, Modifier.fillMaxWidth(), enabled = button.enabled)

@@ -57,15 +57,21 @@ import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.ui.BROKEN_DOWN
 import com.creativegrpcx.cutetownlife.core.ui.END_LEASE
 import com.creativegrpcx.cutetownlife.core.ui.END_LEASE_TITLE
+import com.creativegrpcx.cutetownlife.core.ui.FROM_THE_CITY
 import com.creativegrpcx.cutetownlife.core.ui.FUEL_INDEX_LINE
 import com.creativegrpcx.cutetownlife.core.ui.KEEP_LEASE
 import com.creativegrpcx.cutetownlife.core.ui.LICENSE_NEEDED
+import com.creativegrpcx.cutetownlife.core.ui.ORDERED
+import com.creativegrpcx.cutetownlife.core.ui.PRO_LICENSE_NEEDED
+import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY
+import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.endLeaseMessage
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.leaseButton
 import com.creativegrpcx.cutetownlife.core.ui.leaseOfferLine
 import com.creativegrpcx.cutetownlife.core.ui.leasingLine
 import com.creativegrpcx.cutetownlife.core.ui.noun
+import com.creativegrpcx.cutetownlife.core.ui.orderVehicleButton
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.repairKitchenButton
 import com.creativegrpcx.cutetownlife.core.ui.vehicleShopLine
@@ -776,15 +782,21 @@ fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = f
  * repair row for each owned vehicle below 100 or broken (Disabled with [repairVehicleRefusal]'s words).
  */
 private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow> {
-    // Town vehicles (CTL-1010, ordered from the City) come on screen with CTL-1015; until then only the Village's rows.
     val sold = VehicleKind.entries.mapNotNull { kind -> tunables.vehicleSpec(kind)?.let { kind to it } }
-        .filter { (_, spec) -> spec.townLevel == TownLevel.VILLAGE }
     val buying = sold.flatMap { (kind, spec) ->
         val vehicle = player.vehicles[kind]
         val price = vehiclePrice(kind)
         val name = vehicleName(kind)
         val line = vehicleShopLine(spec.cargoKg, spec.minutesAcross, fuelPrice(kind))
-        val license = LICENSE_NEEDED.takeIf { spec.needsLicense && player.license == null }
+        val license = when {
+            spec.professional && player.license?.professional != true -> PRO_LICENSE_NEEDED
+            spec.needsLicense && player.license == null -> LICENSE_NEEDED
+            else -> null
+        }
+        // CTL-1015: a Town vehicle is ordered from the City: greyed "Town" below it, else Order / Ordered.
+        if (spec.townLevel > TownLevel.VILLAGE && (vehicle == null || vehicle.leased)) {
+            return@flatMap listOf(townVehicleRow(player, kind, spec.townLevel, name, line, price, license, open))
+        }
         val buy = if (vehicle != null && !vehicle.leased) {
             StoreRow(
                 StoreItem.Vehicle(kind),
@@ -847,6 +859,43 @@ private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow>
             )
         }
     return buying + repairs
+}
+
+/**
+ * A Town vehicle's row (CTL-1015, D-1502) while not owned: below [level] greyed with [TOWN_ONLY] ("Sold once the
+ * village is a Town"); from it **Order · ₱60,000** with [FROM_THE_CITY] (or, Disabled, [buyVehicleRefusal]'s words),
+ * and [ORDERED] while its order waits for the morning.
+ */
+private fun GameState.townVehicleRow(
+    player: Player,
+    kind: VehicleKind,
+    level: TownLevel,
+    name: String,
+    line: String,
+    price: Long,
+    license: String?,
+    open: Boolean,
+): StoreRow {
+    val item = StoreItem.Vehicle(kind)
+    return when {
+        townLevel < level -> StoreRow(item, name, line, pesos(price), TOWN_ONLY, enabled = false, note = TOWN_ONLY_NOTE)
+
+        player.vehicleOrder?.kind == kind -> StoreRow(item, name, line, pesos(price), ORDERED, enabled = false)
+
+        else -> {
+            val refusal = buyVehicleRefusal(player.id, kind)
+            StoreRow(
+                item,
+                name,
+                line,
+                pesos(price),
+                orderVehicleButton(price),
+                enabled = open && refusal == null,
+                income = daysOfIncome(price, dailyIncome(player)),
+                note = listOfNotNull(refusal?.message() ?: FROM_THE_CITY, license).joinToString(" · "),
+            )
+        }
+    }
 }
 
 /** House upgrade 2's button before upgrade 1 is owned (CTL-828). */

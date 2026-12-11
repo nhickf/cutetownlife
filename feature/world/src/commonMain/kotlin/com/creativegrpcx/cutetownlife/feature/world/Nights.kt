@@ -123,7 +123,13 @@ data class LateSleepUi(val message: String, val title: String = "Go to bed?")
  * The night summary for the human of [morning] (the state the night left), from [summary] and the player as they
  * started the day ([dayStart]): XP, levels and regulars are the difference.
  */
-internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: RunningGame, rides: Int = 0): NightSheet {
+internal fun nightSheet(
+    summary: NightSummary,
+    dayStart: Player,
+    morning: RunningGame,
+    rides: Int = 0,
+    jeepney: JeepneyDay? = null,
+): NightSheet {
     val me = summary.players.first { it.playerId == morning.playerId }
     val player = morning.player
     val flows = me.flows
@@ -165,7 +171,13 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         put(MoneyFlow.HONORARIUM, (get(MoneyFlow.HONORARIUM) ?: 0L) - me.postPay)
     }
     // CTL-1009: a day of driving gets its own section (fares, fuel, lease); without a ride fuel and lease stay here.
-    val transport = transportLines(flows, rides)
+    // CTL-1015: the jeepney's trips and a hired driver's day (its wage out of the helpers' wages) join it.
+    val transport = transportLines(flows, rides, jeepney, me.driver)
+    if (transport.isNotEmpty()) {
+        me.driver?.wage?.takeIf { it > 0L }?.let { wage ->
+            boardFlows[MoneyFlow.HELPER_WAGES] = (boardFlows[MoneyFlow.HELPER_WAGES] ?: 0L) + wage
+        }
+    }
     val today = MoneyFlow.entries.filter { it !in STALL_FLOWS && (transport.isEmpty() || it !in TRANSPORT_FLOWS) }
         .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts +
         listOfNotNull(

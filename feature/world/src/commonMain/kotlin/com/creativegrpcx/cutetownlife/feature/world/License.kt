@@ -6,12 +6,19 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.licensePrice
 import com.creativegrpcx.cutetownlife.core.sim.licenseQuestions
 import com.creativegrpcx.cutetownlife.core.sim.licenseRefusal
+import com.creativegrpcx.cutetownlife.core.sim.proLicensePrice
+import com.creativegrpcx.cutetownlife.core.sim.proLicenseQuestions
+import com.creativegrpcx.cutetownlife.core.sim.proLicenseRefusal
 import com.creativegrpcx.cutetownlife.core.ui.LICENSE_TEST_TITLE
+import com.creativegrpcx.cutetownlife.core.ui.PRO_TEST_TITLE
 import com.creativegrpcx.cutetownlife.core.ui.licenseIntro
 import com.creativegrpcx.cutetownlife.core.ui.licenseQuestion
+import com.creativegrpcx.cutetownlife.core.ui.proLicenseIntro
+import com.creativegrpcx.cutetownlife.core.ui.proLicenseQuestion
 import com.creativegrpcx.cutetownlife.core.ui.questionCounter
 import com.creativegrpcx.cutetownlife.core.ui.takeTestButton
 
@@ -24,8 +31,15 @@ import com.creativegrpcx.cutetownlife.core.ui.takeTestButton
 /** Which card of the test is up. */
 enum class LicenseStage { Intro, Questions, Result }
 
-/** What the license card remembers (not saved): its [stage] and, at [LicenseStage.Result], the [result] line. */
-data class LicenseView(val stage: LicenseStage = LicenseStage.Intro, val result: String? = null)
+/**
+ * What the license card remembers (not saved): its [stage] and, at [LicenseStage.Result], the [result] line;
+ * [professional] for the professional test (CTL-1015: eight questions, the jeepney's license).
+ */
+data class LicenseView(
+    val stage: LicenseStage = LicenseStage.Intro,
+    val result: String? = null,
+    val professional: Boolean = false,
+)
 
 /** One question screen: the [counter] ("Question 2 of 5"), the [question] and its [answers] (three, in the engine's order). */
 data class LicenseQuestionUi(val counter: String, val question: String, val answers: List<String>)
@@ -45,24 +59,41 @@ data class LicenseTestUi(
     val result: String?,
 )
 
-/** [player]'s license card for [view], from today's questions (the same all day) and the engine's refusal. */
+/**
+ * [player]'s license card for [view], from today's questions (the same all day) and the engine's refusal; the
+ * professional test (CTL-1015) from the professional questions, price and refusal.
+ */
 internal fun GameState.licenseTestUi(player: Player, view: LicenseView): LicenseTestUi {
     val v = tunables.government.town.vehicles
-    val asked = licenseQuestions(player.id)
-    val price = licensePrice()
+    val pro = view.professional
+    val asked = if (pro) proLicenseQuestions(player.id) else licenseQuestions(player.id)
+    val price = if (pro) proLicensePrice() else licensePrice()
     return LicenseTestUi(
         stage = view.stage,
-        title = LICENSE_TEST_TITLE,
-        intro = licenseIntro(price, v.licenseQuestions, v.licensePassScore),
+        title = if (pro) PRO_TEST_TITLE else LICENSE_TEST_TITLE,
+        intro = if (pro) {
+            proLicenseIntro(price, v.proLicenseQuestions, v.proLicensePassScore)
+        } else {
+            licenseIntro(price, v.licenseQuestions, v.licensePassScore)
+        },
         takeButton = takeTestButton(price),
-        blocked = licenseRefusal(player.id)?.message(),
+        blocked = (if (pro) proLicenseRefusal(player.id) else licenseRefusal(player.id))?.message(),
         questions = asked.mapIndexedNotNull { i, q ->
-            licenseQuestion(q.id)?.let {
+            (if (pro) proLicenseQuestion(q.id) else licenseQuestion(q.id))?.let {
                 LicenseQuestionUi(questionCounter(i + 1, asked.size), it.question, it.answers)
             }
         },
         result = view.result,
     )
+}
+
+/**
+ * The chief desk's test [player] may take (CTL-1007, CTL-1015): the driver's license while unlicensed ([PRO_TEST_BUTTON]
+ * false), the professional test once licensed from Town (true), else null (no button).
+ */
+internal fun GameState.licenseTestOffered(player: Player): Boolean? {
+    val license = player.license ?: return false
+    return true.takeIf { !license.professional && townLevel >= TownLevel.TOWN }
 }
 
 /**
