@@ -10,7 +10,7 @@ single CLI session.
 | M2 Offline vertical slice | One playable year on a phone: farm, stall, fishing, jobs, saves, tutorial | 5, 6, 7, 8 | **now** |
 | M3 Village life | NPCs, dating, festivals, incidents, story, Cozy People characters | 6+ | later |
 | M4 Multiplayer | Ktor server, host and join, helpers, day sync, trade | 23+ | next (sprint 23 planned 2026-12-10) |
-| M5 Growth and release | Transport, mining cave, Town level, shop, ads, store release | later | later |
+| M5 Growth and release | Transport, mining cave, Town level, shop, ads, store release | 25+ | next (sprint 25 planned 2026-12-11) |
 
 ## Design track (parallel)
 

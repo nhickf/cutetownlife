@@ -5,29 +5,30 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-11 (first): sprint 24 (M4 multiplayer, part 2)
+## Round of 2026-12-11 (second): sprint 25 (M5 growth, part 1)
 
-Sprint 23 is done to CTL-980; CTL-981 is in review (#383), 982 and 984 to go, 983 waits for Nhick. Simulations
-48568811826 and 48579879061 (after CTL-978, 979) read: unchanged, no balance ticket. Crops still block walking in
-feature:world although D-1003 decided walk-through (now in CTL-989). Next: the client and every multiplayer screen,
-over a loopback host so none waits on the Ktor libraries:
+Sprint 24 is done to CTL-989; CTL-990 is in review (#392, re-run after develop's ci.yml change), 991 and 992 to go, 993
+waits for CTL-983 (Nhick). Simulations 48658609049 and 48671200893 read: unchanged, no balance ticket. M4's rest needs
+Nhick (libraries, devices), so M5 starts from the D15 designs, which were never ticketed:
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| The game client, device id, reconnect, a loopback host | D-1002, D-1003 | M | yes | CTL-985 |
-| Play together, host setup | D-1001 | M | yes | CTL-986 |
-| The hosting screen, QR, kick / ban, stop hosting, PC host window | D-1001 | M | yes | CTL-987 |
-| Join list, address, password, joining, errors, first visit, welcome kit | D-1002 | L | yes | CTL-988 |
-| Other players, crops walk-through, Sleeping…, timer chip, connection lost | D-1003 | M | yes | CTL-989 |
-| Leave game with helpers, while you were away | D-1003 | S | yes | CTL-990 |
-| Chat tray, Selling…, bubbles, log | D-1004 | M | yes | CTL-991 |
-| Player card, Players in the pause menu, mute | D-1004 | S | yes | CTL-992 |
-| The Ktor server and client transport, ping, headless server | D-1001 | M | after 983 | CTL-993 |
-| Android foreground service and Wi-Fi lock, iOS local network, QR camera, `ctl://` links, passwords in secure storage | D-1001, D-1002 | M | device checks (Nhick) | sprint 25 |
-| The museum, wardrobe, controller, sound packs, maps from the studio, device pass | see the third round | — | Nhick | Nhick |
+| Ranks by net worth, the Tycoon plaque | Endgame, D-1504 | S | yes | CTL-994 |
+| Town levels, growth pace, town jobs | D-1504, Town growth | M | yes | CTL-995 |
+| The town board, the level-up card, Mayor words | D-1504 | M | yes | CTL-996 |
+| Legacy projects | D-1504, Design Review M8 | M | yes | CTL-997 |
+| The regional fair (crop and dish) | D-1504 | M | yes | CTL-998, CTL-999 |
+| The region map, routes data | D-1501 | S | yes | CTL-1000 |
+| The bicycle | D-1502 | M | yes | CTL-1001 |
+| Kariton, motorcycle, tricycle, fuel, license quiz, breakdowns, mechanic | D-1502 | L | yes | sprint 26 |
+| Tricycle franchise and passengers, hauling, boat trips, jeepney route | D-1503 | L | yes | sprint 26–27 |
+| City, coast and island maps, town buildings on the map, ride scenes, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
+| Building upkeep and closures, growing pains, the fair's other categories | D-1504 | M | yes | later |
+| The Ktor server; device network pieces; the museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-11 (first): sprint 24, CTL-985 to CTL-993 (the client and every multiplayer screen); 985–989 done.
 - 2026-12-10 (fourth): sprint 23, CTL-978 to CTL-984 (joining, away players, helpers, the protocol, the host loop, discovery); 978–980 done.
 - 2026-12-10 (third): sprint 22, CTL-969 to CTL-974 (jewelry crafting, the young adult's choice, the next generation); all done but 973, 974.
 - 2026-12-10 (second): sprint 21, CTL-962 to CTL-968 (the deep cave, fire, the Watch and Health Worker posts); all done but 966–968.
