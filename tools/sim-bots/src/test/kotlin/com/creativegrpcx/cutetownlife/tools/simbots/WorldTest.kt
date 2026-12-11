@@ -407,10 +407,36 @@ class WorldTest {
         assertEquals(BEFORE_CTL_997, sha256(withoutLegacy(root).toString()))
     }
 
+    @Test
+    fun theRegionalFairLeavesTheBrainsPlayAsItWas() {
+        // CTL-998: no brain enters the fair and no sim world reaches Town in its first year, so no fair is held and the
+        // demand is unchanged; the save differs only by fairEntries, fairWonOn, the town tunables' fair numbers and
+        // version 68: without them it is byte for byte CTL-997's (BEFORE_CTL_998).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_998, sha256(withoutFair(root).toString()))
+    }
+
+    /** [root] (a save) as version 67 wrote it: none of CTL-998's fields. withoutLegacy starts from it. */
+    private fun withoutFair(root: JsonObject): JsonObject {
+        val saved = root.getValue("state").jsonObject - "fairEntries" - "fairWonOn"
+        val night = saved["lastNight"] as? JsonObject
+        val state = if (night == null) saved else saved + ("lastNight" to JsonObject(night - "fair"))
+        val tunables = state.getValue("tunables").jsonObject
+        val government = tunables.getValue("government").jsonObject
+        val town = JsonObject(
+            government.getValue("town").jsonObject.filterKeys { !it.startsWith("fair") && it != "regionalFairDay" },
+        )
+        val stripped =
+            state + ("tunables" to JsonObject(tunables + ("government" to JsonObject(government + ("town" to town)))))
+        return JsonObject(root + ("version" to JsonPrimitive(67)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 66 wrote it: none of CTL-997's fields. withoutTownLevels starts from it. */
     private fun withoutLegacy(root: JsonObject): JsonObject {
         val legacy = GovernmentTunables.LEGACY_PROJECTS.keys.map { it.name }.toSet()
-        val state = root.getValue("state").jsonObject - "legacyDonors"
+        val state = withoutFair(root).getValue("state").jsonObject - "legacyDonors"
         val tunables = state.getValue("tunables").jsonObject
         val government = tunables.getValue("government").jsonObject
         val town = JsonObject(government.getValue("town").jsonObject - "legacyDemandPercent" - "legacyFromYear")
@@ -2044,7 +2070,13 @@ class WorldTest {
         // legacyDemandPercent and legacyFromYear, and legacyDonors; no brain reads them and no sim world opens them, so
         // the play is unchanged (legacyProjectsLeaveTheBrainsPlayAsItWas: without them the save hashes to CTL-995's,
         // BEFORE_CTL_997). withoutTownLevels strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "3ebc9ab9af26e60be366d21e8c84183e8f8d12519f801edf9d31072d40558442"
+        // CTL-998: save version 68, fairEntries, fairWonOn and the town tunables' fair numbers; no brain enters the fair
+        // and no sim world holds one, so the play is unchanged (theRegionalFairLeavesTheBrainsPlayAsItWas: without them
+        // the save hashes to CTL-997's, BEFORE_CTL_998). withoutLegacy strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "7b05a68031701a88432520a12547ef52f7c90fbd6f1ec0204e7a4fd5a97f6927"
+
+        /** CTL-997's pin (the save before the regional fair), given back without CTL-998's fields. */
+        const val BEFORE_CTL_998 = "3ebc9ab9af26e60be366d21e8c84183e8f8d12519f801edf9d31072d40558442"
 
         /** CTL-995's pin (the save before legacy projects), given back without CTL-997's fields. */
         const val BEFORE_CTL_997 = "0508569b808309472b0e6b47c781bada0309de52d4d43e00704a013cb14c0308"

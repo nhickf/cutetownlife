@@ -87,6 +87,8 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.PHOTO_CONTEST_RESULTS -> photoContestResults(args)
 
+    NoticeKind.FAIR_RESULTS -> fairResults(args)
+
     NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)
 
     // CTL-959's words (DramaTexts.kt).

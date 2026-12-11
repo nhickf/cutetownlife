@@ -114,6 +114,8 @@ data class NightSummary(
     val healthDeskOpen: Boolean = false,
     /** The level the settlement reached tonight (CTL-995, [townLevelReached]), from the morning; null when none. */
     val townLevelUp: TownLevel? = null,
+    /** Tonight's regional fair results (CTL-998, [regionalFair]), null when no fair was held. */
+    val fair: FairResult? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -139,7 +141,8 @@ enum class NightStep {
 
     /**
      * Today's festival contest is judged (CTL-867, [contestResults]): AI neighbours' scores, the ranking, ribbons,
-     * reputation and the organiser's points; the prizes are paid in [CASH_FLOWS].
+     * reputation and the organiser's points; the prizes are paid in [CASH_FLOWS]. Then the photo contest (CTL-951)
+     * and, on its day from Town, the regional fair (CTL-998, [regionalFair]), whose prizes go straight to the fund.
      */
     CONTESTS,
 
@@ -279,6 +282,7 @@ private class Night(private val evening: GameState) {
     private val arrivals = mutableMapOf<String, ChildArrival>()
     private var contest: ContestResult? = null
     private var photoContest: ContestResult? = null
+    private var fair: FairResult? = null
     private var readerPhoto: ReaderPhoto? = null
     private var hearing: HearingResult? = null
     private var projectFinished: TownProject? = null
@@ -386,6 +390,23 @@ private class Night(private val evening: GameState) {
                             mine?.score ?: 0,
                             mine?.prize ?: 0L,
                         )
+                    }
+                }
+                // The regional fair, on its day from Town (CTL-998): a prize for each category won into the fund.
+                val (fairJudged, fairResult) = state.regionalFair()
+                state = fairJudged
+                fair = fairResult
+                fairResult?.let { result ->
+                    val args = result.categories.flatMap { category ->
+                        listOf(
+                            category.category.name,
+                            category.home.place.toString(),
+                            category.ranking.first().village.name,
+                            category.winningPlayer.orEmpty(),
+                        )
+                    }.toTypedArray()
+                    state.players.filter { it.human }.forEach { player ->
+                        notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.FAIR_RESULTS, *args)
                     }
                 }
             }
@@ -808,7 +829,7 @@ private class Night(private val evening: GameState) {
                 }
                 // The Hall of Fame: plaques met tonight, last of all (CTL-949).
                 val held = state.players.associate { it.id to it.plaques.keys }
-                state = state.plaquesEarned(termChief)
+                state = state.plaquesEarned(termChief, fair?.winners.orEmpty())
                 state.players.forEach { player ->
                     val earned = player.plaques.keys.filter { it !in held.getValue(player.id) }
                     if (earned.isEmpty()) return@forEach
@@ -979,6 +1000,7 @@ private class Night(private val evening: GameState) {
             watchOnDuty = evening.postWorked(Post.WATCH, date.day),
             healthDeskOpen = evening.postWorked(Post.HEALTH_WORKER, date.day),
             townLevelUp = townLevelUp,
+            fair = fair,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

@@ -152,6 +152,13 @@ enum class NoticeKind {
      */
     PHOTO_CONTEST_RESULTS,
 
+    /**
+     * The regional fair's results (CTL-998), to every human. Args, a category after another ([FairCategory] order): the
+     * category's name, the village's place, the winning [FairVillage]'s name, the winning entrant's player id (empty:
+     * an AI village or the villager's entry won).
+     */
+    FAIR_RESULTS,
+
     /** The Village Daily picked this player's photo (CTL-951), from [NoticeFrom.DAILY]. Args: the photo id, the pesos. */
     READER_PHOTO_PICKED,
 

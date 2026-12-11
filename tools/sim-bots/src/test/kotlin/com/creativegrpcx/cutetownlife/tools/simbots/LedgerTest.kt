@@ -143,7 +143,8 @@ class LedgerTest {
                 "flow_insurance_payout,flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize," +
                 "flow_jewelry,flow_pets,flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent," +
                 "flow_donation,flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta," +
-                "flow_skim,flow_fine,flow_family_gift,flow_helper_wages",
+                "flow_skim,flow_fine,flow_family_gift,flow_helper_wages,flow_fair_prize",
+            // CTL-998: a regional fair prize column (the fund's, no player carries it: 0).
             // CTL-980: a helper wages column (no brain hires helpers: 0).
             // CTL-971: a family letters column (no brain has children: 0).
             // CTL-958: skim and fine columns (worlds play politics Clean: 0).
@@ -203,8 +204,8 @@ class LedgerTest {
                 // CTL-915: a family column (0). CTL-918: a school fees column (0). CTL-924: a pantry column (0).
                 // CTL-932: donation and project funding columns (0). CTL-947: a fiesta budget column (0).
                 // CTL-980: a helper wages column (0).
-                // CTL-971: a family letters column (0).
-                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                // CTL-971: a family letters column (0). CTL-998: a regional fair prize column (0).
+                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -217,7 +218,8 @@ class LedgerTest {
                 "flow_furniture,flow_request_pay,flow_daily_goal,flow_contest_prize,flow_jewelry,flow_pets," +
                 "flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent,flow_donation," +
                 "flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta,flow_skim," +
-                "flow_fine,flow_family_gift,flow_helper_wages",
+                "flow_fine,flow_family_gift,flow_helper_wages,flow_fair_prize",
+            // CTL-998: a regional fair prize column (0).
             // CTL-980: a helper wages column (0).
             // CTL-971: a family letters column (0).
             // CTL-958: skim and fine columns (0).
@@ -275,8 +277,8 @@ class LedgerTest {
             // buyers, P36 less in board fees, so the money supply is P373 higher.
             "solo,1,1,DRY,142976,0,120,1.00,100,1000,274675,149699,0,214219,28031,32425,0,0,-82945,-4278,-7100," +
                 "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0,0,0," +
-                // CTL-980: a helper wages column (0).
-                "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                // CTL-980: a helper wages column (0). CTL-998: a regional fair prize column (0).
+                "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

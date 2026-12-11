@@ -52,11 +52,9 @@ class HallOfFameTest {
     private fun GameState.plaquesOf(id: String = "p1") = p(id).plaques
 
     @Test
-    fun theMuseumAndTheFairAreComingLater() {
-        assertEquals(
-            listOf(Plaque.COMPLETE_MUSEUM, Plaque.REGIONAL_FAIR),
-            Plaque.entries.filter { it.comingLater },
-        )
+    fun onlyTheMuseumIsComingLater() {
+        // The tycoon came alive with the ranks (CTL-994), the regional fair with the fair (CTL-998, RegionalFairTest).
+        assertEquals(listOf(Plaque.COMPLETE_MUSEUM), Plaque.entries.filter { it.comingLater })
     }
 
     @Test
@@ -195,7 +193,7 @@ class HallOfFameTest {
 
     @Test
     fun theNewStateIsSavedAndAVersion48SaveMigratesThenAwardsWhatIsMet() {
-        assertEquals(67, SaveCodec.CURRENT_VERSION)
+        assertEquals(68, SaveCodec.CURRENT_VERSION)
         val s = world().withPlayer { it.copy(plaques = mapOf(Plaque.GOLD_FISH to 12, Plaque.TERM_AS_CHIEF to 112)) }
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
         // A version 48 save: no plaques field at all.

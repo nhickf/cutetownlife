@@ -163,7 +163,7 @@ internal fun GameState.enterContest(actor: String, action: Action.EnterContest):
 }
 
 /** Takes one unit of [itemId] of [quality], the freshest batch's; callers checked one is held. */
-private fun Inventory.takeFreshest(itemId: String, quality: Quality): Inventory {
+internal fun Inventory.takeFreshest(itemId: String, quality: Quality): Inventory {
     val list = batches[itemId].orEmpty()
     val freshest = list.withIndex().filter { it.value.quality == quality }.maxBy { it.value.acquiredOn.day }
     val left = list.mapIndexedNotNull { i, batch ->
