@@ -212,7 +212,8 @@ data class CaveRock(val itemId: String, val units: Long, val ladder: Boolean)
  * ([atQuarry], and on cave [floor] when not null), the open quarry's [nodesToday], [swingsToday] (each swing's rolls
  * come from it), the rocks broken per floor today ([rocksBroken]), floors shored up today ([shored]), a pending
  * cave-in [warning], [injured] until the next morning or a healer, the [trip]'s finds carried, the [storage] at the
- * quarry, a [backpack], and the bars [smelting] tonight.
+ * quarry, a [backpack], the bars [smelting] tonight, and the kg a trip by vehicle carries ([tripCargoKg], CTL-1002;
+ * null: on foot or by jeep).
  */
 @Serializable
 data class MiningGear(
@@ -230,6 +231,7 @@ data class MiningGear(
     val storage: Map<String, Long> = emptyMap(),
     val backpack: Boolean = false,
     val smelting: Map<String, Long> = emptyMap(),
+    val tripCargoKg: Int? = null,
 )
 
 /** True while [MiningGear.warning] holds the player: only Step back, Shore up or Keep swinging go through. */
@@ -263,9 +265,14 @@ fun GameState.caveInBasisPoints(player: Player, floor: Int): Int {
 fun Tunables.swingCost(floor: Int): Cost =
     mining.swingCost.copy(stamina = mining.swingCost.stamina + floor / mining.extraStaminaEvery)
 
-/** What [player] can carry this trip, in grams: [MiningTunables.carryKg], more with a backpack. */
-fun Tunables.carryGrams(player: Player): Long =
-    (mining.carryKg + if (player.mining.backpack) mining.backpackKg else 0) * GRAMS_PER_KG
+/**
+ * What [player] can carry this trip, in grams: [MiningTunables.carryKg], more with a backpack; a trip that came by
+ * vehicle ([MiningGear.tripCargoKg], CTL-1002) carries the higher of the two.
+ */
+fun Tunables.carryGrams(player: Player): Long {
+    val onFoot = mining.carryKg + if (player.mining.backpack) mining.backpackKg else 0
+    return maxOf(onFoot, player.mining.tripCargoKg ?: 0) * GRAMS_PER_KG
+}
 
 /** The grams of the finds [player] carries this trip ([MiningGear.trip]). */
 val Player.carriedGrams: Long get() = mining.trip.entries.sumOf { (id, units) -> units * unitGrams(id) }
@@ -305,8 +312,9 @@ internal fun GameState.buyBackpack(actor: String): Outcome {
 /**
  * [Action.GoToQuarry]: the jeep there ([MiningTunables.tripMinutes], [MiningTunables.tripFare], [MoneyFlow.FARES]) or
  * on foot ([MiningTunables.walkMinutes]); it needs the quarry road and the pass. A new trip carries nothing yet.
- * [by] a vehicle (CTL-1001): free, [VehicleTunables.bicycleQuarryMinutes] (walking pace when worn), today marked ridden;
- * [Rejection.NoVehicle] without that kind. [by] wins over [walk].
+ * [by] a vehicle (CTL-1001, CTL-1002): free, its row's [VehicleSpec.quarryMinutes] (walking pace when worn), today
+ * marked ridden, and the trip carries its [VehicleSpec.cargoKg] when that is more ([carryGrams]); [Rejection.NoVehicle]
+ * without that kind. [by] wins over [walk].
  */
 internal fun GameState.goToQuarry(actor: String, walk: Boolean, by: VehicleKind? = null): Outcome {
     val player = player(actor)
@@ -327,8 +335,12 @@ internal fun GameState.goToQuarry(actor: String, walk: Boolean, by: VehicleKind?
         player.cash < fare -> reject(Rejection.NotEnoughCash(needed = fare, available = player.cash))
 
         else -> spend(Cost(tripMinutes(walk, by, byMinutes), 0), actor) {
-            val arrived = it.copy(cash = it.cash - fare, mining = it.mining.copy(atQuarry = true, trip = emptyMap()))
-            (if (by != null) arrived.ridden(date.day) else arrived).flow(MoneyFlow.FARES, -fare)
+            val cargo = by?.let { kind -> tunables.tripCargoKg(kind) }
+            val arrived = it.copy(
+                cash = it.cash - fare,
+                mining = it.mining.copy(atQuarry = true, trip = emptyMap(), tripCargoKg = cargo),
+            )
+            (if (by != null) arrived.markedRidden(by, date.day) else arrived).flow(MoneyFlow.FARES, -fare)
         }
     }
 }
@@ -356,9 +368,9 @@ internal fun GameState.leaveQuarry(actor: String, walk: Boolean, by: VehicleKind
         else -> spend(Cost(tripMinutes(walk, by, byMinutes), 0), actor) {
             val left = it.copy(
                 cash = it.cash - fare,
-                mining = it.mining.copy(atQuarry = false, floor = null, trip = emptyMap()),
+                mining = it.mining.copy(atQuarry = false, floor = null, trip = emptyMap(), tripCargoKg = null),
             )
-            (if (by != null) left.ridden(date.day) else left).flow(MoneyFlow.FARES, -fare)
+            (if (by != null) left.markedRidden(by, date.day) else left).flow(MoneyFlow.FARES, -fare)
         }
     }
 }
@@ -706,6 +718,7 @@ internal fun Player.miningMorning(): Player {
             warning = false,
             injured = false,
             trip = emptyMap(),
+            tripCargoKg = null,
         ),
     )
 }
@@ -733,7 +746,14 @@ private fun Player.injured(m: MiningTunables, random: SeededRandom): Player {
     return copy(
         stamina = m.injuredStamina,
         inventory = bag,
-        mining = mining.copy(injured = true, warning = false, atQuarry = false, floor = null, trip = emptyMap()),
+        mining = mining.copy(
+            injured = true,
+            warning = false,
+            atQuarry = false,
+            floor = null,
+            trip = emptyMap(),
+            tripCargoKg = null,
+        ),
     )
 }
 

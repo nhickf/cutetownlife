@@ -7,12 +7,14 @@ import com.creativegrpcx.cutetownlife.core.render.TiledMap
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.carriedGrams
 import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.deliveryPrice
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.quarryPassPrice
 import com.creativegrpcx.cutetownlife.core.sim.swingCost
+import com.creativegrpcx.cutetownlife.core.sim.vehicleSpec
 import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -166,9 +168,9 @@ fun GameState.travelSheet(player: Player): TravelSheet {
         jeep = "Jeep or tricycle · ${pesos(fare)} · ${m.tripMinutes} min",
         walk = "Walk · free · ${m.walkMinutes} min",
         canJeep = player.cash >= fare,
-        bicycle = player.vehicle?.let { v ->
+        bicycle = player.vehicles[VehicleKind.BICYCLE]?.let { v ->
             val worn = tunables.vehicleWorn(v)
-            val minutes = if (worn) m.walkMinutes else tunables.government.town.vehicles.bicycleQuarryMinutes
+            val minutes = if (worn) m.walkMinutes else tunables.vehicleSpec(v.kind)?.quarryMinutes ?: m.walkMinutes
             "Bicycle · $minutes min · free" + if (worn) " · worn" else ""
         },
     )

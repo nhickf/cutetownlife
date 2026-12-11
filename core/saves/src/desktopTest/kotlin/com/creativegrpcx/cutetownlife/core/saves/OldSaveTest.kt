@@ -210,15 +210,29 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v70.json is world-v69.json as version 70 writes it (CTL-1001: each player's vehicle null, the bicycle's
+        // numbers in the vehicle tunables).
+        val loaded = load("world-v70.json")
+        assertEquals(70, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(71, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v70 -> 71 migration (CTL-1002): no vehicles, on foot, the vehicle table at its defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { it.vehicles.isEmpty() && it.riding == null })
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion69SaveLoads() {
         // world-v69.json is world-v68.json as version 69 writes it (CTL-1000's routes at their defaults).
         val loaded = load("world-v69.json")
         assertEquals(69, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(70, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v69 -> 70 migration (CTL-1001): nobody owns a vehicle, the vehicle numbers at their defaults.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
-        assertTrue(loaded.state.players.all { it.vehicle == null })
+        assertTrue(loaded.state.players.all { it.vehicles.isEmpty() })
         val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
         assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
     }

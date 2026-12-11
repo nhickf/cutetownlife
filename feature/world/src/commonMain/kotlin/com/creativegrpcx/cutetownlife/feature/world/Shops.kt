@@ -467,8 +467,8 @@ sealed interface StoreItem {
     /** The bicycle (CTL-1001): Action.BuyVehicle. */
     data class Vehicle(val kind: VehicleKind) : StoreItem
 
-    /** The bicycle's repair (CTL-1001): Action.RepairVehicle, shown while it is owned and below 100. */
-    data object RepairVehicle : StoreItem
+    /** A vehicle's repair (CTL-1001): Action.RepairVehicle([kind]), shown while it is owned and below 100. */
+    data class RepairVehicle(val kind: VehicleKind) : StoreItem
 
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
@@ -729,11 +729,8 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
 /** The bicycle's picture on its store row (an existing atlas sprite; no new art). */
 internal const val BICYCLE_SPRITE = "Upgrade/Extinguisher"
 
-/** "30 kg · 12 min across the village": the bicycle's line, from the tunables. */
-internal fun Tunables.bicycleLine(): String {
-    val v = government.town.vehicles
-    return "${v.bicycleCargoKg} kg · ${v.bicycleCrossMinutes} min across the village"
-}
+/** "30 kg · 12 min across the village": the bicycle's line, from its row of the vehicle table. */
+internal fun Tunables.bicycleLine(): String = vehicleLine(VehicleKind.BICYCLE)
 
 /**
  * The bicycle's Hardware Store rows (CTL-1001): **Buy · ₱1,200** (Disabled with [buyVehicleRefusal]'s words, "Owned"
@@ -741,7 +738,7 @@ internal fun Tunables.bicycleLine(): String {
  */
 private fun GameState.bicycleRows(player: Player, open: Boolean): List<StoreRow> {
     val kind = VehicleKind.BICYCLE
-    val vehicle = player.vehicle
+    val vehicle = player.vehicles[kind]
     val price = vehiclePrice(kind)
     val buy = if (vehicle != null) {
         StoreRow(
@@ -769,9 +766,9 @@ private fun GameState.bicycleRows(player: Player, open: Boolean): List<StoreRow>
     }
     val repair = vehicle?.takeIf { it.condition < 100 }?.let {
         val repairPrice = vehicleRepairPrice(it.kind)
-        val refusal = repairVehicleRefusal(player.id)
+        val refusal = repairVehicleRefusal(player.id, it.kind)
         StoreRow(
-            StoreItem.RepairVehicle,
+            StoreItem.RepairVehicle(it.kind),
             "Repair bicycle",
             "Condition ${it.condition}%",
             pesos(repairPrice),

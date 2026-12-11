@@ -47,7 +47,7 @@ class BicycleScreenshotTest {
                 clock = Clock.at(12, 40),
                 stamina = 76,
                 cash = 12_480,
-                vehicle = vehicle,
+                vehicles = listOfNotNull(vehicle).associateBy { v -> v.kind },
                 mining = it.mining.copy(pass = pass),
             )
         }
@@ -118,7 +118,7 @@ class BicycleScreenshotTest {
 
     @Test
     fun rendersTheRidingHud() {
-        val state = base(Vehicle(VehicleKind.BICYCLE, condition = 86, riding = true))
+        val state = base(Vehicle(VehicleKind.BICYCLE, condition = 86))
         write("hud-riding") { WorldScreen(world(state, riding = true), onAction = {}) }
     }
 
