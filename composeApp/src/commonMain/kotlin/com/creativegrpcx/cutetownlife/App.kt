@@ -176,6 +176,8 @@ fun App(windowHeight: Dp? = null, onQuit: (() -> Unit)? = null) {
                         onQuitToDesktop = onQuit,
                         backPresses = worldBack,
                         onOpenSettings = { backStack.add(SettingsKey(fromGame = true)) },
+                        // CTL-992: the pause menu's Host screen; the hosting screen stays under the world.
+                        onOpenHostScreen = { backStack.toHostScreen(key.slot) },
                         leftHanded = settings.leftHanded,
                     )
                 }
@@ -222,6 +224,16 @@ private fun NavBackStack<NavKey>.backToHostSetup(slot: Int) {
     }
     while (size > setup) removeAt(lastIndex)
     add(HostSetupKey(slot))
+}
+
+/** Back to the hosting screen under the world (CTL-992), or to a new one over the title when it isn't there. */
+private fun NavBackStack<NavKey>.toHostScreen(slot: Int) {
+    val hosting = indexOfLast { it is HostingKey }
+    if (hosting < 0) {
+        startHosting(slot)
+        return
+    }
+    while (size > hosting + 1) removeAt(lastIndex)
 }
 
 /** From the host setup to the hosting screen: only the title stays under it (CTL-986). */

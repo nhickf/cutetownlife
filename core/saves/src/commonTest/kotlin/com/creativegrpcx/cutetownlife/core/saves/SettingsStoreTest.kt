@@ -28,6 +28,7 @@ class SettingsStoreTest {
             highContrast = true,
             uiScale = UiScale.X3,
             fullscreen = true,
+            mutedPlayers = mapOf("w1" to listOf("p2", "p3")),
             recentWorlds = listOf(
                 RecentWorld(
                     "w1", "Bagong Nayon", "Juan", "192.168.1.5", 4040, "Mara", "VENDOR",

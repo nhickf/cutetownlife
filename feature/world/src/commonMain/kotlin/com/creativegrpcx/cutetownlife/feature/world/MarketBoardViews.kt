@@ -69,7 +69,13 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
                     label = { it.label },
                     contentDescription = "Show orders",
                 )
-                sheet.orders.forEach { OrderCardView(it, onAction) }
+                sheet.orders.forEach { card ->
+                    OrderCardView(
+                        card,
+                        onAmount = { onAction(WorldAction.SetOrderAmount(card.orderId, it)) },
+                        onFill = { onAction(WorldAction.FillBoardOrder(card.orderId)) },
+                    )
+                }
             }
 
             BoardTab.Post -> sheet.post?.let { PostView(it, onAction) }
@@ -88,9 +94,12 @@ internal fun BoardSheetView(sheet: BoardSheet, onAction: (WorldAction) -> Unit) 
     }
 }
 
-/** One other player's order: what, who, how long, the price beside the market's, the stepper and the button. */
+/**
+ * One other player's order: what, who, how long, the price beside the market's, the stepper and the button (the board's
+ * and, CTL-992, a player's card's).
+ */
 @Composable
-private fun OrderCardView(card: OrderCard, onAction: (WorldAction) -> Unit) {
+internal fun OrderCardView(card: OrderCard, onAmount: (Long) -> Unit, onFill: () -> Unit) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     Column(
@@ -112,7 +121,7 @@ private fun OrderCardView(card: OrderCard, onAction: (WorldAction) -> Unit) {
         card.why?.let { PixelText(it, color = colors.statusWarning) }
         QuantityStepper(
             value = card.amount.toInt(),
-            onValueChange = { onAction(WorldAction.SetOrderAmount(card.orderId, it.toLong())) },
+            onValueChange = { onAmount(it.toLong()) },
             min = 1,
             max = card.max.coerceIn(1, Int.MAX_VALUE.toLong()).toInt(),
             label = "Amount",
@@ -120,7 +129,7 @@ private fun OrderCardView(card: OrderCard, onAction: (WorldAction) -> Unit) {
         )
         PixelButton(
             card.button,
-            { onAction(WorldAction.FillBoardOrder(card.orderId)) },
+            onFill,
             Modifier.fillMaxWidth(),
             enabled = card.enabled,
         )

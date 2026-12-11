@@ -269,7 +269,7 @@ internal fun GameState.marketQuote(player: Player, order: BoardOrder): String = 
         pesos(Wholesale.sellTotal(tunables, population, order.itemId, stock, 1, wholesaleSellFactor(order.itemId)))
 }
 
-private fun GameState.orderCard(player: Player, order: BoardOrder, chosen: Long?): OrderCard {
+internal fun GameState.orderCard(player: Player, order: BoardOrder, chosen: Long?): OrderCard {
     val item = itemName(order.itemId).lowercase()
     val unit = unitOf(order.itemId)
     val selling = order.side == OrderSide.SELL

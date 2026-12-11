@@ -275,6 +275,7 @@ internal fun ChatBubbles(
     camera: PixelPoint,
     unit: Int,
     fade: ChatFade,
+    onTap: (playerId: String) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val width = with(density) { (BUBBLE_WIDTH * unit).toDp() }
@@ -300,7 +301,15 @@ internal fun ChatBubbles(
                         .testTag("$CHAT_BUBBLE_TAG:${bubble.playerId}"),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    PixelPanel(padding = Spacing.Space1) { ChatSayInline(bubble.say, atlas) }
+                    // CTL-992: a tap on another player's bubble opens their card.
+                    val tap = if (bubble.you) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(role = Role.Button, onClickLabel = "Open their card") {
+                            onTap(bubble.playerId)
+                        }
+                    }
+                    PixelPanel(tap, padding = Spacing.Space1) { ChatSayInline(bubble.say, atlas) }
                 }
             }
         }

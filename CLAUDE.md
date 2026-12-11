@@ -1724,7 +1724,21 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            after it came) expire in Compose state (ChatFade), never the StateFlow; lines there when the world opens don't
                            replay. The chat log (ChatLogSheetView: times, joins and leaves grey) -> FindChatOrder: the board's Orders at
                            the speaker's newest open sell order of that good (BoardView.focus, OrderCard.focused "Their order", first).
-                           chatBubbles / recentChat / chatUi take muted (CTL-992's seam)
+                           chatBubbles / recentChat / chatUi take muted (CTL-992 fills it)
+                           A player's card and Players (CTL-992, D-1004, D-1001; PlayerCard.kt, PlayerCardViews.kt): a tap on another
+                           player (feet tile or the two above: playerTapped) or their bubble -> OpenPlayerCard -> WorldUiState.playerCard
+                           (playerCard(running, PlayerCardView, muted, canHost): look, name, role "Vendor" / "Farmer · AI", the core
+                           skill "Business 4", "In Sampaguita since Dry 2" (joinedDay), Hall of Fame plaque titles, their open board
+                           orders as the board's OrderCards (internal orderCard / OrderCardView; SetCardOrderAmount, FillCardOrder ->
+                           FillOrder, no place needed), Wave (says ChatSay.WAVE), Mute / Unmute (DeviceSettings.mutedPlayers: world id
+                           -> player ids, settings.json; withMuted / mutedIn; the chat's muted set), the host's Kick / Ban
+                           (WorldViewModel's sixth parameter serverGames: ServerGames?; AskHostMove -> the inline question ->
+                           AnswerHostMove -> ServerGames.kick / ban by Player.deviceId)); servers only, never your own or an AI's
+                           Wave / Mute / Kick. The pause menu's **Players** (PauseMenu.playersButton / players: PlayersUi): humans you
+                           first (activityOf: Away · helpers on, Asleep, In the cave, else placeActivity from the map id or the
+                           village's `places`), then the AI neighbours (neighbourActivity); a row opens the card over the list (Back
+                           to the list, then the menu); the host's **Host screen** -> WorldRoute's onOpenHostScreen (App pops back to
+                           the HostingKey under the world)
                            Landscape (CTL-872, RotationTest, LandscapeScreenshotTest at 915 x 412): the HUD in the corners,
                            the hotbar along the bottom, moved bottom-left while a side sheet is open (WorldUiState.sheetOpen;
                            beside the context button when left-handed); the night summary's Sleep pinned under its lines

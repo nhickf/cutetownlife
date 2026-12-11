@@ -31,6 +31,8 @@ enum class UiScale(val dpPerArtPx: Int?) {
  * "Cute Town Life" in the corner of saved and shared photos). [deviceId] is this device's id for multiplayer (CTL-985):
  * made once at random by core:data on its first read and kept, so a server knows the device again; null until then.
  * [recentWorlds] (CTL-988, D-1002): the server worlds this device joined, newest first, at most [MAX_RECENT_WORLDS].
+ * [mutedPlayers] (CTL-992, D-1004): per server world id, the player ids this device muted (their bubbles and chat lines
+ * hidden here only).
  */
 @Serializable
 data class DeviceSettings(
@@ -42,7 +44,17 @@ data class DeviceSettings(
     val photoMark: Boolean = true,
     val deviceId: String? = null,
     val recentWorlds: List<RecentWorld> = emptyList(),
-)
+    val mutedPlayers: Map<String, List<String>> = emptyMap(),
+) {
+    /** The players muted in world [worldId] (CTL-992). */
+    fun mutedIn(worldId: String): Set<String> = mutedPlayers[worldId].orEmpty().toSet()
+
+    /** These settings with [playerId] muted ([mute]) or unmuted in world [worldId]; an empty world's entry goes. */
+    fun withMuted(worldId: String, playerId: String, mute: Boolean): DeviceSettings {
+        val now = mutedIn(worldId).let { if (mute) it + playerId else it - playerId }.sorted()
+        return copy(mutedPlayers = if (now.isEmpty()) mutedPlayers - worldId else mutedPlayers + (worldId to now))
+    }
+}
 
 /** The most server worlds Join a game lists under Recent (CTL-988, D-1002). */
 const val MAX_RECENT_WORLDS = 5

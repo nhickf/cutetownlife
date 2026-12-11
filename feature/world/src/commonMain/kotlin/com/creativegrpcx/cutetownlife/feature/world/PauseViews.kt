@@ -55,8 +55,11 @@ internal fun PauseOverlay(menu: PauseMenu, quitToDesktop: Boolean, onAction: (Wo
     ) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
             val leave = menu.leave
+            val players = menu.players
             if (menu.controls) {
                 ControlsPanel(onBack = { onAction(WorldAction.Back) })
+            } else if (players != null) {
+                PlayersPanel(players, onAction)
             } else if (leave != null) {
                 LeaveSheet(leave, onAction)
             } else {
@@ -89,6 +92,15 @@ private fun PausePanel(menu: PauseMenu, quitToDesktop: Boolean, onAction: (World
             )
             PixelButton("Settings", { onAction(WorldAction.OpenSettings) }, wide, enabled = enabled)
             PixelButton("Controls", { onAction(WorldAction.OpenControls) }, wide, enabled = enabled)
+            // CTL-992: everyone in the world, on a server.
+            if (menu.playersButton) {
+                PixelButton(
+                    PLAYERS_TITLE,
+                    { onAction(WorldAction.OpenPlayers) },
+                    wide.testTag(PAUSE_PLAYERS_TAG),
+                    enabled = enabled,
+                )
+            }
             PixelButton(
                 if (menu.saving) "Saving…" else "Save and quit",
                 { onAction(WorldAction.SaveAndQuit) },
