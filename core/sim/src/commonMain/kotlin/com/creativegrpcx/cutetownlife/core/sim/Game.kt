@@ -170,6 +170,13 @@ data class GameState(
     val growthPace: GrowthPace = GrowthPace.NORMAL,
     /** Each built legacy project's donors by amount, the biggest first (CTL-997), for its plaque. */
     val legacyDonors: Map<TownProject, List<ProjectDonor>> = emptyMap(),
+    /**
+     * This year's regional fair entries (CTL-998, [Action.EnterRegionalFair]), in the order they came; cleared on the
+     * fair's night.
+     */
+    val fairEntries: List<FairEntry> = emptyList(),
+    /** The fair's night the village last won a category (CTL-998), for [fairDemandPercent]; null before any win. */
+    val fairWonOn: Int? = null,
 ) {
     companion object {
         /**
@@ -1007,6 +1014,17 @@ sealed interface Action {
      */
     @Serializable
     data class SetGrowthPace(val pace: GrowthPace) : Action
+
+    /**
+     * Enters [itemId] of [quality] from the bag in the regional fair's [category] (CTL-998, [enterRegionalFair]): at
+     * the Village Hall in its hours on Cool 1..19 from Town, one a category a player; the judges keep the unit.
+     */
+    @Serializable
+    data class EnterRegionalFair(
+        val category: FairCategory,
+        val itemId: String,
+        val quality: Quality = Quality.NORMAL,
+    ) : Action
 
     /**
      * See the healer about a cold (CTL-956, [Player.sick]): the healer's fee ([healerFee], [MoneyFlow.HILOT]), no debt,
@@ -2364,6 +2382,14 @@ sealed interface Rejection {
     @Serializable
     data class JobNotOpen(val level: TownLevel) : Rejection
 
+    /** The regional fair takes entries only from Town level (CTL-998). */
+    @Serializable
+    data object NotTown : Rejection
+
+    /** The regional fair takes entries on Cool 1..19 only (CTL-998). */
+    @Serializable
+    data object FairClosed : Rejection
+
     /** The player asked for this recall already (CTL-947). */
     @Serializable
     data object AlreadyAsked : Rejection
@@ -2700,6 +2726,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
 
         is Action.SetGrowthPace -> state.setGrowthPace(actor, action.pace)
+
+        is Action.EnterRegionalFair -> state.enterRegionalFair(actor, action.category, action.itemId, action.quality)
 
         Action.TreatSickness -> state.treatSickness(actor)
 

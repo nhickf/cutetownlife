@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.sim.FairCategory
+import com.creativegrpcx.cutetownlife.core.sim.FairVillage
 import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
@@ -164,3 +166,52 @@ const val OPEN_JOBS_BOARD: String = "Open the Jobs Board"
 fun jobOpensAtLine(level: TownLevel): String = "Opens at ${level.title()} level"
 
 private fun count(n: Int): String = n.toString().reversed().chunked(3).joinToString(",").reversed()
+
+// The regional fair (CTL-998, D-1504). The fair's screens follow in CTL-999.
+
+/** An AI village's name at the regional fair; the world's own village is "we" in the notice. */
+fun FairVillage.title(): String = when (this) {
+    FairVillage.HOME -> "Our village"
+    FairVillage.SAN_ISIDRO -> "San Isidro"
+    FairVillage.MALAYA -> "Malaya"
+    FairVillage.BAGUMBAYAN -> "Bagumbayan"
+}
+
+/** The category's prize: "best crop", "best dish". */
+fun FairCategory.title(): String = when (this) {
+    FairCategory.CROP -> "best crop"
+    FairCategory.DISH -> "best dish"
+}
+
+/**
+ * The FAIR_RESULTS notice: "Regional fair: we won best crop; Malaya took best dish.", "Regional fair: we won best crop
+ * and best dish!", "Regional fair: San Isidro took best crop and best dish." Args, four a category: its name, the
+ * village's place, the winning village's name, the winning player's id.
+ */
+internal fun fairResults(args: List<String>): String {
+    val results = args.chunked(FAIR_ARGS).mapNotNull { chunk ->
+        val category = FairCategory.entries.firstOrNull { it.name == chunk.getOrNull(0) } ?: return@mapNotNull null
+        val winner = FairVillage.entries.firstOrNull { it.name == chunk.getOrNull(2) } ?: return@mapNotNull null
+        category to winner
+    }
+    if (results.isEmpty()) return "The regional fair is over."
+    val won = results.filter { it.second == FairVillage.HOME }.map { it.first.title() }
+    val lost = results.filter { it.second != FairVillage.HOME }
+    val wonLine = won.takeIf { it.isNotEmpty() }?.let { "we won ${it.joinToString(" and ")}" }
+    val lostLine = lost.takeIf { it.isNotEmpty() }?.let { list ->
+        if (list.map { it.second }.distinct().size == 1) {
+            "${list.first().second.title()} took ${list.joinToString(" and ") { it.first.title() }}"
+        } else {
+            list.mapIndexed { i, (category, village) ->
+                if (i == 0) "${village.title()} took ${category.title()}" else "${village.title()} ${category.title()}"
+            }.joinToString(" and ")
+        }
+    }
+    return when {
+        lostLine == null -> "Regional fair: $wonLine!"
+        wonLine == null -> "Regional fair: $lostLine."
+        else -> "Regional fair: $wonLine; $lostLine."
+    }
+}
+
+private const val FAIR_ARGS = 4

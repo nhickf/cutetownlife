@@ -196,6 +196,12 @@ enum class MoneyFlow {
      * and the stall keeper's cut of the sales. A sink: the helpers are the town's.
      */
     HELPER_WAGES,
+
+    /**
+     * The regional fair's prize for a category the village won (CTL-998, [regionalFair]): into the Village Fund from the
+     * region, a faucet. No player's flows carry it: the Fund book does ([FundLine.FAIR_PRIZE]).
+     */
+    FAIR_PRIZE,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -206,7 +212,7 @@ enum class MoneyFlow {
         get() = when (this) {
             TOWN_BUYERS, WHOLESALE_SELL, SALARY, LOAN_OUT, SAVINGS_INTEREST, JOIN_GRANT, ANIMAL_SALES, GOAL_GIFT,
             SHOP_SALES, FUND_SALES, INSURANCE_PAYOUT, REQUEST_PAY, DAILY_GOAL,
-            STORY_PAY, READER_PHOTO, FAMILY_GIFT,
+            STORY_PAY, READER_PHOTO, FAMILY_GIFT, FAIR_PRIZE,
             -> FlowClass.FAUCET
 
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,

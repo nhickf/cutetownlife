@@ -36,6 +36,22 @@ data class TownTunables(
     val legacyDemandPercent: Int = 2,
     /** The legacy projects open from Town level and this year on (CTL-997). */
     val legacyFromYear: Int = 2,
+    /** The regional fair's day of Cool (CTL-998); entries are taken on the days before it. */
+    val regionalFairDay: Int = 20,
+    /** The score of the villager's entry the village sends to a category nobody entered (CTL-998). */
+    val fairVillagerScore: Int = 50,
+    /** The villager whose entry the village sends to each category nobody entered (CTL-998). */
+    val fairVillagers: Map<FairCategory, String> = DEFAULT_FAIR_VILLAGERS,
+    /** The AI villages' fair scores, from [fairAiScoreMin] to [fairAiScoreMax] (CTL-998). */
+    val fairAiScoreMin: Int = 40,
+    val fairAiScoreMax: Int = 90,
+    /** What a category won pays into the Village Fund (CTL-998, [FundLine.FAIR_PRIZE]). */
+    val fairPrizePesos: Long = 2_000,
+    /** The reputation a player's winning entry earns (CTL-998). */
+    val fairReputation: Int = 3,
+    /** A win adds this many percent to every day's demand (CTL-998: more visitors) for [fairDemandDays] days. */
+    val fairDemandPercent: Int = 5,
+    val fairDemandDays: Int = 112,
 ) {
     /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
     fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100
@@ -63,6 +79,12 @@ data class TownTunables(
             GrowthPace.SLOW to 50,
             GrowthPace.NORMAL to 100,
             GrowthPace.FAST to 150,
+        )
+
+        /** Grandma Pilar brings a crop, Mel a dish, when no player entered (CTL-998). */
+        val DEFAULT_FAIR_VILLAGERS: Map<FairCategory, String> = mapOf(
+            FairCategory.CROP to "pilar",
+            FairCategory.DISH to "mel",
         )
 
         /** The restaurant at 11:00 or 17:00, the repair shop at 08:00 or 13:00 (CTL-995). */

@@ -1,5 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.sim.FairCategory
+import com.creativegrpcx.cutetownlife.core.sim.FairVillage
 import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
@@ -48,8 +50,32 @@ class TownTextsTest {
         assertEquals(townLevelLine(TownLevel.CITY), city.text())
     }
 
+    private fun fair(crop: FairVillage, dish: FairVillage): String = Notice(
+        5,
+        NoticeFrom.VILLAGE_HALL,
+        NoticeKind.FAIR_RESULTS,
+        listOf("CROP", "1", crop.name, "", "DISH", "2", dish.name, ""),
+    ).text()
+
+    @Test
+    fun theFairNoticeNamesEachCategorysWinner() {
+        val home = FairVillage.HOME
+        assertEquals("Regional fair: we won best crop and best dish!", fair(home, home))
+        assertEquals("Regional fair: we won best crop; Malaya took best dish.", fair(home, FairVillage.MALAYA))
+        assertEquals(
+            "Regional fair: Malaya took best crop and best dish.",
+            fair(FairVillage.MALAYA, FairVillage.MALAYA),
+        )
+        assertEquals(
+            "Regional fair: San Isidro took best crop and Bagumbayan best dish.",
+            fair(FairVillage.SAN_ISIDRO, FairVillage.BAGUMBAYAN),
+        )
+    }
+
     @Test
     fun everyLineFits() {
+        val fairLines = FairVillage.entries.flatMap { crop -> FairVillage.entries.map { dish -> fair(crop, dish) } } +
+            FairVillage.entries.map { it.title() } + FairCategory.entries.map { it.title() }
         val lines = Rank.entries.flatMap { listOf(it.title(), rankUpLine(it, 999_999_999)) } +
             TownLevel.entries.flatMap { listOf(it.title(), chiefTitle(it), townLevelLine(it)) } +
             TownLevel.entries.flatMap {
@@ -75,7 +101,7 @@ class TownTextsTest {
                 LEGACY_PLAQUE_FUND_ONLY,
                 LEGACY_PLAQUE_BACK,
             )
-        lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
+        (lines + fairLines).forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
     }
 
     @Test
