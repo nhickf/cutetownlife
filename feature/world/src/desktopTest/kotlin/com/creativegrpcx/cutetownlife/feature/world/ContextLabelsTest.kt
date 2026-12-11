@@ -17,6 +17,9 @@ import androidx.compose.ui.use
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.ui.NO_MORE_TRIPS
+import com.creativegrpcx.cutetownlife.core.ui.STORM_DAY
+import com.creativegrpcx.cutetownlife.core.ui.TRIP_TAKEN
 import java.io.File
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -52,7 +55,11 @@ class ContextLabelsTest {
 
     private val reasons: List<String> by lazy {
         // The fishing level reasons (Fishing.kt builds them from the skill and the level).
-        (blockedLabels() + NOT_YOURS + listOf("Fishing 2", "Fishing 5", "Fishing 8")).sorted()
+        // CTL-1015: the jeep stop's trip labels, built from the trip hours.
+        (
+            blockedLabels() + NOT_YOURS + listOf("Fishing 2", "Fishing 5", "Fishing 8") +
+                listOf("Drive 15:00 trip", "Next trip 15:00", TRIP_TAKEN, STORM_DAY, NO_MORE_TRIPS)
+            ).sorted()
     }
     private val verbs = Verb.entries
     private val held = listOf("Hoe", "Can", "Rod")

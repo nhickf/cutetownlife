@@ -19,6 +19,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.ui.LICENSE_CLOSE
 import com.creativegrpcx.cutetownlife.core.ui.LICENSE_TEST_BUTTON
+import com.creativegrpcx.cutetownlife.core.ui.PRO_TEST_BUTTON
 
 /** Test tags of the license test's parts. */
 const val LICENSE_BUTTON_TAG = "license-button"
@@ -35,10 +36,18 @@ fun licenseAnswerTag(i: Int) = "license-answer-$i"
 
 private const val LICENSE_WIDTH = 200
 
-/** The **License test** button above the chief desk's others. */
+/** The **License test** button above the chief desk's others; **Professional test** once licensed (CTL-1015). */
 @Composable
-internal fun LicenseButton(onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
-    PixelButton(LICENSE_TEST_BUTTON, { onAction(WorldAction.OpenLicenseTest) }, modifier.testTag(LICENSE_BUTTON_TAG))
+internal fun LicenseButton(
+    onAction: (WorldAction) -> Unit,
+    modifier: Modifier = Modifier,
+    professional: Boolean = false,
+) {
+    PixelButton(
+        if (professional) PRO_TEST_BUTTON else LICENSE_TEST_BUTTON,
+        { onAction(WorldAction.OpenLicenseTest) },
+        modifier.testTag(LICENSE_BUTTON_TAG),
+    )
 }
 
 /**

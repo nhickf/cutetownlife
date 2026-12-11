@@ -176,7 +176,7 @@ internal val WorldUiState.holdsWalking: Boolean
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
         photo != null || sickCard != null || scorchedCard != null || licenseTest != null || breakdown != null ||
-        franchiseCard != null || passengerCard != null ||
+        franchiseCard != null || passengerCard != null || routeFranchiseCard != null || jeepneyTrip != null ||
         sleeping != null ||
         connectionLost != null ||
         cantReach != null || awayCard != null || chat.tray != null || playerCard != null
@@ -581,12 +581,25 @@ fun WorldScreen(
                                                 (if (state.chiefDeskButton) 5 else 4) * FUND_BOARD_ABOVE,
                                         ),
                                     ),
+                                professional = state.licenseProfessional,
                             )
                         }
                         // CTL-1009: Tricycle franchise tops the desk's stack, above License test when that shows.
                         if (state.franchiseButton) {
                             val below = 4 + (if (state.chiefDeskButton) 1 else 0) + (if (state.licenseButton) 1 else 0)
                             FranchiseButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + below * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
+                        // CTL-1015: Route franchise tops the desk's stack, above Tricycle franchise when that shows.
+                        if (state.routeFranchiseButton) {
+                            val below = 4 + (if (state.chiefDeskButton) 1 else 0) +
+                                (if (state.licenseButton) 1 else 0) + (if (state.franchiseButton) 1 else 0)
+                            RouteFranchiseButton(
                                 onAction,
                                 Modifier.align(actionCorner)
                                     .padding(
@@ -728,6 +741,14 @@ fun WorldScreen(
                 // CTL-1009: the franchise card from the chief desk.
                 state.franchiseCard != null && hud != null ->
                     FranchiseCardPanel(state.franchiseCard, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-1015: the route franchise card from the chief desk.
+                state.routeFranchiseCard != null && hud != null ->
+                    FranchiseCardPanel(state.routeFranchiseCard, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-1015: the jeepney's trip card (the bar, then the trip).
+                state.jeepneyTrip != null && hud != null ->
+                    JeepneyTripCardPanel(state.jeepneyTrip, onAction, Modifier.align(Alignment.Center))
 
                 // CTL-1009: a passenger offered to you at the terminal (then the drive card).
                 state.passengerCard != null && hud != null ->

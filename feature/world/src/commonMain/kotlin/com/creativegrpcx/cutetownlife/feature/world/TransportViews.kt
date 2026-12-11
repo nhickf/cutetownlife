@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.ui.FRANCHISE_BUTTON
+import com.creativegrpcx.cutetownlife.core.ui.ROUTE_FRANCHISE_BUTTON
 
 /** The cards' width in art px. */
 private const val TRANSPORT_WIDTH = 190
@@ -52,10 +53,14 @@ internal fun FranchiseCardPanel(ui: FranchiseCardUi, onAction: (WorldAction) -> 
                 Modifier.padding(top = scale.dp(Spacing.Space1)),
                 horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2)),
             ) {
-                PixelButton(ui.notNow, { onAction(WorldAction.CloseFranchise) }, Modifier.weight(1f))
+                PixelButton(
+                    ui.notNow,
+                    { onAction(if (ui.route) WorldAction.CloseRouteFranchise else WorldAction.CloseFranchise) },
+                    Modifier.weight(1f),
+                )
                 PixelButton(
                     ui.buyButton,
-                    { onAction(WorldAction.BuyFranchise) },
+                    { onAction(if (ui.route) WorldAction.BuyRouteFranchise else WorldAction.BuyFranchise) },
                     Modifier.weight(2f).testTag(FRANCHISE_BUY_TAG),
                     enabled = ui.blocked == null,
                 )
@@ -114,6 +119,43 @@ internal fun PassengerCardPanel(ui: PassengerCardUi, onAction: (WorldAction) -> 
                     enabled = !driving,
                 )
             }
+        }
+    }
+}
+
+/** The chief desk's **Route franchise** button (CTL-1015): from Town, with a jeepney, until held. */
+@Composable
+internal fun RouteFranchiseButton(onAction: (WorldAction) -> Unit, modifier: Modifier = Modifier) {
+    PixelButton(
+        ROUTE_FRANCHISE_BUTTON,
+        { onAction(WorldAction.OpenRouteFranchise) },
+        modifier.testTag(ROUTE_FRANCHISE_BUTTON_TAG),
+    )
+}
+
+/**
+ * The jeepney's trip card (CTL-1015): "Village → City → Village · 2 h · 14 riders out" and a bar that fills over
+ * [DRIVE_BAR_MS] (Compose state) as soon as it shows, then [WorldAction.DriveJeepneyTrip] goes out.
+ */
+@Composable
+internal fun JeepneyTripCardPanel(
+    ui: JeepneyTripCardUi,
+    onAction: (WorldAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scale = CuteTown.scale
+    PixelPanel(
+        modifier.widthIn(max = scale.dp(TRANSPORT_WIDTH)).fillMaxWidth().testTag(JEEPNEY_TRIP_CARD_TAG),
+        padding = Spacing.Space3,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
+            PixelText(ui.title, style = CuteTown.type.title)
+            val bar = remember(ui.hour) { Animatable(0f) }
+            LaunchedEffect(ui.hour) {
+                bar.animateTo(1f, tween(DRIVE_BAR_MS, easing = LinearEasing))
+                onAction(WorldAction.DriveJeepneyTrip(ui.hour))
+            }
+            PixelProgressBar(bar.value, ui.title, widthArtPx = TRANSPORT_WIDTH - 2 * Spacing.Space3)
         }
     }
 }

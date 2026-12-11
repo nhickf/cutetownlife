@@ -211,7 +211,7 @@ internal fun ContextButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
-    val label = inReach?.blocked?.label ?: inReach?.verb?.label ?: held
+    val label = inReach?.blocked?.label ?: inReach?.label ?: inReach?.verb?.label ?: held
     Box(
         modifier
             .size(scale.dp(CONTEXT_BUTTON))
@@ -227,7 +227,7 @@ internal fun ContextButton(
                 contentDescription = when {
                     inReach == null -> "Nothing in reach"
                     inReach.blocked != null -> "${inReach.verb.label}: ${inReach.blocked.label}"
-                    else -> inReach.verb.label
+                    else -> inReach.label ?: inReach.verb.label
                 }
             },
         contentAlignment = Alignment.Center,
