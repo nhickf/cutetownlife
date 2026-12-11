@@ -191,6 +191,11 @@ val TownProject.title: String
         TownProject.COVERED_MARKET -> "Covered market"
         TownProject.HEALTH_CENTER -> "Health center"
         TownProject.PUBLIC_SCHOOL -> "Public school"
+        TownProject.CENTRAL_PARK -> "Central park"
+        TownProject.OWN_FESTIVAL -> "Our own festival"
+        TownProject.FOUNDERS_STATUE -> "Founder's statue"
+        TownProject.SPORTS_COURT -> "Sports fest court"
+        TownProject.BEACH_RESORT -> "Beach resort"
     }
 
 /** The project named by a notice's first arg, lower case for the middle of a sentence ("road repair"). */

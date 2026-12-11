@@ -210,11 +210,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v66.json is world-v65.json as version 66 writes it (CTL-995's fields at their defaults: a Village).
+        val loaded = load("world-v66.json")
+        assertEquals(66, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(67, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v66 -> 67 migration (CTL-997): the legacy rows join the saved projects and order, no legacy donors.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertEquals(emptyMap(), loaded.state.legacyDonors)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion65SaveLoads() {
         // world-v65.json is world-v64.json as version 65 writes it (CTL-994's fields at their defaults: Newcomers).
         val loaded = load("world-v65.json")
         assertEquals(65, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(66, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v65 -> 66 migration (CTL-995): a Village since day 1 at the normal pace, the town numbers at their defaults.
         assertEquals(TownLevel.VILLAGE, loaded.state.townLevel)

@@ -8,11 +8,13 @@ import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.donateGoodsRefusal
 import com.creativegrpcx.cutetownlife.core.sim.donateRefusal
+import com.creativegrpcx.cutetownlife.core.sim.isLegacy
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.projectMissing
 import com.creativegrpcx.cutetownlife.core.sim.projectProgress
 import com.creativegrpcx.cutetownlife.core.sim.projectsNext
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.legacyVisitorsLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.title
 
@@ -116,6 +118,11 @@ internal fun TownProject.opensLine(): String? = when (this) {
     else -> null
 }
 
+/** "More visitors: +2% buyers" for a legacy project (the percent from the town tunables), else null. */
+internal fun GameState.legacyOpensLine(project: TownProject): String? =
+    legacyVisitorsLine(tunables.government.town.legacyDemandPercent)
+        .takeIf { tunables.government.isLegacy(project) }
+
 /** The running project's card, or null when none runs. */
 internal fun GameState.projectCard(): ProjectCardUi? {
     val p = projectProgress() ?: return null
@@ -123,7 +130,7 @@ internal fun GameState.projectCard(): ProjectCardUi? {
     return ProjectCardUi(
         project = p.project,
         name = p.project.title,
-        opens = p.project.opensLine() ?: "+${projectResidents(p.project)} residents",
+        opens = p.project.opensLine() ?: legacyOpensLine(p.project) ?: "+${projectResidents(p.project)} residents",
         progress = if (building) {
             "Building · done ${GameDate(p.doneOn!!).dayLabel}"
         } else {
@@ -226,7 +233,7 @@ fun GameState.projectSheet(player: Player): ProjectSheetUi {
                 name = it.title,
                 cost = pesos(projectCost(it)),
                 residents = "+${projectResidents(it)} residents",
-                opens = it.opensLine(),
+                opens = it.opensLine() ?: legacyOpensLine(it),
             )
         },
         built = tunables.government.projectOrder.filter { it in projects }.map { it.title } +
@@ -248,7 +255,7 @@ internal fun GameState.projectFinishedLine(project: TownProject): String {
     val what = when (project) {
         TownProject.QUARRY_ROAD -> "The jeep runs to the quarry now."
         TownProject.FISHING_PIER -> "Fishing at the coast is open."
-        else -> "The village grew: +${projectResidents(project)} residents."
+        else -> legacyOpensLine(project)?.let { "$it." } ?: "The village grew: +${projectResidents(project)} residents."
     }
     return "The ${project.title.lowercase()} is finished. $what"
 }

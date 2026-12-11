@@ -64,6 +64,12 @@ class ProjectsTest {
                 TownProject.COVERED_MARKET,
                 TownProject.HEALTH_CENTER,
                 TownProject.PUBLIC_SCHOOL,
+                // The legacy projects after the village order, cheapest first (CTL-997).
+                TownProject.CENTRAL_PARK,
+                TownProject.OWN_FESTIVAL,
+                TownProject.FOUNDERS_STATUE,
+                TownProject.SPORTS_COURT,
+                TownProject.BEACH_RESORT,
             ),
             g.projectOrder,
         )
@@ -292,7 +298,7 @@ class ProjectsTest {
     fun theProjectIsSavedAndAVersion41SaveMigrates() {
         val running = world().running(TownProject.FISHING_PIER, funded = 9_000, donors = mapOf("p1" to 1_000))
         assertEquals(DecodeResult.Ok(running, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(running)))
-        assertEquals(66, SaveCodec.CURRENT_VERSION)
+        assertEquals(67, SaveCodec.CURRENT_VERSION)
         // A version 41 save: no `townProject`, no `government` tunables, the road already built.
         val built = world().copy(projects = setOf(TownProject.QUARRY_ROAD))
         val root = Json.parseToJsonElement(SaveCodec.encode(built)).jsonObject

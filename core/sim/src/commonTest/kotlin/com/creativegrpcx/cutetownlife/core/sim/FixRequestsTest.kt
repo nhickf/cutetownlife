@@ -288,7 +288,7 @@ class FixRequestsTest {
 
     @Test
     fun aVersion28SavesRequestsLoadAsBrings() {
-        assertEquals(66, SaveCodec.CURRENT_VERSION)
+        assertEquals(67, SaveCodec.CURRENT_VERSION)
         val bring =
             Request(id = 1, requester = "mel", itemId = ItemIds.TOMATO, count = 3, pay = 300, postedOn = 3, dueDay = 5)
         val state = farmerOn().copy(requests = listOf(bring), nextRequestId = 2)

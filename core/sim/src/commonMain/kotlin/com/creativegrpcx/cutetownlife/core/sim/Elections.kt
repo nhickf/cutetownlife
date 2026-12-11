@@ -136,11 +136,18 @@ fun GameState.fileRefusal(player: Player, seat: Seat, promise: TownProject?): Re
     val g = tunables.government
     return when {
         player.mining.atQuarry -> Rejection.NotHere(VILLAGE_HALL_PLACE)
+
         !g.hallOpen(player.clock) -> Rejection.HallClosed(g.hallOpens, g.hallCloses)
+
         daysInVillage(player) < g.daysToRun -> Rejection.TooNew(g.daysToRun, daysInVillage(player))
+
         date.day > filingCloses() -> Rejection.FilingClosed(GameDate(filingCloses()))
+
         offices.candidates.any { it.playerId == player.id } -> Rejection.AlreadyFiled
-        promise != null && (promise in projects || promise !in g.projects) -> Rejection.NotAProject(promise)
+
+        promise != null && (promise in projects || promise !in g.projects || !projectOpen(promise)) ->
+            Rejection.NotAProject(promise)
+
         else -> null
     }
 }

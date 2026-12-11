@@ -168,6 +168,8 @@ data class GameState(
     val townLevelSince: Int = 1,
     /** How fast the population grows each season (CTL-995, [Action.SetGrowthPace]); NORMAL by default. */
     val growthPace: GrowthPace = GrowthPace.NORMAL,
+    /** Each built legacy project's donors by amount, the biggest first (CTL-997), for its plaque. */
+    val legacyDonors: Map<TownProject, List<ProjectDonor>> = emptyMap(),
 ) {
     companion object {
         /**

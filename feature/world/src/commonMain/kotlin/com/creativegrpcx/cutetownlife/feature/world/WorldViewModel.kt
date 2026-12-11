@@ -344,6 +344,8 @@ data class WorldUiState(
      * button's name ("Chief's desk", "Mayor's desk" from Town).
      */
     val townBoardOpen: Boolean = false,
+    /** The town board's tab and open plaque (CTL-997); reset when it closes. */
+    val townBoardView: TownBoardView = TownBoardView(),
     val townBoard: TownBoardUi? = null,
     val townBoardButton: Boolean = false,
     val chiefDeskLabel: String = CHIEF_DESK_BUTTON,
@@ -862,6 +864,12 @@ sealed interface WorldAction {
 
     /** Closes the town board (Back, Esc). */
     data object CloseTownBoard : WorldAction
+
+    /** The town board's tab (Town, Legacy; CTL-997). */
+    data class SelectTownBoardTab(val tab: TownBoardTab) : WorldAction
+
+    /** A built legacy project's plaque on the Legacy tab (CTL-997). */
+    data class OpenLegacyPlaque(val project: TownProject) : WorldAction
 
     /** The board's **Give to the Fund**: closes it and opens the Fund sheet on its Donate tab. */
     data object TownBoardGive : WorldAction
@@ -1917,7 +1925,7 @@ class WorldViewModel(
             fundBoardButton = atChiefDesk,
             townBoardButton = atChiefDesk,
             chiefDeskLabel = chiefDeskTitle(world.townLevel),
-            townBoard = if (ui.townBoardOpen) world.townBoard(player, running.villageName) else null,
+            townBoard = if (ui.townBoardOpen) world.townBoard(player, running.villageName, ui.townBoardView) else null,
             // CTL-955: Look at the winning photo, at the records shelf, while one hangs (Fund stays the context button).
             hallPhotoButton = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
                 ui.shift == null && visit == null && decor == null && ui.photo == null && ui.orePlace == null &&
@@ -2646,10 +2654,25 @@ class WorldViewModel(
             WorldAction.OpenFundBoard -> openFundBoard()
 
             WorldAction.OpenTownBoard -> if (state.value.townBoardButton) {
-                local.update { it.copy(townBoardOpen = true) }
+                local.update { it.copy(townBoardOpen = true, townBoardView = TownBoardView()) }
             }
 
-            WorldAction.CloseTownBoard -> local.update { it.copy(townBoardOpen = false) }
+            WorldAction.CloseTownBoard -> local.update {
+                // An open plaque goes back to the list first (CTL-997).
+                if (it.townBoardOpen && it.townBoardView.plaque != null) {
+                    it.copy(townBoardView = it.townBoardView.copy(plaque = null))
+                } else {
+                    it.copy(townBoardOpen = false, townBoardView = TownBoardView())
+                }
+            }
+
+            is WorldAction.SelectTownBoardTab -> if (local.value.townBoardOpen) {
+                local.update { it.copy(townBoardView = TownBoardView(tab = action.tab)) }
+            }
+
+            is WorldAction.OpenLegacyPlaque -> if (local.value.townBoardOpen) {
+                local.update { it.copy(townBoardView = TownBoardView(TownBoardTab.Legacy, action.project)) }
+            }
 
             WorldAction.TownBoardGive -> if (local.value.townBoardOpen) {
                 local.update {

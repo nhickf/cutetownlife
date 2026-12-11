@@ -32,6 +32,10 @@ data class TownTunables(
     val cityLegacyProjects: Int = 3,
     val growthPacePercent: Map<GrowthPace, Int> = DEFAULT_GROWTH_PACE_PERCENT,
     val townJobStarts: Map<Job, List<Clock>> = DEFAULT_TOWN_JOB_STARTS,
+    /** Each built legacy project adds this many percent to every day's demand (CTL-997: more visitors). */
+    val legacyDemandPercent: Int = 2,
+    /** The legacy projects open from Town level and this year on (CTL-997). */
+    val legacyFromYear: Int = 2,
 ) {
     /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
     fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100

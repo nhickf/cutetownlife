@@ -50,6 +50,21 @@ enum class TownProject {
 
     /** The public school. */
     PUBLIC_SCHOOL,
+
+    /** "Central park", a legacy project (CTL-997): open from Town and year 2 ([legacyOpen]). */
+    CENTRAL_PARK,
+
+    /** "Our own festival", a legacy project (CTL-997). */
+    OWN_FESTIVAL,
+
+    /** "Founder's statue", a legacy project (CTL-997). */
+    FOUNDERS_STATUE,
+
+    /** "Sports fest court", a legacy project (CTL-997). */
+    SPORTS_COURT,
+
+    /** "Beach resort", a legacy project (CTL-997). */
+    BEACH_RESORT,
 }
 
 /** How a cast was timed: by the mini-game's [Score], or [Auto] (normal quality only). */

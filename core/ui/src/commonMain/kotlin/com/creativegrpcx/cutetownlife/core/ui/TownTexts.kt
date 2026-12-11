@@ -110,6 +110,30 @@ const val PROJECT_NOT_STARTED: String = "Not started"
 /** A required project built. */
 const val PROJECT_BUILT: String = "Built ✓"
 
+/** The town board's two tabs from Town level (CTL-997). */
+const val TOWN_TAB: String = "Town"
+const val LEGACY_TAB: String = "Legacy"
+
+/** The Legacy tab's intro: "Big projects that bring visitors: +2% buyers each." */
+fun legacyIntroLine(percent: Int): String = "Big projects that bring visitors: +$percent% buyers each."
+
+/** The Legacy tab's line in a Town's first year: "Open from year 2." */
+fun legacyOpenFromLine(year: Int): String = "Open from year $year."
+
+/** What a legacy project brings: "More visitors: +2% buyers". */
+fun legacyVisitorsLine(percent: Int): String = "More visitors: +$percent% buyers"
+
+/** A legacy row that is neither built nor running. */
+const val LEGACY_NEXT: String = "The council picks the next one"
+
+/** A running legacy project's status: "Funding · ₱9,200 of ₱200,000". */
+fun legacyFundingLine(progress: String): String = "Funding · $progress"
+
+/** A built legacy project's plaque (CTL-997). */
+const val LEGACY_PLAQUE_THANKS: String = "Built by the town. Thank you to every donor."
+const val LEGACY_PLAQUE_FUND_ONLY: String = "Built with the Village Fund."
+const val LEGACY_PLAQUE_BACK: String = "Back"
+
 /** The board's donation button (opens the Fund sheet's Donate tab). */
 const val GIVE_TO_FUND: String = "Give to the Fund"
 

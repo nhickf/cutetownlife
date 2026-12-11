@@ -91,8 +91,11 @@ class TownLevelsTest {
         assertEquals(150, town.pacePercent(GrowthPace.FAST))
         assertEquals(listOf(Clock.at(11, 0), Clock.at(17, 0)), town.townJobStarts[Job.RESTAURANT])
         assertEquals(listOf(Clock.at(8, 0), Clock.at(13, 0)), town.townJobStarts[Job.REPAIR_SHOP])
-        // No village project is legacy yet (CTL-997 adds them).
-        assertTrue(Balance.DEFAULT.government.projects.values.none { it.legacy })
+        // No village project is legacy; CTL-997's five are.
+        assertEquals(
+            GovernmentTunables.LEGACY_PROJECTS.keys,
+            Balance.DEFAULT.government.projects.filterValues { it.legacy }.keys,
+        )
         val fresh = GameState.newFarmer(seed = 1)
         assertEquals(TownLevel.VILLAGE, fresh.townLevel)
         assertEquals(1, fresh.townLevelSince)
@@ -243,7 +246,7 @@ class TownLevelsTest {
     fun levelsAndThePaceSurviveASave() {
         val state = world(population = 300, projects = townThree).act(Action.SetGrowthPace(GrowthPace.SLOW)).night()
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(66, SaveCodec.CURRENT_VERSION)
+        assertEquals(67, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

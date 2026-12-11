@@ -219,7 +219,7 @@ class FestivalFoodTest {
 
     @Test
     fun aRefreshedPlayerRoundTripsAndAVersion27SaveLoadsWithNoBoost() {
-        assertEquals(66, SaveCodec.CURRENT_VERSION)
+        assertEquals(67, SaveCodec.CURRENT_VERSION)
         val refreshed = farmer().act(Action.BuySnack(HALO_HALO)).act(Action.Eat(HALO_HALO))
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(refreshed))).state
         assertEquals(refreshed, again)

@@ -22,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.calendarEvents
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
+import com.creativegrpcx.cutetownlife.core.sim.projectOpen
 import com.creativegrpcx.cutetownlife.core.sim.proposeRefusal
 import com.creativegrpcx.cutetownlife.core.sim.rateNext
 import com.creativegrpcx.cutetownlife.core.sim.rateNow
@@ -306,7 +307,7 @@ private fun GameState.rateValue(rate: Rate): String {
 /** The project the village starts next: the council's choice, else the AI order's next not built, running or skipped. */
 internal fun GameState.nextProjectLine(): String {
     val g = tunables.government
-    fun open(p: TownProject) = p !in projects && p in g.projects && p != townProject?.project
+    fun open(p: TownProject) = p !in projects && p in g.projects && p != townProject?.project && projectOpen(p)
     chosenProject?.takeIf { open(it) }?.let { return "Chosen: ${it.title}" }
     val order = g.projectOrder.filter { open(it) }
     val next = order.firstOrNull { it !in skippedOnce } ?: order.firstOrNull() ?: return ALL_BUILT
@@ -489,7 +490,9 @@ private fun GameState.rateSheet(player: Player, rate: Rate, percent: Int?): Rate
 /** The projects the Chief can put next: the Village list not built and not running, in the AI Chief's order. */
 internal fun GameState.deskProjects(): List<TownProject> {
     val g = tunables.government
-    return g.projectOrder.filter { it !in projects && it in g.projects && it != townProject?.project }
+    return g.projectOrder.filter {
+        it !in projects && it in g.projects && it != townProject?.project && projectOpen(it)
+    }
 }
 
 private fun GameState.projectPick(player: Player, view: ChiefDeskView): ProjectPickUi {

@@ -596,6 +596,7 @@ fun GameState.demandMultiplierPercent(): Int = tunables.combinedMultiplierPercen
         festivalPercent(),
         tunables.relationships.fineWeddingDemandPercent.takeIf { fineWeddingToday() },
         fiestaDemandPercent(),
+        legacyDemandPercent(),
     ),
 )
 
