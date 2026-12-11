@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.feature.world
 
+import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.Player
@@ -12,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.next
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.townLevel
+import com.creativegrpcx.cutetownlife.core.ui.FAIR_TAB
 import com.creativegrpcx.cutetownlife.core.ui.GIVE_TO_FUND
 import com.creativegrpcx.cutetownlife.core.ui.LEGACY_NEXT
 import com.creativegrpcx.cutetownlife.core.ui.LEGACY_PLAQUE_BACK
@@ -65,13 +67,22 @@ data class TownBoardUi(
     /** The tab shown; [legacy] is null at Village (no tabs). */
     val tab: TownBoardTab = TownBoardTab.Town,
     val legacy: LegacyTabUi? = null,
+    /** CTL-999: the Regional fair row from Town (null below), and the entry sheet while one is open. */
+    val fair: FairRowUi? = null,
+    val fairEntry: FairEntrySheetUi? = null,
 )
 
-/** The town board's tabs from Town level (CTL-997). */
-enum class TownBoardTab(val label: String) { Town(TOWN_TAB), Legacy(LEGACY_TAB) }
+/** The town board's tabs from Town level (CTL-997; Fair, the regional fair's row, CTL-999). */
+enum class TownBoardTab(val label: String) { Town(TOWN_TAB), Legacy(LEGACY_TAB), Fair(FAIR_TAB) }
 
 /** What the board remembers while open: the [tab] and the legacy project whose [plaque] is open. */
-data class TownBoardView(val tab: TownBoardTab = TownBoardTab.Town, val plaque: TownProject? = null)
+data class TownBoardView(
+    val tab: TownBoardTab = TownBoardTab.Town,
+    val plaque: TownProject? = null,
+    /** CTL-999: the fair category whose entry sheet is open, and the row [fairChoice] picked on it. */
+    val fairEntry: FairCategory? = null,
+    val fairChoice: ContestChoice? = null,
+)
 
 /** A legacy project's row: [name], [cost] (inflated), [status], a bar [fraction] while funding, [built] (tappable). */
 data class LegacyRowUi(
@@ -192,6 +203,9 @@ fun GameState.townBoard(viewer: Player, village: String = "", view: TownBoardVie
         pace = growthPace.line,
         opens = next?.let { levelOpensLine(it) },
         topLine = TOP_LEVEL_LINE.takeIf { next == null },
+        fair = fairRow(viewer),
+        fairEntry = view.fairEntry?.takeIf { townLevel >= TownLevel.TOWN }
+            ?.let { fairEntrySheet(viewer, it, view.fairChoice) },
     )
 }
 

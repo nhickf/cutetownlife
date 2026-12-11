@@ -114,3 +114,43 @@ class TownTextsTest {
         assertEquals("Opens at Town level", jobOpensAtLine(TownLevel.TOWN))
     }
 }
+
+class FairScreenTextsTest {
+    @Test
+    fun theFairsScreenWordsFitAndHaveTheirForm() {
+        val name = "Sixteen letters!"
+        val lines = FairCategory.entries.flatMap { c ->
+            listOf(
+                c.heading(),
+                fairEntryTitle(c),
+                fairNothingLine(c),
+                fairEnteredToast("Gold sweet rice cake", c, 104),
+                fairWonLine(c, name),
+            ) + FairVillage.entries.map { fairLostLine(c, it) }
+        } + listOf(
+            REGIONAL_FAIR_TITLE,
+            fairWhenLine(20, 3),
+            fairEntriesLine(20, open = true, today = false, closes = "17:00"),
+            fairEntriesLine(20, open = false, today = true, closes = "17:00"),
+            fairEntriesLine(20, open = false, today = false, closes = "17:00"),
+            FAIR_VILLAGER_ENTRY,
+            fairEntryLine("Gold sweet rice cake", name, 104),
+            fairYoursLine("Gold sweet rice cake", 104),
+            FAIR_ENTRY_NOTE,
+            fairTomorrowLine("17:00"),
+            FAIR_CALENDAR_DETAIL,
+            fairVillagerEntryLine("Grandma Pilar"),
+        )
+        lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
+        assertEquals("Best crop", FairCategory.CROP.heading())
+        assertEquals("Gold tomato", fairItemLine("Gold", "Tomato"))
+        assertEquals("Tomato", fairItemLine(null, "Tomato"))
+        assertEquals("Cool 20 · in the City · against 3 villages", fairWhenLine(20, 3))
+        assertEquals(
+            "Best crop went to Bagong Nayon. More visitors all next year.",
+            fairWonLine(FairCategory.CROP, "Bagong Nayon"),
+        )
+        assertEquals("San Isidro took best crop this year.", fairLostLine(FairCategory.CROP, FairVillage.SAN_ISIDRO))
+        assertEquals("Regional fair tomorrow: enter at the Village Hall until 17:00.", fairTomorrowLine("17:00"))
+    }
+}

@@ -2111,6 +2111,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Fix sends FinishRequest(id, spot), plays `FX/Hammer` on the spot, floats the pay and XP and toasts "Request
                            done: Rudy paid ₱450." The Map app marks the spots you took (PhoneMap.fixMarks: `Mark/Request`, or a
                            statusWarning dot without it)
+                           The regional fair on screen (CTL-999, D-1504; RegionalFair.kt, RegionalFairViews.kt, core:ui TownTexts' fair
+                           words): the town board's third tab Fair from Town (TownBoardTab.Fair, TownBoardUi.fair: FairRowUi "Cool 20 · in the
+                           City · against 3 villages", the entries' status, a category each with the village's entry "Gold tomato · Mara · 86"
+                           or "A villager's entry", Yours, **Enter** -> OpenFairEntry -> TownBoardView.fairEntry: the entry sheet in the board
+                           (fairEntrySheet: the contest sheet's ContestRowView rows by judgedScore, the best preselected, SelectFairEntry,
+                           EnterFair -> EnterRegionalFair, Disabled with fairRefusalLine), Back to the Fair tab. CalendarMark.Fair (Mark/Festival)
+                           on Cool 20 from Town (isFairDay); Today the day before (fairTomorrow). WorldUiState.fairResults (fairResultsCard from
+                           NightSummary.fair, every human: rankings, won / lost lines, +3 reputation and the plaque line for a winning entrant)
+                           after the contests' results, before the election's
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

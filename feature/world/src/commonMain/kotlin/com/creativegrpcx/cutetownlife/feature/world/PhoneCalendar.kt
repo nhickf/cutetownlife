@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.feature.world
 import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
+import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.model.Weekday
 import com.creativegrpcx.cutetownlife.core.sim.EventFrequency
 import com.creativegrpcx.cutetownlife.core.sim.GameState
@@ -10,12 +11,15 @@ import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
 import com.creativegrpcx.cutetownlife.core.sim.OrderSide
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.WeddingPlace
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.filingCloses
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.landTax
 import com.creativegrpcx.cutetownlife.core.sim.stormWarnings
+import com.creativegrpcx.cutetownlife.core.ui.FAIR_CALENDAR_DETAIL
+import com.creativegrpcx.cutetownlife.core.ui.REGIONAL_FAIR_TITLE
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.festivalContestLine
@@ -42,6 +46,9 @@ enum class CalendarMark(val sprite: String, val label: String) {
 
     /** CTL-937: the election's filing-close and voting days (D-1401), the festival flag standing in. */
     Election("Mark/Festival", "Election"),
+
+    /** CTL-999: the regional fair's day (Cool 20) from Town, the festival flag standing in. */
+    Fair("Mark/Festival", "Fair"),
 }
 
 /** What a day-detail row is about; [mark] is the marker it shares with the grid (null: the player's own). */
@@ -53,6 +60,7 @@ enum class CalendarEntryKind(val mark: CalendarMark?) {
     Wedding(CalendarMark.Wedding),
     Arrival(CalendarMark.Arrival),
     Election(CalendarMark.Election),
+    Fair(CalendarMark.Fair),
     LandTax(null),
     Order(null),
     Contract(null),
@@ -127,10 +135,15 @@ internal fun GameState.calendarMarks(date: GameDate, player: Player? = null): Li
     CalendarMark.Wedding.takeIf { player?.engaged?.day == date },
     CalendarMark.Arrival.takeIf { player?.family?.expecting?.arrivesOn == date.day },
     CalendarMark.Election.takeIf { player != null && date.day in electionDays(player) },
+    CalendarMark.Fair.takeIf { isFairDay(date) },
     CalendarMark.Festival.takeIf { festivalsOn && Calendar.festivalOn(date) != null },
     CalendarMark.Birthday.takeIf { Calendar.birthdaysOn(date).any { it.present } },
     CalendarMark.Payday.takeIf { Calendar.isPayday(date) },
 ).take(MARKS_PER_DAY)
+
+/** CTL-999: [date] is the regional fair's day (Cool [regionalFairDay]) and the village is a Town or more. */
+internal fun GameState.isFairDay(date: GameDate): Boolean = townLevel >= TownLevel.TOWN &&
+    date.season == Season.COOL && date.dayOfSeason == tunables.government.town.regionalFairDay
 
 /**
  * CTL-937: the days of this term's election the Calendar marks for [player], once they have filed or will have lived
@@ -191,6 +204,7 @@ internal fun GameState.calendarEntries(player: Player, date: GameDate): List<Cal
             },
         )
     }
+    if (isFairDay(date)) add(CalendarEntryUi(CalendarEntryKind.Fair, REGIONAL_FAIR_TITLE, FAIR_CALENDAR_DETAIL))
     Calendar.festivalOn(date)?.takeIf { festivalsOn }?.let {
         add(
             CalendarEntryUi(
@@ -305,7 +319,8 @@ internal fun GameState.phoneCalendar(player: Player, page: Int, selected: Int?):
         legend = CalendarMark.entries.filter {
             (it != CalendarMark.Wedding || player.engaged?.day != null) &&
                 (it != CalendarMark.Arrival || player.family.expecting != null) &&
-                (it != CalendarMark.Election || electionDays(player).isNotEmpty())
+                (it != CalendarMark.Election || electionDays(player).isNotEmpty()) &&
+                (it != CalendarMark.Fair || townLevel >= TownLevel.TOWN)
         },
         detail = detail,
         nextPayday = nextPaydayLine(),
