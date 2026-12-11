@@ -127,7 +127,9 @@ object SaveCodec {
         }
         (government["projectOrder"] as? JsonArray)?.let { saved ->
             val listed = saved.map { it.jsonPrimitive.content }
-            val more = GovernmentTunables.LEGACY_PROJECTS.keys.filter { it.name !in listed }.map { JsonPrimitive(it.name) }
+            val more = GovernmentTunables.LEGACY_PROJECTS.keys.filter {
+                it.name !in listed
+            }.map { JsonPrimitive(it.name) }
             if (more.isNotEmpty()) updated = JsonObject(updated + ("projectOrder" to JsonArray(saved + more)))
         }
         return JsonObject(state + ("tunables" to JsonObject(tunables + ("government" to updated))))

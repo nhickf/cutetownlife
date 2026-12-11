@@ -62,7 +62,19 @@ class TownTextsTest {
                 ) + townLevelUpNew(it, "Celine")
             } +
             GrowthPace.entries.flatMap { listOf(it.title(), it.line) } +
-            listOf(residentsLine(999, 1_000), TOP_LEVEL_LINE, PROJECT_NOT_STARTED, PROJECT_BUILT, GIVE_TO_FUND)
+            listOf(residentsLine(999, 1_000), TOP_LEVEL_LINE, PROJECT_NOT_STARTED, PROJECT_BUILT, GIVE_TO_FUND) +
+            listOf(
+                TOWN_TAB,
+                LEGACY_TAB,
+                legacyIntroLine(2),
+                legacyOpenFromLine(2),
+                legacyVisitorsLine(2),
+                LEGACY_NEXT,
+                legacyFundingLine("₱999,999 of ₱1,000,000"),
+                LEGACY_PLAQUE_THANKS,
+                LEGACY_PLAQUE_FUND_ONLY,
+                LEGACY_PLAQUE_BACK,
+            )
         lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
     }
 

@@ -20,6 +20,7 @@ import com.creativegrpcx.cutetownlife.core.sim.fileRefusal
 import com.creativegrpcx.cutetownlife.core.sim.postHolders
 import com.creativegrpcx.cutetownlife.core.sim.postShiftPay
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
+import com.creativegrpcx.cutetownlife.core.sim.projectOpen
 import com.creativegrpcx.cutetownlife.core.sim.voteRefusal
 import com.creativegrpcx.cutetownlife.core.sim.votingToday
 import com.creativegrpcx.cutetownlife.core.sim.withdrawRefusal
@@ -270,7 +271,7 @@ private fun GameState.runningLine(c: Candidacy): String {
 
 /** The projects a candidate can promise: the Village list not built yet, in the AI Chief's order. */
 internal fun GameState.promisable(): List<TownProject> =
-    tunables.government.projectOrder.filter { it !in projects && it in tunables.government.projects }
+    tunables.government.projectOrder.filter { it !in projects && it in tunables.government.projects && projectOpen(it) }
 
 /** The Offices sheet for [player] at [view]. */
 fun GameState.officesSheet(player: Player, view: OfficesView): OfficesUi {

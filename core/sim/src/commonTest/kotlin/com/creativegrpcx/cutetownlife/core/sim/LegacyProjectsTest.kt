@@ -83,7 +83,10 @@ class LegacyProjectsTest {
             legacy.map { g.projects.getValue(it).costPesos },
         )
         legacy.forEach {
-            assertEquals(ProjectSpec(g.projects.getValue(it).costPesos, ProjectSize.BIG, 14, legacy = true), g.projects[it])
+            assertEquals(
+                ProjectSpec(g.projects.getValue(it).costPesos, ProjectSize.BIG, 14, legacy = true),
+                g.projects[it],
+            )
             assertTrue(g.isLegacy(it))
         }
         assertEquals(2, g.town.legacyDemandPercent)

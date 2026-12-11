@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
+import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
@@ -39,6 +42,19 @@ internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null,
         layout = layout,
     ) {
         PixelText(board.heading, Modifier.testTag(TOWN_BOARD_HEADING_TAG), style = CuteTown.type.title)
+        if (board.legacy != null) {
+            Box(Modifier.testTag(TOWN_BOARD_TABS_TAG)) {
+                PixelTabs(
+                    TownBoardTab.entries.map { it.label },
+                    board.tab.ordinal,
+                    { onAction(WorldAction.SelectTownBoardTab(TownBoardTab.entries[it])) },
+                )
+            }
+        }
+        if (board.legacy != null && board.tab == TownBoardTab.Legacy) {
+            LegacyTabView(board.legacy, onAction)
+            return@AdaptiveSheet
+        }
         board.topLine?.let { PixelParagraph(it, Modifier.testTag(TOWN_BOARD_TOP_TAG), color = colors.statusPositive) }
         board.next?.let { PixelText(it, Modifier.testTag(TOWN_BOARD_NEXT_TAG), color = colors.textSecondary) }
         board.residents?.let {
@@ -77,6 +93,70 @@ internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null,
                 { onAction(WorldAction.TownBoardProjects) },
                 Modifier.weight(1f).testTag(TOWN_BOARD_PROJECTS_TAG),
             )
+        }
+    }
+}
+
+/** The Legacy tab (CTL-997): the intro, a row per legacy project (a built one opens its plaque), or the plaque. */
+@Composable
+private fun ColumnScope.LegacyTabView(legacy: LegacyTabUi, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    val scale = CuteTown.scale
+    legacy.plaque?.let { plaque ->
+        Column(
+            Modifier.testTag(LEGACY_PLAQUE_TAG),
+            verticalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
+            PixelText(plaque.title, Modifier.testTag(LEGACY_PLAQUE_TITLE_TAG), style = CuteTown.type.title)
+            PixelParagraph(plaque.thanks)
+            plaque.donors.forEach { donor ->
+                Row(Modifier.fillMaxWidth().testTag(legacyDonorTag(donor.name))) {
+                    PixelText(
+                        donor.name,
+                        Modifier.weight(1f),
+                        color = if (donor.you) colors.statusPositive else colors.textPrimary,
+                    )
+                    PixelText(donor.pesos, color = colors.textSecondary)
+                }
+            }
+            plaque.fundOnly?.let {
+                PixelText(it, Modifier.testTag(LEGACY_PLAQUE_FUND_TAG), color = colors.textSecondary)
+            }
+            PixelButton(plaque.back, {
+                onAction(WorldAction.CloseTownBoard)
+            }, Modifier.fillMaxWidth().testTag(LEGACY_PLAQUE_BACK_TAG))
+        }
+        return
+    }
+    PixelParagraph(legacy.intro, Modifier.testTag(LEGACY_INTRO_TAG), color = colors.textSecondary)
+    legacy.openLine?.let { PixelText(it, Modifier.testTag(LEGACY_OPEN_TAG), color = colors.statusWarning) }
+    legacy.rows.forEach { row ->
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .testTag(legacyRowTag(row.name))
+                .then(
+                    if (row.built) {
+                        Modifier.clickable {
+                            onAction(WorldAction.OpenLegacyPlaque(row.project))
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+                .background(colors.insetFill)
+                .border(scale.dp(1), colors.insetBorder)
+                .padding(scale.dp(Spacing.Space1)),
+            verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+        ) {
+            Row(Modifier.fillMaxWidth()) {
+                PixelText(row.name, Modifier.weight(1f))
+                PixelText(row.cost, color = colors.textSecondary)
+            }
+            PixelText(row.status, color = if (row.built) colors.statusPositive else colors.textSecondary)
+            row.fraction?.takeIf { !row.built }?.let {
+                PixelProgressBar(it, "${row.name}: ${row.status}", Modifier.fillMaxWidth(), level = GaugeLevel.High)
+            }
         }
     }
 }
@@ -145,6 +225,17 @@ const val TOWN_BOARD_RESIDENTS_TAG = "town-board-residents"
 const val TOWN_BOARD_PACE_TAG = "town-board-pace"
 const val TOWN_BOARD_OPENS_TAG = "town-board-opens"
 const val TOWN_BOARD_TOP_TAG = "town-board-top"
+const val TOWN_BOARD_TABS_TAG = "town-board-tabs"
+const val LEGACY_INTRO_TAG = "legacy-intro"
+const val LEGACY_OPEN_TAG = "legacy-open"
+const val LEGACY_PLAQUE_TAG = "legacy-plaque"
+const val LEGACY_PLAQUE_TITLE_TAG = "legacy-plaque-title"
+const val LEGACY_PLAQUE_FUND_TAG = "legacy-plaque-fund"
+const val LEGACY_PLAQUE_BACK_TAG = "legacy-plaque-back"
+
+fun legacyRowTag(name: String) = "legacy-row-$name"
+
+fun legacyDonorTag(name: String) = "legacy-donor-$name"
 const val TOWN_BOARD_GIVE_TAG = "town-board-give"
 const val TOWN_BOARD_PROJECTS_TAG = "town-board-projects"
 const val TOWN_LEVEL_UP_TAG = "town-level-up"

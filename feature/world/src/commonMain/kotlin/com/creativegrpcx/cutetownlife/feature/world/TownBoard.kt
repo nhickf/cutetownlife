@@ -4,17 +4,31 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Job
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.isLegacy
+import com.creativegrpcx.cutetownlife.core.sim.legacyOpen
 import com.creativegrpcx.cutetownlife.core.sim.legacyProjectsBuilt
 import com.creativegrpcx.cutetownlife.core.sim.next
+import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.townLevel
 import com.creativegrpcx.cutetownlife.core.ui.GIVE_TO_FUND
+import com.creativegrpcx.cutetownlife.core.ui.LEGACY_NEXT
+import com.creativegrpcx.cutetownlife.core.ui.LEGACY_PLAQUE_BACK
+import com.creativegrpcx.cutetownlife.core.ui.LEGACY_PLAQUE_FUND_ONLY
+import com.creativegrpcx.cutetownlife.core.ui.LEGACY_PLAQUE_THANKS
+import com.creativegrpcx.cutetownlife.core.ui.LEGACY_TAB
 import com.creativegrpcx.cutetownlife.core.ui.PROJECT_BUILT
 import com.creativegrpcx.cutetownlife.core.ui.PROJECT_NOT_STARTED
 import com.creativegrpcx.cutetownlife.core.ui.TOP_LEVEL_LINE
+import com.creativegrpcx.cutetownlife.core.ui.TOWN_TAB
+import com.creativegrpcx.cutetownlife.core.ui.legacyFundingLine
+import com.creativegrpcx.cutetownlife.core.ui.legacyIntroLine
+import com.creativegrpcx.cutetownlife.core.ui.legacyOpenFromLine
 import com.creativegrpcx.cutetownlife.core.ui.levelOpensLine
 import com.creativegrpcx.cutetownlife.core.ui.line
 import com.creativegrpcx.cutetownlife.core.ui.nextLevelLine
+import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.residentsLine
 import com.creativegrpcx.cutetownlife.core.ui.title
 import com.creativegrpcx.cutetownlife.core.ui.townBoardHeading
@@ -48,11 +62,88 @@ data class TownBoardUi(
     val topLine: String?,
     val giveButton: String = GIVE_TO_FUND,
     val projectsButton: String = TOWN_BOARD_PROJECTS,
+    /** The tab shown; [legacy] is null at Village (no tabs). */
+    val tab: TownBoardTab = TownBoardTab.Town,
+    val legacy: LegacyTabUi? = null,
 )
 
-/** The town board for [viewer] now; [village] is the village's name (the running game's). */
-@Suppress("UNUSED_PARAMETER")
-fun GameState.townBoard(viewer: Player, village: String = ""): TownBoardUi {
+/** The town board's tabs from Town level (CTL-997). */
+enum class TownBoardTab(val label: String) { Town(TOWN_TAB), Legacy(LEGACY_TAB) }
+
+/** What the board remembers while open: the [tab] and the legacy project whose [plaque] is open. */
+data class TownBoardView(val tab: TownBoardTab = TownBoardTab.Town, val plaque: TownProject? = null)
+
+/** A legacy project's row: [name], [cost] (inflated), [status], a bar [fraction] while funding, [built] (tappable). */
+data class LegacyRowUi(
+    val project: TownProject,
+    val name: String,
+    val cost: String,
+    val status: String,
+    val fraction: Float? = null,
+    val built: Boolean = false,
+)
+
+/** A built legacy project's plaque: its [title], [thanks] line, the [donors] (yours marked) or [fundOnly]. */
+data class LegacyPlaqueUi(
+    val project: TownProject,
+    val title: String,
+    val thanks: String,
+    val donors: List<DonorRow>,
+    val fundOnly: String?,
+    val back: String = LEGACY_PLAQUE_BACK,
+)
+
+/** The Legacy tab: the [intro], [openLine] while it isn't open yet, a [rows] row each, and an open [plaque]. */
+data class LegacyTabUi(
+    val intro: String,
+    val openLine: String?,
+    val rows: List<LegacyRowUi>,
+    val plaque: LegacyPlaqueUi? = null,
+)
+
+/** The Legacy tab for [viewer]; [plaque] the built project whose plaque is open. */
+fun GameState.legacyTab(viewer: Player, plaque: TownProject? = null): LegacyTabUi {
+    val g = tunables.government
+    val card = projectCard()
+    val rows = g.projectOrder.filter { g.isLegacy(it) && it in g.projects }.map { project ->
+        val name = project.title
+        val cost = pesos(projectCost(project))
+        when {
+            project in projects -> LegacyRowUi(project, name, cost, PROJECT_BUILT, 1f, built = true)
+
+            project == townProject?.project && card != null && card.building ->
+                LegacyRowUi(project, name, cost, card.progress, 1f)
+
+            project == townProject?.project && card != null ->
+                LegacyRowUi(project, name, cost, legacyFundingLine(card.progress), card.percent / PERCENT)
+
+            else -> LegacyRowUi(project, name, cost, LEGACY_NEXT)
+        }
+    }
+    val open = plaque?.takeIf { it in projects && g.isLegacy(it) }?.let { project ->
+        val donors = legacyDonors[project].orEmpty().map { d ->
+            val name = players.firstOrNull { it.id == d.playerId }?.name ?: d.playerId
+            val you = d.playerId == viewer.id
+            DonorRow(if (you) "$name (you)" else name, pesos(d.pesos), you)
+        }
+        LegacyPlaqueUi(
+            project = project,
+            title = project.title,
+            thanks = LEGACY_PLAQUE_THANKS,
+            donors = donors,
+            fundOnly = LEGACY_PLAQUE_FUND_ONLY.takeIf { donors.isEmpty() },
+        )
+    }
+    return LegacyTabUi(
+        intro = legacyIntroLine(g.town.legacyDemandPercent),
+        openLine = legacyOpenFromLine(g.town.legacyFromYear).takeIf { !legacyOpen() },
+        rows = rows,
+        plaque = open,
+    )
+}
+
+/** The town board for [viewer] now; [village] is the village's name (the running game's); [view] the tab and plaque. */
+fun GameState.townBoard(viewer: Player, village: String = "", view: TownBoardView = TownBoardView()): TownBoardUi {
     val town = tunables.government.town
     val next = townLevel.next
     val card = projectCard()
@@ -88,7 +179,10 @@ fun GameState.townBoard(viewer: Player, village: String = ""): TownBoardUi {
         TownLevel.CITY -> 0
     }
     val needs = if (townLevel == TownLevel.TOWN) town.cityLegacyProjects else town.townProjects.size
+    val tabbed = townLevel >= TownLevel.TOWN
     return TownBoardUi(
+        tab = if (tabbed) view.tab else TownBoardTab.Town,
+        legacy = if (tabbed) legacyTab(viewer, view.plaque) else null,
         level = townLevel,
         heading = townBoardHeading(village, townLevel),
         next = next?.let { nextLevelLine(it, needed, needs) },

@@ -393,7 +393,12 @@ private fun GameState.aiChiefProposal(): GameState? {
     if (!aiChiefMustAsk() || proposal != null || chosenProject != null) return null
     val next = nextToStart() ?: return null
     val open = Proposal(nextProposalId, Change.NextProject(next), by = offices.chief.id, day = date.day + 1)
-    val fresh = if (skippedOnce.containsAll(tunables.government.projectOrder.filter { it !in projects && projectOpen(it) })) {
+    val fresh = if (skippedOnce.containsAll(
+            tunables.government.projectOrder.filter {
+                it !in projects && projectOpen(it)
+            },
+        )
+    ) {
         emptySet()
     } else {
         skippedOnce
