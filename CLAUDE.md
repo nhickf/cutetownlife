@@ -1117,6 +1117,12 @@ core/data                ✓ repositories; interfaces public, impls internal (da
                            sendNight
                            CTL-990: ServerInfo.awayNights (the Welcome's away nights, PlayerNight a night, kept until
                            GameRepository.awayNightsSeen()); FakeGameRepository: acted (every action given), refuseWith, awaySeen
+                           CTL-991 (Chat.kt): GameRepository.say(ChatSaid(say: ChatSay, item?, quality?, price?)) -> ChatSent Sent |
+                           TooSoon(waitMillis) (core:netplay's ChatLimiter, checked on the device) | NotConnected | Invalid (chatRefusal);
+                           ChatSay mirrors core:netplay's ChatId (EMOTES, PHRASES). ServerInfo.chat: today's ChatLine(id, playerId, name,
+                           event ChatEvent SAID | JOINED | LEFT, said?, atMillis, clock: this player's game clock), oldest first, at most
+                           MAX_CHAT_LINES 200, cleared when the day turns; joins and leaves from the other humans' away changes. Never
+                           saved. FakeGameRepository: said, sayWith, chatLine(playerId, event, said?, atMillis)
 core/domain                use cases shared by 2+ features (not created yet; the feature plugin adds it once it exists)
 core/designsystem        ✓ pixel-UI theme + components (CTL-503): colour tokens generated at build time from
                            docs/design/tokens.json (CtlColors, Light, Dusk and High contrast, CTL-818; Primitives; Spacing; never

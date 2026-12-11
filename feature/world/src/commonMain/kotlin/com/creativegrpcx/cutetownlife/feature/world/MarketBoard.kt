@@ -57,6 +57,7 @@ data class OrderCard(
     val button: String,
     val enabled: Boolean,
     val why: String? = null,
+    val focused: Boolean = false,
 )
 
 /**
@@ -94,6 +95,8 @@ data class BoardView(
     val amounts: Map<Int, Long> = emptyMap(),
     val post: PostForm = PostForm(),
     val contracts: ContractsView = ContractsView(),
+    /** An order to show first and marked (CTL-991: the chat log's Find). */
+    val focus: Int? = null,
 )
 
 /**
@@ -188,8 +191,8 @@ fun GameState.boardSheet(player: Player, view: BoardView): BoardSheet {
                         BoardFilter.Buying -> it.side == OrderSide.BUY
                     }
                 }
-                .sortedWith(compareBy({ itemName(it.itemId) }, { it.side }, { it.id }))
-                .map { orderCard(player, it, view.amounts[it.id]) }
+                .sortedWith(compareBy({ it.id != view.focus }, { itemName(it.itemId) }, { it.side }, { it.id }))
+                .map { orderCard(player, it, view.amounts[it.id]).copy(focused = it.id == view.focus) }
             BoardSheet(
                 tab = view.tab,
                 filter = view.filter,
