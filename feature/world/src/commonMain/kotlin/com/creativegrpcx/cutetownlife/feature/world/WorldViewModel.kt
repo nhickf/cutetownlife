@@ -11,12 +11,14 @@ import com.creativegrpcx.cutetownlife.core.data.GameRepository
 import com.creativegrpcx.cutetownlife.core.data.OpenResult
 import com.creativegrpcx.cutetownlife.core.data.PhotoRepository
 import com.creativegrpcx.cutetownlife.core.data.RunningGame
+import com.creativegrpcx.cutetownlife.core.data.ServerGames
 import com.creativegrpcx.cutetownlife.core.data.SettingsRepository
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastMessage
 import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
 import com.creativegrpcx.cutetownlife.core.model.Calendar
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.ContestKind
+import com.creativegrpcx.cutetownlife.core.model.DeviceSettings
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.ItemUnit
@@ -556,6 +558,13 @@ data class WorldUiState(
     /** Chat on a server (CTL-991, D-1004): [chatView] which chat sheet is open (VM state), [chat] what it shows. */
     val chatView: ChatView = ChatView(),
     val chat: ChatUi = ChatUi(),
+    /**
+     * A player's card (CTL-992, D-1004): [playerCardView] whose and its choices (VM state), [playerCard] what it shows;
+     * [openHostScreen] asks the route for the hosting screen (the menu's **Host screen**).
+     */
+    val playerCardView: PlayerCardView? = null,
+    val playerCard: PlayerCardUi? = null,
+    val openHostScreen: Boolean = false,
 ) {
     /** The first shopkeeper standing at an open counter on this map, or null (the first of [clerks]). */
     val clerk: ClerkUi? get() = clerks.firstOrNull()
@@ -1568,6 +1577,39 @@ sealed interface WorldAction {
     /** Ticks or unticks a helper on the leave sheet. */
     data class ToggleHelper(val kind: HelperKind) : WorldAction
 
+    /** The menu's **Players** (CTL-992, servers): the list in the menu's place. */
+    data object OpenPlayers : WorldAction
+
+    /** A tap on a player on the map, on their bubble or on their row in Players (CTL-992): their card. */
+    data class OpenPlayerCard(val playerId: String) : WorldAction
+
+    /** The card's close (or Back). */
+    data object ClosePlayerCard : WorldAction
+
+    /** The stepper of the card's order [orderId]. */
+    data class SetCardOrderAmount(val orderId: Int, val amount: Long) : WorldAction
+
+    /** Buy from / sell into the card's order [orderId] (the board's FillOrder). */
+    data class FillCardOrder(val orderId: Int) : WorldAction
+
+    /** The card's **Wave**: says the wave emote. */
+    data object WaveAtPlayer : WorldAction
+
+    /** The card's **Mute** / **Unmute** (this device only, kept per world). */
+    data object ToggleMutePlayer : WorldAction
+
+    /** The host's **Kick** / **Ban** on a card: asks first. */
+    data class AskHostMove(val move: HostMove) : WorldAction
+
+    /** The answer to the host's question: [confirm] does it. */
+    data class AnswerHostMove(val confirm: Boolean) : WorldAction
+
+    /** The menu's **Host screen** (the host): the route opens the hosting screen. */
+    data object OpenHostScreen : WorldAction
+
+    /** The route opened the hosting screen. */
+    data object HostScreenOpened : WorldAction
+
     /** The leave sheet's **Leave**: hires the helpers ticked, goes away through the session, then the title. */
     data object ConfirmLeave : WorldAction
 
@@ -1623,7 +1665,12 @@ class WorldViewModel(
     private val photos: PhotoRepository = NoPhotoFiles,
     /** This device's settings (CTL-954: the photo Mark); null stores nothing and keeps the Mark on. */
     private val settings: SettingsRepository? = null,
+    /** Hosting (CTL-992: the host's Kick and Ban on a player's card); null hides them. */
+    private val serverGames: ServerGames? = null,
 ) : ViewModel() {
+    /** This device's settings now (CTL-992: muted players), the defaults without a repository. */
+    private val deviceSettings: StateFlow<DeviceSettings> = settings?.settings ?: MutableStateFlow(DeviceSettings())
+
     private val local = MutableStateFlow(WorldUiState())
     private val maps = mutableMapOf<String, Pair<TiledMap, CollisionGrid>>()
 
@@ -1739,11 +1786,11 @@ class WorldViewModel(
             bagVisit,
             paused,
             phoneScreen,
-            combine(paperRead, decorating, neighbourTalking, ::Triple),
+            combine(paperRead, decorating, neighbourTalking, deviceSettings, ::Reads),
             ::Side,
         ),
     ) { running, ui, picker, visit, (atStall, bag, menu, phoneAt, readAndDecor) ->
-        val (read, decor, talkingTo) = readAndDecor
+        val (read, decor, talkingTo, device) = readAndDecor
         if (running == null || running.slot != slot) return@combine ui
         val player = running.player
         val world = running.state
@@ -1798,12 +1845,16 @@ class WorldViewModel(
             null
         }
         val others = otherPlayersOn(running, ui.map)
+        // CTL-992: the players this device muted in this world; their bubbles and lines stay hidden here.
+        val muted = server?.let { device.mutedIn(it.worldId) }.orEmpty()
         // Chat (CTL-991): the button while up on a server, no night card or choice in the way.
         val canChat =
             server != null && sleeping == null && ui.night == null && ui.wake == null && !player.mustChooseWake
         ui.copy(
             otherPlayers = others,
-            chat = chatUi(running, ui.chatView, canChat, others),
+            chat = chatUi(running, ui.chatView, canChat, others, muted),
+            playerCard = ui.playerCardView?.takeIf { server != null }
+                ?.let { playerCard(running, it, muted, serverGames != null) },
             sleeping = sleeping,
             timerChip = ui.timer.takeIf { server != null && sleeping == null && player.bedtime == null },
             connectionLost = (server?.connection as? Connection.Lost)?.let { connectionLostLine(it.attempt) },
@@ -2013,6 +2064,12 @@ class WorldViewModel(
                     // CTL-990: a guest leaves with helpers; the host has Stop hosting on the hosting screen.
                     leaveGame = server != null && !server.youAreHost,
                     leave = it.leave?.let { choice -> world.leaveSheet(player, running.villageName, choice) },
+                    playersButton = server != null,
+                    players = if (it.players && server != null) {
+                        playersUi(running, ui.map?.id, ui.tile, maps[VILLAGE]?.first, everyone, muted)
+                    } else {
+                        null
+                    },
                 )
             },
             awayCard = server?.awayNights?.let { awayCard(it, world) },
@@ -3534,6 +3591,42 @@ class WorldViewModel(
 
             WorldAction.ConfirmLeave -> leaveGame()
 
+            WorldAction.OpenPlayers -> if (game.game.value?.server != null && paused.value?.saving == false) {
+                paused.update { it?.copy(players = true, leave = null) }
+            }
+
+            is WorldAction.OpenPlayerCard -> openPlayerCard(action.playerId)
+
+            WorldAction.ClosePlayerCard -> local.update { it.copy(playerCardView = null) }
+
+            is WorldAction.SetCardOrderAmount -> cardView {
+                it.copy(
+                    amounts =
+                        it.amounts + (action.orderId to action.amount),
+                )
+            }
+
+            is WorldAction.FillCardOrder -> fillCardOrder(action.orderId)
+
+            WorldAction.WaveAtPlayer -> waveAtPlayer()
+
+            WorldAction.ToggleMutePlayer -> toggleMute()
+
+            is WorldAction.AskHostMove -> if (state.value.playerCard?.hostTools == true) {
+                cardView { it.copy(confirm = action.move) }
+            }
+
+            is WorldAction.AnswerHostMove -> answerHostMove(action.confirm)
+
+            WorldAction.OpenHostScreen -> if (game.game.value?.server?.youAreHost == true) {
+                local.update { it.copy(openHostScreen = true) }
+            }
+
+            WorldAction.HostScreenOpened -> {
+                paused.value = null
+                local.update { it.copy(openHostScreen = false, playerCardView = null) }
+            }
+
             WorldAction.CloseAwayCard -> viewModelScope.launch { game.awayNightsSeen() }
 
             WorldAction.OpenChat -> openChat()
@@ -3565,6 +3658,92 @@ class WorldViewModel(
     }
 
     private fun chatView(change: (ChatView) -> ChatView) = local.update { it.copy(chatView = change(it.chatView)) }
+
+    private fun cardView(change: (PlayerCardView) -> PlayerCardView) =
+        local.update { ui -> ui.copy(playerCardView = ui.playerCardView?.let(change)) }
+
+    /**
+     * A player's card (CTL-992): on a server, from the map or a bubble while nothing else is open (the chat's rule), or
+     * from Players in the pause menu.
+     */
+    private fun openPlayerCard(playerId: String) {
+        val running = game.game.value ?: return
+        if (running.server == null || running.state.players.none { it.id == playerId }) return
+        val fromPlayers = paused.value?.players == true
+        val ui = state.value
+        if (!fromPlayers && (!ui.chat.button || ui.sheetOpen || ui.haggle != null || ui.chat.tray != null)) return
+        local.update { it.copy(playerCardView = PlayerCardView(playerId, fromPlayers = fromPlayers)) }
+    }
+
+    /** The card's order [orderId] filled as the board's cards are ([fillBoardOrder]); a refusal toasts the reason. */
+    private fun fillCardOrder(orderId: Int) {
+        val card = state.value.playerCard?.orders?.firstOrNull { it.orderId == orderId } ?: return
+        if (!card.enabled) {
+            card.why?.let { toast(it, ToastType.Warning) }
+            return
+        }
+        val amount = card.amount
+        val what = amountOf(card.itemId, amount)
+        shopAct(Action.FillOrder(orderId, amount), ::boardRefusal) { before, after ->
+            cardView { it.copy(amounts = it.amounts - orderId) }
+            if (card.side == OrderSide.SELL) {
+                "Bought $what from ${card.who} for ${pesos(before.player.cash - after.player.cash)}."
+            } else {
+                "Sold $what to ${card.who} for ${pesos(after.player.cash - before.player.cash)}."
+            }
+        }
+    }
+
+    /** The card's **Wave**: the wave emote said (the limiter's toast when too soon). */
+    private fun waveAtPlayer() {
+        val card = state.value.playerCard?.takeIf { it.canWave } ?: return
+        viewModelScope.launch {
+            val refusal = game.say(ChatSaid(ChatSay.WAVE)).refusalLine()
+            if (refusal != null) toast(refusal, ToastType.Warning) else toast(wavedToast(card.name), ToastType.Positive)
+        }
+    }
+
+    /** The card's **Mute** / **Unmute**: kept in settings.json for this world (nothing without a settings store). */
+    private fun toggleMute() {
+        val card = state.value.playerCard?.takeIf { it.canMute } ?: return
+        val worldId = game.game.value?.server?.worldId ?: return
+        val repo = settings ?: return
+        val mute = !card.muted
+        viewModelScope.launch {
+            repo.update { it.withMuted(worldId, card.playerId, mute) }
+            toast(if (mute) mutedToast(card.name) else unmutedToast(card.name), ToastType.Info)
+        }
+    }
+
+    /** The host's answer: Kick sends the device away, Ban bans and kicks it (ServerGames); the card closes. */
+    private fun answerHostMove(confirm: Boolean) {
+        val card = state.value.playerCard ?: return
+        val move = card.confirm?.move ?: return
+        if (!confirm) {
+            cardView { it.copy(confirm = null) }
+            return
+        }
+        val deviceId = game.game.value?.state?.players?.firstOrNull { it.id == card.playerId }?.deviceId ?: return
+        val host = serverGames ?: return
+        local.update { it.copy(playerCardView = null) }
+        viewModelScope.launch {
+            when (move) {
+                HostMove.KICK -> {
+                    host.kick(deviceId)
+                    toast(kickedToast(card.name), ToastType.Info)
+                }
+
+                HostMove.BAN -> {
+                    val refusal = host.ban(deviceId)
+                    if (refusal == null) {
+                        toast(bannedToast(card.name), ToastType.Info)
+                    } else {
+                        toast(cantBanToast(card.name), ToastType.Warning)
+                    }
+                }
+            }
+        }
+    }
 
     private fun selling(change: (SellingForm) -> SellingForm) = chatView { view ->
         view.selling?.let { view.copy(selling = change(it)) } ?: view
@@ -3660,9 +3839,14 @@ class WorldViewModel(
         val ui = state.value
         val menu = paused.value
         when {
+            // CTL-992: the card's question, then the card (back to Players when it came from there).
+            ui.playerCard?.confirm != null -> cardView { it.copy(confirm = null) }
+
+            ui.playerCardView != null -> local.update { it.copy(playerCardView = null) }
+
             menu?.saving == true || menu?.leave?.leaving == true -> Unit
 
-            menu?.leave != null -> paused.value = Paused()
+            menu?.leave != null || menu?.players == true -> paused.value = Paused()
 
             menu != null -> paused.value = if (menu.controls && menu.fromMenu) Paused() else null
 
@@ -7404,6 +7588,17 @@ private fun WorldAction.whilePaused(): Boolean = this is WorldAction.Back ||
     this is WorldAction.OpenLeaveGame ||
     this is WorldAction.ToggleHelper ||
     this is WorldAction.ConfirmLeave ||
+    this is WorldAction.OpenPlayers ||
+    this is WorldAction.OpenPlayerCard ||
+    this is WorldAction.ClosePlayerCard ||
+    this is WorldAction.SetCardOrderAmount ||
+    this is WorldAction.FillCardOrder ||
+    this is WorldAction.WaveAtPlayer ||
+    this is WorldAction.ToggleMutePlayer ||
+    this is WorldAction.AskHostMove ||
+    this is WorldAction.AnswerHostMove ||
+    this is WorldAction.OpenHostScreen ||
+    this is WorldAction.HostScreenOpened ||
     this is WorldAction.ToastShown ||
     this is WorldAction.FeedbackShown
 
@@ -7449,7 +7644,15 @@ private data class Side(
     val bag: BagVisit?,
     val menu: Paused?,
     val phone: PhoneScreen?,
-    val paperRead: Triple<Int?, Decorating?, String?>,
+    val paperRead: Reads,
+)
+
+/** The paper's read day, Decorate mode, the neighbour talked to and this device's settings (CTL-992). */
+private data class Reads(
+    val paperRead: Int?,
+    val decorating: Decorating?,
+    val talkingTo: String?,
+    val device: DeviceSettings,
 )
 
 /** Decorate mode open (CTL-856), with the piece in hand when there is one. */

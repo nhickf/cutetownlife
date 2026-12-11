@@ -259,7 +259,7 @@ fun GameState.sellingSheet(player: Player, form: SellingForm): SellingSheet {
     )
 }
 
-/** The lines [muted] players said are left out (CTL-992 fills it; nothing does yet). */
+/** The lines [muted] players said are left out (CTL-992: muted on their card, this device only). */
 private fun List<ChatLine>.unmuted(muted: Set<String>): List<ChatLine> = filter { it.playerId !in muted }
 
 /** One chat line as the logs show it. */
@@ -285,7 +285,7 @@ internal fun ChatLine.ui(you: String): ChatLineUi {
 
 /**
  * The small log's lines: the last [CHAT_LOG_RECENT] of today's, joins and leaves too, none from [muted] players
- * (the seam for CTL-992).
+ * (CTL-992).
  */
 internal fun recentChat(lines: List<ChatLine>, you: String, muted: Set<String> = emptySet()): List<ChatLineUi> =
     lines.unmuted(muted).takeLast(CHAT_LOG_RECENT).map { it.ui(you) }

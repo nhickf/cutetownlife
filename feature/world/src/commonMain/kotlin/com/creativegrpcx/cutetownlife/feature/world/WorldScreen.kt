@@ -104,6 +104,7 @@ fun WorldRoute(
     onOpenSettings: () -> Unit = {},
     leftHanded: Boolean = false,
     onHostStopped: (host: String) -> Unit = { onLeave() },
+    onOpenHostScreen: () -> Unit = {},
 ) {
     val viewModel: WorldViewModel = koinViewModel(key = "world-${key.slot}") { parametersOf(key.slot) }
     val resources = koinInject<WorldResources>()
@@ -125,6 +126,13 @@ fun WorldRoute(
         if (state.openSettings) {
             onOpenSettings()
             viewModel.onAction(WorldAction.SettingsOpened)
+        }
+    }
+    // The pause menu's Host screen (CTL-992): the hosting screen, which stays under the world.
+    LaunchedEffect(state.openHostScreen) {
+        if (state.openHostScreen) {
+            onOpenHostScreen()
+            viewModel.onAction(WorldAction.HostScreenOpened)
         }
     }
     // Save and Share (CTL-954): the ViewModel asks, this runs the device's saver (with the Mark when it is on).
@@ -168,7 +176,7 @@ internal val WorldUiState.holdsWalking: Boolean
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
         photo != null || sickCard != null || scorchedCard != null || sleeping != null || connectionLost != null ||
-        cantReach != null || awayCard != null || chat.tray != null
+        cantReach != null || awayCard != null || chat.tray != null || playerCard != null
 
 /**
  * The world screen (D-103): the map with the player, and the HUD anchored to the corners 4 art px inside the safe
@@ -786,6 +794,8 @@ fun WorldScreen(
         }
         // The pause menu over everything (D-802).
         state.pause?.let { PauseOverlay(it, quitToDesktop, onAction) }
+        // A player's card (CTL-992) over the world, or over Players in the pause menu.
+        state.playerCard?.let { PlayerCardOverlay(it, atlas, onAction) }
     }
 }
 
@@ -852,6 +862,7 @@ private fun Walker(
             children.flatMap { it.tiles },
     )
     val reached by rememberUpdatedState(inReach?.interactable?.kind)
+    val others by rememberUpdatedState(otherPlayers)
 
     // The keys come back to the map when a card or dialog closes (its button took the focus).
     LaunchedEffect(frozen, refocus) { if (!frozen) focus.requestFocus() }
@@ -1019,7 +1030,11 @@ private fun Walker(
                         val beside = abs(target.x - here.x) <= 1 && abs(target.y - here.y) <= 1 && target != here
                         // The butcher's coop or pen in reach: a tap opens its sheet (CTL-808).
                         val place = map.animalPlaceAt(target)
-                        if (beside && (target in plotTiles || target in villagerTiles)) {
+                        // CTL-992: a tap on another player (their feet, body or name tag) opens their card.
+                        val tappedPlayer = playerTapped(others, map, target)
+                        if (tappedPlayer != null) {
+                            actions(WorldAction.OpenPlayerCard(tappedPlayer))
+                        } else if (beside && (target in plotTiles || target in villagerTiles)) {
                             actions(WorldAction.UseAt(target))
                         } else if (place != null && reached == place.use) {
                             actions(WorldAction.OpenAnimals(place))
@@ -1107,6 +1122,7 @@ private fun Walker(
                     camera,
                     drawUnit,
                     chatFade,
+                    onTap = { actions(WorldAction.OpenPlayerCard(it)) },
                 )
                 if (cam != null) {
                     SideEffect {
