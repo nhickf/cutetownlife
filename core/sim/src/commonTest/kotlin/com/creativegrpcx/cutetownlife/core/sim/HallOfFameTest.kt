@@ -52,11 +52,9 @@ class HallOfFameTest {
     private fun GameState.plaquesOf(id: String = "p1") = p(id).plaques
 
     @Test
-    fun theMuseumAndTheFairAreComingLater() {
-        assertEquals(
-            listOf(Plaque.COMPLETE_MUSEUM, Plaque.REGIONAL_FAIR),
-            Plaque.entries.filter { it.comingLater },
-        )
+    fun onlyTheMuseumIsComingLater() {
+        // The tycoon came alive with the ranks (CTL-994), the regional fair with the fair (CTL-998, RegionalFairTest).
+        assertEquals(listOf(Plaque.COMPLETE_MUSEUM), Plaque.entries.filter { it.comingLater })
     }
 
     @Test

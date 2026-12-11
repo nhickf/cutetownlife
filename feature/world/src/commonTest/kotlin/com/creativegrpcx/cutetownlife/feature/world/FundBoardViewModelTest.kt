@@ -110,11 +110,12 @@ class FundBoardViewModelTest {
                 "Festival stall rent",
                 "Donations",
                 "Fines",
+                "Regional fair prizes",
             ),
             board.inLines.map { it.label },
         )
         assertEquals(
-            listOf("₱1,200", "₱1,000", "₱0", "₱0", "₱0", "₱0", "₱1,000", "₱0"),
+            listOf("₱1,200", "₱1,000", "₱0", "₱0", "₱0", "₱0", "₱1,000", "₱0", "₱0"),
             board.inLines.map { it.pesos },
         )
         assertEquals(

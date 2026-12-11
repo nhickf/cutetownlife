@@ -133,12 +133,16 @@ class HallOfFameViewModelTest {
     }
 
     @Test
-    fun theTwoComingLaterAreDimmed() = runTest {
+    fun theComingLaterIsDimmed() = runTest {
         val sheet = world().openHall()
         val later = sheet.rows.filter { it.comingLater }
-        assertEquals(listOf(Plaque.COMPLETE_MUSEUM, Plaque.REGIONAL_FAIR), later.map { it.plaque })
+        assertEquals(listOf(Plaque.COMPLETE_MUSEUM), later.map { it.plaque })
         assertTrue(later.all { !it.held && it.status == "Coming later" })
-        assertEquals(7, sheet.rows.count { !it.comingLater })
+        assertEquals(8, sheet.rows.count { !it.comingLater })
+        // CTL-998: the regional fair is a normal row now.
+        val fair = sheet.rows.first { it.plaque == Plaque.REGIONAL_FAIR }
+        assertEquals("Win at the regional fair", fair.earnedBy)
+        assertEquals(NOBODY_YET, fair.status)
         // CTL-994: the Tycoon is a normal row now.
         val tycoon = sheet.rows.first { it.plaque == Plaque.TYCOON }
         assertEquals("Net worth ₱1,000,000", tycoon.earnedBy)
@@ -159,7 +163,8 @@ class HallOfFameViewModelTest {
         val fish = sheet.rows.first { it.plaque == Plaque.EVERY_FISH }
         assertFalse(fish.held)
         assertEquals(NOT_YET, fish.status)
-        assertEquals("Coming later", sheet.rows.last().status)
+        assertEquals(NOT_YET, sheet.rows.last().status)
+        assertEquals("Coming later", sheet.rows.first { it.plaque == Plaque.COMPLETE_MUSEUM }.status)
     }
 
     @Test
@@ -186,7 +191,7 @@ class HallOfFameViewModelTest {
         world.openHall()
         world.onAction(WorldAction.SelectPlaque(Plaque.GOLD_FISH))
         assertEquals(listOf(NOBODY_YET), world.ui.hallOfFame?.open?.lines)
-        world.onAction(WorldAction.SelectPlaque(Plaque.REGIONAL_FAIR))
+        world.onAction(WorldAction.SelectPlaque(Plaque.COMPLETE_MUSEUM))
         assertEquals(listOf("Coming later"), world.ui.hallOfFame?.open?.lines)
         world.onAction(WorldAction.CloseSheet)
         assertNull(world.ui.hallOfFame)
