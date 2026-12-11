@@ -38,6 +38,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.QuantityStepper
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.render.Atlas
 import com.creativegrpcx.cutetownlife.core.render.Sprite
+import com.creativegrpcx.cutetownlife.core.ui.pesos
 
 /** A status line's colour (D-104): info, warning, danger. */
 @Composable
@@ -214,6 +215,8 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
                 }
                 row.note?.let { PixelText(it, color = colors.textSecondary) }
                 row.income?.let { PixelText(it, color = colors.textSecondary) }
+                // CTL-1016: the lease-out row's boundary stepper.
+                row.stepper?.let { BoundaryStepper(it, onAction) }
                 PixelButton(
                     row.action,
                     { onAction(WorldAction.BuyAtStore(row.item)) },
@@ -268,3 +271,28 @@ private const val TREND_H = 3
 /** The two sheets' nodes (UI tests); the talk box's is in TalkViews.kt. */
 const val MARKET_SHEET_TAG = "market-sheet"
 const val STORE_SHEET_TAG = "store-sheet"
+
+/** Test tag of the lease-out row's boundary stepper (CTL-1016). */
+const val BOUNDARY_STEPPER_TAG = "boundary-stepper"
+
+/** The lease-out row's boundary (CTL-1016): **−₱50** · ₱300 a day · **+₱50**, and the allowed range under it. */
+@Composable
+private fun BoundaryStepper(stepper: BoundaryStepperUi, onAction: (WorldAction) -> Unit) {
+    val scale = CuteTown.scale
+    Column(Modifier.testTag(BOUNDARY_STEPPER_TAG), verticalArrangement = Arrangement.spacedBy(scale.dp(1))) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        ) {
+            PixelButton(stepper.down, {
+                onAction(WorldAction.StepLeaseBoundary(up = false))
+            }, enabled = stepper.canDown)
+            PixelText(
+                "${pesos(stepper.value)} a day",
+                Modifier.weight(1f),
+            )
+            PixelButton(stepper.up, { onAction(WorldAction.StepLeaseBoundary(up = true)) }, enabled = stepper.canUp)
+        }
+        PixelText(stepper.range, color = CuteTown.colors.textSecondary)
+    }
+}

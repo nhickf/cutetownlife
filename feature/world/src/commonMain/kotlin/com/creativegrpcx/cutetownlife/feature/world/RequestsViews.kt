@@ -30,6 +30,7 @@ import com.creativegrpcx.cutetownlife.core.render.PixelPoint
 import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.render.prepare
+import com.creativegrpcx.cutetownlife.core.ui.LOADED
 
 /** Test tag of a request's card (its request id). */
 internal fun requestCardTag(requestId: Int) = "request-card:$requestId"
@@ -160,7 +161,12 @@ internal fun RequestCardView(
                 PixelText(card.pay.removePrefix("₱"), color = colors.statusPositive)
             }
         }
-        if (card.fix || card.find) {
+        if (card.haul) {
+            // CTL-1016: "Market → Eatery", the cargo line (green when it fits), the days left.
+            card.where?.let { PixelText(it, Modifier.testTag(REQUEST_WHERE_TAG)) }
+            PixelText(card.have, color = if (card.ready) colors.statusPositive else colors.textSecondary)
+            PixelText(card.left, color = colors.textSecondary)
+        } else if (card.fix || card.find) {
             // A fix's cost line is long: the days left go under it.
             card.where?.let { PixelText(it, Modifier.testTag(REQUEST_WHERE_TAG)) }
             PixelText(card.have, color = colors.textSecondary)
@@ -175,6 +181,9 @@ internal fun RequestCardView(
             }
         }
         when {
+            // CTL-1016: a loaded haul rides with you until it is delivered.
+            card.loaded && !takeOnly -> PixelButton(LOADED, {}, Modifier.fillMaxWidth(), enabled = false)
+
             card.mine && !takeOnly ->
                 PixelButton("Drop", { onAction(WorldAction.DropRequest(card.requestId)) }, Modifier.fillMaxWidth())
 

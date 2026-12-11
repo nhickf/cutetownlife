@@ -31,10 +31,13 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelProgressBar
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
+import com.creativegrpcx.cutetownlife.core.designsystem.SegmentedChoice
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.ui.ALL_DELIVERIES
+import com.creativegrpcx.cutetownlife.core.ui.FITS_MY_VEHICLE
 import com.creativegrpcx.cutetownlife.core.ui.YOUR_POST
 
 /**
@@ -70,8 +73,28 @@ internal fun JobsSheet(
         },
     ) {
         when {
-            requests != null && board.tab == JobsTab.Requests ->
+            requests != null && board.tab == JobsTab.Requests -> {
+                // CTL-1016: the kind chips, and on Deliveries what fits the vehicle you ride.
+                SegmentedChoice(
+                    options = RequestFilter.entries,
+                    selected = requests.filter,
+                    onSelect = { onAction(WorldAction.ChooseRequestFilter(it)) },
+                    label = { it.label },
+                    contentDescription = "Show requests",
+                    modifier = Modifier.testTag(REQUEST_FILTER_TAG),
+                )
+                if (requests.filter == RequestFilter.Deliveries) {
+                    SegmentedChoice(
+                        options = listOf(true, false),
+                        selected = requests.fitsOnly,
+                        onSelect = { onAction(WorldAction.ChooseDeliveriesFit(it)) },
+                        label = { if (it) FITS_MY_VEHICLE else ALL_DELIVERIES },
+                        contentDescription = "Show deliveries",
+                        modifier = Modifier.testTag(DELIVERIES_FIT_TAG),
+                    )
+                }
                 RequestList(requests.open, requests.openEmpty, atlas, onAction)
+            }
 
             requests != null && board.tab == JobsTab.Mine ->
                 RequestList(requests.mine, requests.mineEmpty, atlas, onAction)
@@ -229,3 +252,7 @@ const val SHIFT_DONE_TAG = "shift-done"
 
 /** The heading over the side jobs while a post card is listed first (CTL-968). */
 internal const val SIDE_JOBS = "Side jobs"
+
+/** Test tags of the requests' kind chips and the Deliveries' fit chips (CTL-1016). */
+const val REQUEST_FILTER_TAG = "request-filter"
+const val DELIVERIES_FIT_TAG = "deliveries-fit"

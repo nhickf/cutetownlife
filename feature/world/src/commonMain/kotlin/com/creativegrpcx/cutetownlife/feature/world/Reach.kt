@@ -110,6 +110,12 @@ enum class Verb(val label: String) {
 
     /** The jeep stop on the jeepney with the route franchise (CTL-1015): "Drive 9:00 trip" ([InReach.label]). */
     DriveTrip("Drive"),
+
+    /** Where a haul you took waits (CTL-1016): load it on the vehicle you ride. */
+    Load("Load"),
+
+    /** Where your loaded haul goes (CTL-1016): hand it over. */
+    Deliver("Deliver"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -198,6 +204,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
     SEARCH -> Verb.Search
+    HAUL -> Verb.Load
     PET -> Verb.Pet
     CHILD_KIND -> Verb.Talk
     COOP, PEN -> Verb.FeedAll

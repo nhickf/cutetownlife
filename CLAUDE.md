@@ -975,7 +975,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            haulMinutes = the ridden row's minutesAcross ÷ 2 (footCrossMinutes when worn), no stamina, the BRING's pay,
                            points and reputation, haulXp Labor (gainBonusXp). DropRequest of a loaded haul: HaulLoaded. Expiry as any
                            request, REQUEST_EXPIRED args (requester, item, from, to). Supply contracts aren't hauled yet. feature:world
-                           hides HAUL cards (List<Request>.shown()) until CTL-1016. Brains never haul (HaulBrainTest)
+                           shows HAUL cards since CTL-1016. Brains never haul (HaulBrainTest)
                            photos (CTL-950, D-1203, D-1204, Photos.kt; Tunables.photos, PhotoTunables: albumMax 500, maxStickers 8,
                            frameSmallPesos 150, frameLargePesos 400): metadata only, never pixels (a PNG per id in the save slot, later
                            tickets). Photo(id "photo-N" from Player.photosTaken, day, clock, map, place?, festival?, people, frame
@@ -2355,6 +2355,24 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            "Driver hired", Ride Disabled WITH_DRIVER while the driver has it out. The night's transport section adds
                            "Jeepney trips · 3" (the VM's jeepneyByDay: JeepneyDay from Player.tripsToday) and the driver's line
                            (PlayerNight.driver: "Driver: 8 rides · ₱120 − ₱250 wage", net; its wage out of Today's helper wages)
+                           Hauling and leasing out on screen (CTL-1016, D-1503; Hauls.kt, LeasingOut.kt, core:ui HaulTexts.kt): the jobs
+                           board's Requests tab has chips All · Deliveries (RequestFilter; ChooseRequestFilter) and on Deliveries Fits my
+                           vehicle · All (ChooseDeliveriesFit; default Fits while riding): a HAUL card "Haul 120 kg rice", "Market →
+                           Eatery", the pay, the requester, the cargo line (haulCargoLine: "Fits your tricycle (150 kg)" green / "Needs
+                           120 kg of cargo" / "Ride a vehicle"), Take it; a loaded one of yours reads Loaded (no Drop). Requester marks
+                           skip hauls (marked()). A taken haul's stop (haulStop: from until loaded, then to) gets a one-tile `haul`
+                           interactable (haulThings) at the village place's tile (NeighbourPlaces.placeTile) or the quarry's `arrive`
+                           spawn; on or beside it Verb.Load / Verb.Deliver win the context button (haulVerb: Disabled "Ride a vehicle",
+                           "Needs cargo" with tooSmallDetail, "Too late") -> PickUpHaul(id, place) / FinishRequest(id, place), toasts
+                           haulLoadedToast / haulDoneToast; HudUi.cargoChip "Cargo 120 / 150 kg" while loaded; the Map app marks both
+                           places (haulMarks, in fixMarks). The Hardware Store's Vehicles tab: the tricycle row Buy another · ₱18,000
+                           with "Fleet 2 of 3" (Owned at fleetMax); other players' LeaseOffers as StoreItem.Lease(kind, from) rows
+                           ("Mara's tricycle", Lease · ₱250 a day -> LeaseTricycle(from)) before Raf's; Lease it out (StoreItem.LeaseOut,
+                           StoreRow.stepper BoundaryStepperUi: −₱50 / +₱50 inside boundaryRange, StepLeaseBoundary; Offer · ₱300 a day ->
+                           OfferLease) while tricycleToLeaseOut, then Offered · ₱300 a day · Withdraw (StoreItem.WithdrawLease ->
+                           WithdrawLease); "Leased to Kai · ₱300 a day" (StoreItem.LeasedTo). The night: "Deliveries" out of REQUEST_PAY
+                           (the VM's haulPayByDay) and "Boundary from Kai" / "Boundary to Mara" a lease (boundaryParts from the evening
+                           state, boundaryByDay) when they add up to the BOUNDARY flow
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

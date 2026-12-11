@@ -45,6 +45,7 @@ import com.creativegrpcx.cutetownlife.core.sim.repairPrice
 import com.creativegrpcx.cutetownlife.core.sim.repairVehicleRefusal
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.tool
+import com.creativegrpcx.cutetownlife.core.sim.tricyclesOwned
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
 import com.creativegrpcx.cutetownlife.core.sim.vehiclePrice
 import com.creativegrpcx.cutetownlife.core.sim.vehicleRepairPrice
@@ -65,10 +66,14 @@ import com.creativegrpcx.cutetownlife.core.ui.ORDERED
 import com.creativegrpcx.cutetownlife.core.ui.PRO_LICENSE_NEEDED
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.buyAnotherButton
 import com.creativegrpcx.cutetownlife.core.ui.endLeaseMessage
+import com.creativegrpcx.cutetownlife.core.ui.endPlayerLeaseMessage
+import com.creativegrpcx.cutetownlife.core.ui.fleetLine
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.leaseButton
 import com.creativegrpcx.cutetownlife.core.ui.leaseOfferLine
+import com.creativegrpcx.cutetownlife.core.ui.leasingFromLine
 import com.creativegrpcx.cutetownlife.core.ui.leasingLine
 import com.creativegrpcx.cutetownlife.core.ui.noun
 import com.creativegrpcx.cutetownlife.core.ui.orderVehicleButton
@@ -497,8 +502,20 @@ sealed interface StoreItem {
     /** A vehicle's repair (CTL-1001): Action.RepairVehicle([kind]), shown while it is owned and below 100 or broken. */
     data class RepairVehicle(val kind: VehicleKind) : StoreItem
 
-    /** The tricycle's lease (CTL-1006): Action.LeaseTricycle, or **End lease** (asks first) while leasing. */
-    data class Lease(val kind: VehicleKind) : StoreItem
+    /**
+     * The tricycle's lease (CTL-1006): Action.LeaseTricycle, or **End lease** (asks first) while leasing. CTL-1016:
+     * [from] another player's offer (their id), else Raf's.
+     */
+    data class Lease(val kind: VehicleKind, val from: String? = null) : StoreItem
+
+    /** Offer your tricycle for lease to another player (CTL-1016): Action.OfferLease at the stepper's boundary. */
+    data class LeaseOut(val kind: VehicleKind) : StoreItem
+
+    /** Take your open lease offer down (CTL-1016): Action.WithdrawLease. */
+    data object WithdrawLease : StoreItem
+
+    /** A tricycle of yours out with [lessee] (CTL-1016): a row to read, no action. */
+    data class LeasedTo(val lessee: String) : StoreItem
 
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
@@ -522,6 +539,8 @@ data class StoreRow(
     val worn: Boolean = false,
     val note: String? = null,
     val sprite: String? = null,
+    /** The lease-out row's boundary stepper (CTL-1016); null on every other row. */
+    val stepper: BoundaryStepperUi? = null,
 )
 
 /**
@@ -550,7 +569,12 @@ data class EndLeaseAsk(
 )
 
 /** The Hardware Store for [player] on [tab]: prices after inflation, as the engine charges them. */
-fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = false): StoreSheet {
+fun GameState.storeSheet(
+    player: Player,
+    tab: StoreTab,
+    endingLease: Boolean = false,
+    boundary: Long? = null,
+): StoreSheet {
     val t = tunables
     val open = isOpen(Counter.HARDWARE_STORE, player.clock)
     val daily = dailyIncome(player)
@@ -749,7 +773,7 @@ fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = f
             row(item, name, line, price, verb, owned = false)
         }
 
-        StoreTab.Vehicles -> vehicleRows(player, open)
+        StoreTab.Vehicles -> vehicleRows(player, open, boundary)
 
         StoreTab.Sell -> emptyList()
     }
@@ -768,8 +792,14 @@ fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = f
         sell = sell,
         sellEmpty = if (tab == StoreTab.Sell && sell.isEmpty()) hardwareSellEmpty() else null,
         note = FUEL_INDEX_LINE.takeIf { tab == StoreTab.Vehicles && eventsToday.any { it.raisesFuel } },
-        endLease = player.lease?.takeIf { endingLease && tab == StoreTab.Vehicles }?.let {
-            EndLeaseAsk(it.kind, message = endLeaseMessage(it.kind, leasePrice(it.kind)))
+        endLease = player.lease?.takeIf { endingLease && tab == StoreTab.Vehicles }?.let { lease ->
+            val pesos = lease.pesos ?: leasePrice(lease.kind)
+            val owner = lease.owner?.let { id -> players.firstOrNull { it.id == id }?.name }
+            EndLeaseAsk(
+                lease.kind,
+                message = owner?.let { endPlayerLeaseMessage(it, lease.kind, pesos) }
+                    ?: endLeaseMessage(lease.kind, pesos),
+            )
         },
     )
 }
@@ -781,7 +811,7 @@ fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = f
  * price its lease row (**Lease · ₱300 a day**, Disabled with [leaseRefusal]'s words; **End lease** while leasing); then a
  * repair row for each owned vehicle below 100 or broken (Disabled with [repairVehicleRefusal]'s words).
  */
-private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow> {
+private fun GameState.vehicleRows(player: Player, open: Boolean, boundary: Long?): List<StoreRow> {
     val sold = VehicleKind.entries.mapNotNull { kind -> tunables.vehicleSpec(kind)?.let { kind to it } }
     val buying = sold.flatMap { (kind, spec) ->
         val vehicle = player.vehicles[kind]
@@ -797,7 +827,24 @@ private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow>
         if (spec.townLevel > TownLevel.VILLAGE && (vehicle == null || vehicle.leased)) {
             return@flatMap listOf(townVehicleRow(player, kind, spec.townLevel, name, line, price, license, open))
         }
-        val buy = if (vehicle != null && !vehicle.leased) {
+        // CTL-1016: a tricycle owner may buy another, up to the fleet's size ("Fleet 2 of 3").
+        val fleetMax = tunables.government.town.vehicles.fleetMax
+        val owned = if (kind == VehicleKind.TRICYCLE) player.tricyclesOwned else 0
+        val buy = if (owned > 0 && fleetMax > 1) {
+            val refusal = buyVehicleRefusal(player.id, kind)
+            val full = owned >= fleetMax
+            StoreRow(
+                StoreItem.Vehicle(kind),
+                name,
+                line,
+                pesos(price),
+                if (full) "Owned" else buyAnotherButton(price),
+                enabled = !full && open && refusal == null,
+                income = if (full) null else daysOfIncome(price, dailyIncome(player)),
+                note = listOfNotNull(fleetLine(owned, fleetMax), refusal?.message().takeUnless { full })
+                    .joinToString(" · "),
+            )
+        } else if (vehicle != null && !vehicle.leased) {
             StoreRow(
                 StoreItem.Vehicle(kind),
                 name,
@@ -823,10 +870,14 @@ private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow>
             val perDay = leasePrice(kind)
             val leasing = player.lease?.kind == kind
             val refusal = if (leasing) null else leaseRefusal(player.id)
+            // CTL-1016: leasing another player's tricycle names them and their boundary.
+            val owner = player.lease?.takeIf { leasing }?.owner?.let { id -> players.firstOrNull { it.id == id } }
+            val leasingLine = owner?.let { leasingFromLine(it.name, player.lease?.pesos ?: perDay) }
+                ?: leasingLine(perDay)
             StoreRow(
                 StoreItem.Lease(kind),
                 "Lease a ${kind.noun()}",
-                if (leasing) leasingLine(perDay) else leaseOfferLine(spec.cargoKg, fuelPrice(kind)),
+                if (leasing) leasingLine else leaseOfferLine(spec.cargoKg, fuelPrice(kind)),
                 "${pesos(perDay)} a day",
                 if (leasing) END_LEASE else leaseButton(perDay),
                 enabled = leasing || (open && refusal == null),
@@ -839,7 +890,10 @@ private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow>
                 },
             )
         }
-        listOfNotNull(buy, lease)
+        // CTL-1016: the other players' offers before Raf's; then your own lease-out rows.
+        val offers = if (spec.leasePesosPerDay != null) playerLeaseRows(player, kind, open, license) else emptyList()
+        val leaseOut = if (kind == VehicleKind.TRICYCLE) leaseOutRows(player, open, boundary) else emptyList()
+        listOfNotNull(buy) + offers + listOfNotNull(lease) + leaseOut
     }
     val repairs = VehicleKind.entries.mapNotNull { player.vehicles[it] }
         .filter { !it.leased && (it.condition < 100 || it.broken) }

@@ -75,6 +75,10 @@ internal fun HudClock(hud: HudUi, modifier: Modifier = Modifier) {
             hud.lineChip?.let {
                 PixelText(it, Modifier.testTag(LINE_CHIP_TAG), color = CuteTown.colors.statusPositive)
             }
+            // The cargo chip (CTL-1016): "Cargo 120 / 150 kg" while a haul is loaded.
+            hud.cargoChip?.let {
+                PixelText(it, Modifier.testTag(CARGO_CHIP_TAG), color = CuteTown.colors.statusPositive)
+            }
         }
     }
 }

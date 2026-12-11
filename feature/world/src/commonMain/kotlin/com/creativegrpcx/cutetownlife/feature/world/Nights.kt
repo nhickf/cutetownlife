@@ -24,6 +24,7 @@ import com.creativegrpcx.cutetownlife.core.sim.healerFee
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.xp
+import com.creativegrpcx.cutetownlife.core.ui.DELIVERIES_LINE
 import com.creativegrpcx.cutetownlife.core.ui.HEALTH_DESK_OPEN_LINE
 import com.creativegrpcx.cutetownlife.core.ui.WATCH_ON_DUTY_LINE
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
@@ -129,6 +130,8 @@ internal fun nightSheet(
     morning: RunningGame,
     rides: Int = 0,
     jeepney: JeepneyDay? = null,
+    haulPay: Long = 0L,
+    boundaries: List<BoundaryPart> = emptyList(),
 ): NightSheet {
     val me = summary.players.first { it.playerId == morning.playerId }
     val player = morning.player
@@ -170,6 +173,14 @@ internal fun nightSheet(
         // CTL-968: a post shift's pay is a line of its own, out of the HONORARIUM flow (the total is the same).
         put(MoneyFlow.HONORARIUM, (get(MoneyFlow.HONORARIUM) ?: 0L) - me.postPay)
     }
+    // CTL-1016: the hauls' pay reads "Deliveries", out of the requests' pay; the boundaries between players a line each
+    // ("Boundary from Kai", "Boundary to Mara") when they add up to the night's BOUNDARY flow.
+    val deliveries = minOf(haulPay, flows[MoneyFlow.REQUEST_PAY] ?: 0L).coerceAtLeast(0L)
+    boardFlows[MoneyFlow.REQUEST_PAY] = (boardFlows[MoneyFlow.REQUEST_PAY] ?: 0L) - deliveries
+    val boundaryLines = boundaries.takeIf { parts ->
+        parts.isNotEmpty() && parts.sumOf { it.pesos } == (flows[MoneyFlow.BOUNDARY] ?: 0L)
+    }?.map { moneyLine(it.label(), it.pesos) }.orEmpty()
+    if (boundaryLines.isNotEmpty()) boardFlows[MoneyFlow.BOUNDARY] = 0L
     // CTL-1009: a day of driving gets its own section (fares, fuel, lease); without a ride fuel and lease stay here.
     // CTL-1015: the jeepney's trips and a hired driver's day (its wage out of the helpers' wages) join it.
     val transport = transportLines(flows, rides, jeepney, me.driver)
@@ -183,7 +194,8 @@ internal fun nightSheet(
         listOfNotNull(
             photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) },
             me.postPay.takeIf { it > 0L }?.let { moneyLine(postPayLabel(player.post ?: dayStart.post), it) },
-        ) + letters.map { (name, pesos) -> moneyLine(letterNightLine(name), pesos) }
+            deliveries.takeIf { it > 0L }?.let { moneyLine(DELIVERIES_LINE, it) },
+        ) + letters.map { (name, pesos) -> moneyLine(letterNightLine(name), pesos) } + boundaryLines
     val goods = buildList {
         (me.sales + me.festivalSales).filter { it.stocked > it.sold }.forEach {
             add(SummaryLine("${units(it.itemId, it.stocked - it.sold)} back to the bag"))
