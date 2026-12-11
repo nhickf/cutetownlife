@@ -56,6 +56,9 @@ Differences from the Mac loop, which win over those files:
   If a ticket needs one of those, treat it as blocked (above).
 - Never merge or approve, never push to main, never run gh workflow, gh release or fastlane, never read
   or print secrets, never weaken a test.
+- A PR whose PO review job is green but left no review comment: when that job's log says "Workflow validation
+  failed" (a `.github/` change reached develop after the branch was cut, PR #392 after #384), merge origin/develop
+  into the branch and push; the new CI run reviews it. Nothing else to change.
 - A fix run on a PR that conflicts with develop (GitHub shows it as not mergeable, often after an approved
   review whose auto-merge failed): merge origin/develop into the branch, resolve the conflicts (STATUS.md,
   DECISIONS.md, sprint files: keep both sides' rows, the newest status per ticket), run spotlessApply and the
