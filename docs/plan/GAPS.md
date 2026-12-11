@@ -8,7 +8,8 @@ release files).
 ## Round of 2026-12-11 (fourth): sprint 27 (M5 growth, part 3: Town vehicles, the jeepney, hauling, a fleet)
 
 Sprint 26 is done to CTL-1006; CTL-1007 is in review (#409), 1008 and 1009 to go; CTL-993 still waits for CTL-983
-(Nhick). Simulation 48790385890 (after CTL-1005) read: unchanged against 48766714679, no balance ticket.
+(Nhick). Simulation 48790385890 (after CTL-1005) read: unchanged against 48766714679, no balance ticket. Simulation 48832479300
+(after CTL-1008) read 2026-12-12: unchanged against 48790385890, no balance ticket.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
