@@ -140,6 +140,9 @@ enum class NoticeKind {
     /** A plaque was earned tonight (CTL-949), one notice each, to every human. Args: the [Plaque] name. */
     PLAQUE_EARNED,
 
+    /** A rank by net worth reached tonight (CTL-994), to that human. Args: the [Rank] name, the net worth it needs. */
+    RANK_UP,
+
     /**
      * Tonight's photo contest results (CTL-951), to every human, as [CONTEST_RESULTS]. Args: the contest's name, the
      * winner's name, the winner's score, this player's place (0: didn't enter), their score, their prize.

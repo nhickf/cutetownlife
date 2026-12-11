@@ -6,11 +6,14 @@ import com.creativegrpcx.cutetownlife.core.render.MapSprite
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Plaque
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rank
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.plaqueHolders
 import com.creativegrpcx.cutetownlife.core.ui.COMING_LATER
 import com.creativegrpcx.cutetownlife.core.ui.earnedBy
 import com.creativegrpcx.cutetownlife.core.ui.plaqueMorningLine
 import com.creativegrpcx.cutetownlife.core.ui.plaqueWhoLine
+import com.creativegrpcx.cutetownlife.core.ui.rankUpLine
 import com.creativegrpcx.cutetownlife.core.ui.title
 
 /** The map object kind of the Hall of Fame on the plaza (CTL-949, `use: halloffame`). */
@@ -100,6 +103,16 @@ fun GameState.hallOfFameSheet(viewer: Player, view: HallOfFameView): HallOfFameU
         )
     }
     return HallOfFameUi(view.tab, rows, open)
+}
+
+/**
+ * The morning card with a line for the rank reached last night first (CTL-994): Village Tycoon's line names its
+ * plaque, so [withPlaques] leaves the Tycoon plaque's own line out that morning.
+ */
+internal fun MorningCard.withRankUp(rank: Rank?, tunables: Tunables): MorningCard {
+    if (rank == null) return this
+    val line = rankUpLine(rank, tunables.government.town.pesosFor(rank) ?: 0L)
+    return copy(today = (listOf(line) + today).take(MORNING_LINES))
 }
 
 /** The morning card with a line for each plaque [earned] last night first (CTL-949), within the card's lines. */

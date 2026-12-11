@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Inventory
 import com.creativegrpcx.cutetownlife.core.sim.MiningTunables
 import com.creativegrpcx.cutetownlife.core.sim.NewsTunables
 import com.creativegrpcx.cutetownlife.core.sim.Offices
+import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.RelationshipTunables
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
@@ -207,11 +208,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v64.json is world-v63.json as version 64 writes it (CTL-989's field at its default: no board trades).
+        val loaded = load("world-v64.json")
+        assertEquals(64, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(65, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v64 -> 65 migration (CTL-994): everyone a Newcomer, the town numbers at their defaults.
+        assertTrue(loaded.state.players.all { it.rank == Rank.NEWCOMER })
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion63SaveLoads() {
         // world-v63.json is world-v62.json as version 63 writes it (CTL-980's fields at their defaults).
         val loaded = load("world-v63.json")
         assertEquals(63, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(64, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v63 -> 64 migration (CTL-989): no board trades today.
         assertTrue(loaded.state.players.all { it.boardTradesToday.isEmpty() })

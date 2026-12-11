@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 64
+    const val CURRENT_VERSION = 65
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -105,7 +105,15 @@ object SaveCodec {
         61 to ::awayPlayers,
         62 to ::helpers,
         63 to ::boardTrades,
+        64 to ::ranks,
     )
+
+    /**
+     * Version 64 → 65: ranks by net worth (CTL-994). Every player is [Rank.NEWCOMER] and [GovernmentTunables.town] at
+     * its defaults, which the defaults give; the next night lifts each player to the rank its net worth reaches.
+     * Nothing needs writing.
+     */
+    internal fun ranks(state: JsonObject): JsonObject = state
 
     /**
      * Version 63 → 64: the shared day (CTL-989). No player has [Player.boardTradesToday], which the default gives.

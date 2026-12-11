@@ -34,7 +34,7 @@ fun Plaque.earnedBy(): String = when (this) {
     Plaque.TERM_AS_CHIEF -> "Serve a whole term as Chief"
     Plaque.FRIEND_OF_ALL -> "10 hearts with every villager"
     Plaque.COMPLETE_MUSEUM -> "A museum with every piece"
-    Plaque.TYCOON -> "Build a business empire"
+    Plaque.TYCOON -> "Net worth ₱1,000,000"
     Plaque.REGIONAL_FAIR -> "Win at the regional fair"
 }
 
@@ -47,7 +47,7 @@ private fun Plaque.phrase(): String = when (this) {
     Plaque.TERM_AS_CHIEF -> "a term as Chief"
     Plaque.FRIEND_OF_ALL -> "friend of all"
     Plaque.COMPLETE_MUSEUM -> "complete museum"
-    Plaque.TYCOON -> "tycoon"
+    Plaque.TYCOON -> "village tycoon"
     Plaque.REGIONAL_FAIR -> "regional fair"
 }
 

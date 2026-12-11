@@ -92,6 +92,8 @@ data class GovernmentTunables(
         Job.WATCH_PATROL to listOf(Clock.at(18, 0)),
         Job.HEALTH_DESK to listOf(Clock.at(8, 0), Clock.at(13, 0)),
     ),
+    /** The growing town's numbers (CTL-994 on): ranks, and later levels, growth pace, legacy and the fair. */
+    val town: TownTunables = TownTunables(),
 ) {
     companion object {
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */

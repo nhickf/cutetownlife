@@ -425,6 +425,8 @@ data class Player(
     val setsComplete: Map<CollectionSet, Int> = emptyMap(),
     /** The Hall of Fame's plaques earned, each with the day ([GameDate.day]) it was earned (CTL-949); never taken back. */
     val plaques: Map<Plaque, Int> = emptyMap(),
+    /** The highest rank by net worth reached (CTL-994, [ranksReached]); never falls. */
+    val rank: Rank = Rank.NEWCOMER,
     /** The player's photos (CTL-950), oldest first, at most [PhotoTunables.albumMax]; metadata only. */
     val album: List<Photo> = emptyList(),
     /** Photos taken so far: the next is "photo-(N+1)", so ids never repeat after a delete. */

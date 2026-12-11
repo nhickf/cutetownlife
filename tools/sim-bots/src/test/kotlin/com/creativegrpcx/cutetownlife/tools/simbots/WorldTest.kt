@@ -371,9 +371,49 @@ class WorldTest {
         assertEquals(BEFORE_CTL_989, sha256(withoutBoardTrades(root).toString()))
     }
 
+    @Test
+    fun ranksLeaveTheBrainsPlayAsItWas() {
+        // CTL-994: ranks are read by no brain; the save differs only by each player's rank, each night summary's
+        // rankUp, the RANK_UP notices in the actors' inboxes (sim-bots' actors are humans), the town tunables and
+        // version 65: without them it is byte for byte CTL-989's (BEFORE_CTL_994).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_994, sha256(withoutRanks(root).toString()))
+    }
+
+    /** [root] (a save) as version 64 wrote it: none of CTL-994's fields. withoutBoardTrades starts from it. */
+    private fun withoutRanks(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { player ->
+                val p = player.jsonObject - "rank"
+                val inbox = p["inbox"]?.let { box ->
+                    JsonArray(
+                        box.jsonArray.filter {
+                            (it.jsonObject["kind"] as? JsonPrimitive)?.content != "RANK_UP"
+                        },
+                    )
+                }
+                JsonObject(p + listOfNotNull(inbox?.let { "inbox" to it }))
+            },
+        )
+        val tunables = state.getValue("tunables").jsonObject
+        val government = JsonObject(tunables.getValue("government").jsonObject - "town")
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night !is JsonObject) return@let night
+            val nights = JsonArray(night.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "rankUp") })
+            JsonObject(night + ("players" to nights))
+        }
+        val stripped = state + ("players" to players) +
+            ("tunables" to JsonObject(tunables + ("government" to government))) +
+            listOfNotNull(lastNight?.let { "lastNight" to it })
+        return JsonObject(root + ("version" to JsonPrimitive(64)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 63 wrote it: none of CTL-989's fields. withoutHelpers starts from it. */
     private fun withoutBoardTrades(root: JsonObject): JsonObject {
-        val state = root.getValue("state").jsonObject
+        val state = withoutRanks(root).getValue("state").jsonObject
         val players = JsonArray(
             state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "boardTradesToday") },
         )
@@ -1930,7 +1970,13 @@ class WorldTest {
         // CTL-989: save version 64, each player's boardTradesToday and each night summary's boardTrades; the engine reads
         // neither, so the play is unchanged (boardTradesLeaveTheBrainsPlayAsItWas: without them the save hashes to
         // CTL-980's, BEFORE_CTL_989). withoutHelpers strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "c790263db5e19a8236a10414458012420990b7e3879f2e39792f04b063030163"
+        // CTL-994: save version 65, each player's rank, each night summary's rankUp, the RANK_UP notices and the town
+        // tunables; no brain reads them, so the play is unchanged (ranksLeaveTheBrainsPlayAsItWas: without them the
+        // save hashes to CTL-989's, BEFORE_CTL_994). withoutBoardTrades strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "e77958c481b7f40cd30c195cb0a617b87dd8df3ddd85dc0276a83d789e77032e"
+
+        /** CTL-989's pin (the save before ranks), given back without CTL-994's fields. */
+        const val BEFORE_CTL_994 = "c790263db5e19a8236a10414458012420990b7e3879f2e39792f04b063030163"
 
         /** CTL-980's pin (the save before board trades were logged), given back without CTL-989's fields. */
         const val BEFORE_CTL_989 = "65e9ca2164ca11c0256925f0e41101058db9e543ee4896ba1802391dabdd2f83"

@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GiftReaction
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.caughtOut
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
@@ -82,7 +83,10 @@ data class PhonePeople(
     val family: List<FamilyRowUi> = emptyList(),
     /** CTL-917: a child's profile over the list (their row in the Family group opened); null otherwise. */
     val child: ChildProfile? = null,
-    /** CTL-968: the player's own line on the All tab, "You · Village Watch" while they hold a post; else null. */
+    /**
+     * CTL-968: the player's own line on the All tab, "You · Village Watch" while they hold a post; CTL-994 adds the
+     * rank past Newcomer, "You · Known at the Market · Village Watch"; else null.
+     */
     val you: String? = null,
 ) {
     /** True while a profile (a villager's or a child's) is open over the list: Back goes to the list first. */
@@ -132,6 +136,12 @@ private fun GameState.personRow(player: Player, villager: Villager): PersonRow {
 
 /** The People app's partner lines (CTL-900, D-1302). */
 internal const val DATING_YOU = "Dating you"
+
+/** The player's own line (CTL-968, CTL-994): the rank past Newcomer and the post, or null with neither. */
+private fun youLine(player: Player): String? {
+    val parts = listOfNotNull(player.rank.takeIf { it > Rank.NEWCOMER }?.title(), player.post?.title)
+    return if (parts.isEmpty()) null else (listOf("You") + parts).joinToString(" · ")
+}
 internal const val NO_DATE_YET = "No date yet"
 
 /** The People app's married and engaged words (CTL-904). */
@@ -234,6 +244,6 @@ internal fun GameState.phonePeople(player: Player, tab: PeopleTab, open: String?
         open = met.firstOrNull { it.id == open }?.let { personProfile(player, it) },
         family = if (tab == PeopleTab.All) familyRows(player) else emptyList(),
         child = open?.let { childProfile(player, it) },
-        you = player.post?.takeIf { tab == PeopleTab.All }?.let { "You · ${it.title}" },
+        you = youLine(player).takeIf { tab == PeopleTab.All },
     )
 }

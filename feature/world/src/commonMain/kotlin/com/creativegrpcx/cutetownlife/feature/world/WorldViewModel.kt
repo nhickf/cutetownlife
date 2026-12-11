@@ -70,6 +70,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Post
 import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
@@ -2224,7 +2225,15 @@ class WorldViewModel(
                             // A plaque earned last night: the Hall of Fame's line, first of all (CTL-949).
                             .withPlaques(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }
-                                    ?.plaques.orEmpty(),
+                                    ?.let { p ->
+                                        // The Tycoon's rank line names its plaque (CTL-994).
+                                        if (p.rankUp == Rank.VILLAGE_TYCOON) p.plaques - Plaque.TYCOON else p.plaques
+                                    }.orEmpty(),
+                            )
+                            // A rank by net worth reached last night (CTL-994): first of all.
+                            .withRankUp(
+                                night.players.firstOrNull { p -> p.playerId == morning.player.id }?.rankUp,
+                                morning.state.tunables,
                             )
                             // The Saturday paper printed your photo (CTL-955).
                             .withReaderPhoto(night.readerPhoto, morning.player.id)

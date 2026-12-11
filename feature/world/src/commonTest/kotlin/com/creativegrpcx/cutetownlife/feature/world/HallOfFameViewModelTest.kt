@@ -133,15 +133,16 @@ class HallOfFameViewModelTest {
     }
 
     @Test
-    fun theThreeComingLaterAreDimmed() = runTest {
+    fun theTwoComingLaterAreDimmed() = runTest {
         val sheet = world().openHall()
         val later = sheet.rows.filter { it.comingLater }
-        assertEquals(
-            listOf(Plaque.COMPLETE_MUSEUM, Plaque.TYCOON, Plaque.REGIONAL_FAIR),
-            later.map { it.plaque },
-        )
+        assertEquals(listOf(Plaque.COMPLETE_MUSEUM, Plaque.REGIONAL_FAIR), later.map { it.plaque })
         assertTrue(later.all { !it.held && it.status == "Coming later" })
-        assertEquals(6, sheet.rows.count { !it.comingLater })
+        assertEquals(7, sheet.rows.count { !it.comingLater })
+        // CTL-994: the Tycoon is a normal row now.
+        val tycoon = sheet.rows.first { it.plaque == Plaque.TYCOON }
+        assertEquals("Net worth ₱1,000,000", tycoon.earnedBy)
+        assertEquals(NOBODY_YET, tycoon.status)
     }
 
     @Test
@@ -185,7 +186,7 @@ class HallOfFameViewModelTest {
         world.openHall()
         world.onAction(WorldAction.SelectPlaque(Plaque.GOLD_FISH))
         assertEquals(listOf(NOBODY_YET), world.ui.hallOfFame?.open?.lines)
-        world.onAction(WorldAction.SelectPlaque(Plaque.TYCOON))
+        world.onAction(WorldAction.SelectPlaque(Plaque.REGIONAL_FAIR))
         assertEquals(listOf("Coming later"), world.ui.hallOfFame?.open?.lines)
         world.onAction(WorldAction.CloseSheet)
         assertNull(world.ui.hallOfFame)
