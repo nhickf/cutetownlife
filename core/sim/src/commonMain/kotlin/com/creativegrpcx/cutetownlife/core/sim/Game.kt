@@ -905,6 +905,13 @@ sealed interface Action {
     data class RepairVehicle(val kind: VehicleKind) : Action
 
     /**
+     * Call a mechanic out for the player's broken-down [kind] of vehicle (CTL-1005, [mechanicRefusal]): anywhere outdoors
+     * from 06:00 to 20:00, [mechanicPrice] ([MoneyFlow.REPAIRS]), a 30-minute wait, repaired on the spot.
+     */
+    @Serializable
+    data class CallMechanic(val kind: VehicleKind) : Action
+
+    /**
      * Take the driver's license test at the Village Hall (CTL-1003): [answers] (an answer index each) to today's
      * [licenseQuestions] in order. The fee is paid pass or fail; one try a day ([licenseRefusal]).
      */
@@ -1472,6 +1479,18 @@ sealed interface Rejection {
     /** The player leases nothing (CTL-1004). */
     @Serializable
     data object NotLeasing : Rejection
+
+    /** The player's [kind] of vehicle has broken down (CTL-1005): repair it first. */
+    @Serializable
+    data class Broken(val kind: VehicleKind) : Rejection
+
+    /** The mechanic comes out only for a broken-down vehicle (CTL-1005); the player's [kind] runs. */
+    @Serializable
+    data class NotBroken(val kind: VehicleKind) : Rejection
+
+    /** No mechanic answers outside [opens] to [closes] (CTL-1005); the wait ends by [closes]. */
+    @Serializable
+    data class MechanicClosed(val opens: Clock, val closes: Clock) : Rejection
 
     /** The player already holds a driver's license (CTL-1003). */
     @Serializable
@@ -2789,6 +2808,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.RideVehicle -> state.rideVehicle(actor, action.kind)
 
         is Action.RepairVehicle -> state.repairVehicle(actor, action.kind)
+
+        is Action.CallMechanic -> state.callMechanic(actor, action.kind)
 
         is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers)
 

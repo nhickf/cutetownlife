@@ -75,6 +75,10 @@ data class PlayerNight(
     val fuel: Long = 0,
     /** Tonight's boundary for a leased vehicle (CTL-1004, [leaseTonight]); in [flows] as LEASE. */
     val lease: Long = 0,
+    /** The vehicles that broke down tonight after a ridden day (CTL-1005, [vehicleBreakdowns]). */
+    val vehiclesBroke: List<VehicleKind> = emptyList(),
+    /** The condition each vehicle lost to this morning's landfall (CTL-1005, [vehicleStormDamage]); empty: none. */
+    val vehicleDamage: Map<VehicleKind, Int> = emptyMap(),
 )
 
 /**
@@ -307,6 +311,7 @@ private class Night(private val evening: GameState) {
     private var postPay: Map<String, Long> = emptyMap()
     private val fuel = mutableMapOf<String, Long>()
     private val lease = mutableMapOf<String, Long>()
+    private val vehiclesBroke = mutableMapOf<String, List<VehicleKind>>()
     private var helperNights: Map<String, HelperNight> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -728,8 +733,20 @@ private class Night(private val evening: GameState) {
                     // A school day's XP for the pupils (CTL-918), then a child arrives tomorrow morning (CTL-915).
                     val (family, arrival) = state.withArrival(state.withSchoolDay(home))
                     if (arrival != null) arrivals[player.id] = arrival
-                    // A vehicle ridden today wears; nobody is still riding in the morning (CTL-1001).
-                    family.vehicleOvernight(date.day, state.tunables)
+                    // A vehicle ridden today wears; nobody is still riding in the morning (CTL-1001). Then a worn one
+                    // ridden today may break down (CTL-1005).
+                    val (rested, broke) = state.vehicleBreakdowns(
+                        family.vehicleOvernight(date.day, state.tunables),
+                        date.day,
+                    )
+                    if (broke.isNotEmpty()) {
+                        vehiclesBroke[player.id] = broke
+                        broke.forEach {
+                            val condition = rested.vehicles.getValue(it).condition
+                            notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.VEHICLE_BROKE, it.name, condition)
+                        }
+                    }
+                    rested
                 }
                 // A young adult who chose a life of their own moves out (CTL-971).
                 val (moved, movers) = state.withMovedOut()
@@ -908,6 +925,18 @@ private class Night(private val evening: GameState) {
                         notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.BIRTHDAY_TOMORROW, villager.id)
                     }
                 }
+                // A typhoon landing the day after tomorrow: each vehicle owner hears on its eve (CTL-1005).
+                storms.filter { it.landsOn == tomorrow.next() && it.harmsVehicles() }.forEach { storm ->
+                    state.players.filter { p -> p.vehicles.values.any { !it.leased } }.forEach {
+                        notify(
+                            it.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.VEHICLE_STORM,
+                            storm.strength.name,
+                            t.hasCarport(it),
+                        )
+                    }
+                }
                 // A wedding the day after tomorrow: the notice arrives on its eve (CTL-902).
                 state.weddings().filter { it.day == tomorrow.next() }.forEach {
                     notify(
@@ -997,6 +1026,8 @@ private class Night(private val evening: GameState) {
                     boardTrades = player.boardTradesToday,
                     fuel = fuel[player.id] ?: 0L,
                     lease = lease[player.id] ?: 0L,
+                    vehiclesBroke = vehiclesBroke[player.id].orEmpty(),
+                    vehicleDamage = landfall?.let { t.vehicleStormDamage(player, it) }.orEmpty(),
                 )
             },
             weatherTomorrow = weather,

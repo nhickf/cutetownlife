@@ -86,7 +86,8 @@ internal fun GameState.landfall(storm: Storm): GameState {
             val plots = player.plots.map { it.hitBy(storm.cropLossPercent) }
             // An insured player's lost kg wait for tonight's payout (CTL-843).
             val claim = player.stormClaim(storm, plots)
-            player.copy(
+            // Vehicles not under a carport lose condition in a typhoon (CTL-1005).
+            tunables.withStormDamage(player, storm).copy(
                 plots = plots,
                 insuranceClaim = if (claim.isEmpty()) player.insuranceClaim else claim,
                 animals = player.animals.map {

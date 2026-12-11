@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import kotlinx.serialization.Serializable
 
 /**
@@ -25,7 +26,8 @@ enum class VehicleKind {
  * A vehicle as a player holds it ([Player.vehicles], CTL-1001, CTL-1002): its [kind], its [condition] 0..100 and the day
  * ([GameDate.day]) it was last [riddenOn] (null: never; wear comes the night after a ridden day). Which one the player
  * is on is [Player.riding]. A [leased] one (CTL-1004, [Player.lease]) is the owner's: it isn't counted in net worth or
- * the land tax, the player can't repair it, and its condition is back at 100 each night.
+ * the land tax, the player can't repair it, and its condition is back at 100 each night. A [broken] one (CTL-1005, a
+ * breakdown the night after a ridden day, [vehicleBreakdowns]) can't be ridden until it is repaired.
  */
 @Serializable
 data class Vehicle(
@@ -33,6 +35,7 @@ data class Vehicle(
     val condition: Int = 100,
     val riddenOn: Int? = null,
     val leased: Boolean = false,
+    val broken: Boolean = false,
 )
 
 /**
@@ -97,6 +100,33 @@ data class VehicleTunables(
     val licenseMinutes: Int = 15,
     /** A ridden day's fuel is this percent of the row's while a fuel hike (or a conflict overseas) runs (CTL-1004). */
     val fuelHikePercent: Int = 130,
+    /** A vehicle below this condition after a ridden day rolls for a breakdown that night (CTL-1005). */
+    val breakdownBelow: Int = 50,
+    /**
+     * The breakdown chance in per mille for each point of condition under [breakdownBelow] (CTL-1005, D-1502: 1% per 2
+     * points, so 5‰ a point: 38 → 6%, 10 → 20%).
+     */
+    val breakdownPermillePerPoint: Int = 5,
+    /** Each Labor level takes this many per mille off the breakdown chance (CTL-1005: 0.5% a level), floor 0. */
+    val breakdownLaborPermillePerLevel: Int = 5,
+    /** A motor vehicle's repair: the parts (CTL-1005), before inflation. */
+    val motorPartsPesos: Long = 120,
+    /** A motor vehicle's repair at the Hardware Store: the labour on top of the parts (CTL-1005), before inflation. */
+    val motorLabourPesos: Long = 150,
+    /** Calling a mechanic out ([Action.CallMechanic], CTL-1005): the call, on top of the parts, before inflation. */
+    val mechanicPesos: Long = 250,
+    /** The minutes waited for the mechanic, who repairs on the spot (CTL-1005); no stamina. */
+    val mechanicMinutes: Int = 30,
+    /** The first time a mechanic can be called (CTL-1005). */
+    val mechanicOpens: Clock = Clock.at(6, 0),
+    /** The mechanic's wait ends by this time (CTL-1005). */
+    val mechanicCloses: Clock = Clock.at(20, 0),
+    /** The condition a typhoon's landfall takes off each owned vehicle not under a carport (CTL-1005). */
+    val typhoonDamage: Int = 20,
+    /** The condition a super typhoon's landfall takes off each owned vehicle not under a carport (CTL-1005). */
+    val superTyphoonDamage: Int = 35,
+    /** The house level from which the house has a carport that covers every vehicle at home (CTL-1005: upgrade 1). */
+    val carportHouseLevel: Int = 1,
 ) {
     companion object {
         /**
@@ -152,9 +182,30 @@ fun Tunables.vehiclePrice(kind: VehicleKind): Long = vehicleSpec(kind)?.pricePes
 /** [kind]'s price today, after inflation. */
 fun GameState.vehiclePrice(kind: VehicleKind): Long = inflated(tunables.vehiclePrice(kind))
 
-/** Repairing [kind] today: [VehicleTunables.repairPercent] of its price (rounded half up), after inflation. */
-fun GameState.vehicleRepairPrice(kind: VehicleKind): Long =
-    inflated(roundDiv(tunables.vehiclePrice(kind) * tunables.government.town.vehicles.repairPercent, 100))
+/** True for a motor vehicle (CTL-1005): one whose row burns fuel ([VehicleSpec.fuelPesosPerDay] above 0). */
+fun Tunables.isMotor(kind: VehicleKind): Boolean = (vehicleSpec(kind)?.fuelPesosPerDay ?: 0L) > 0L
+
+/**
+ * The parts for repairing [kind], before inflation (CTL-1005): a motor vehicle's [VehicleTunables.motorPartsPesos], else
+ * [VehicleTunables.repairPercent] of the price (rounded half up), the bicycle's and the kariton's whole repair.
+ */
+fun Tunables.vehiclePartsPesos(kind: VehicleKind): Long {
+    val numbers = government.town.vehicles
+    return if (isMotor(kind)) numbers.motorPartsPesos else roundDiv(vehiclePrice(kind) * numbers.repairPercent, 100)
+}
+
+/**
+ * Repairing [kind] at the Hardware Store today, after inflation: the bicycle and the kariton [VehicleTunables.repairPercent]
+ * of the price (rounded half up); a motor vehicle the parts and the labour (CTL-1005: ₱120 + ₱150).
+ */
+fun GameState.vehicleRepairPrice(kind: VehicleKind): Long {
+    val labour = if (tunables.isMotor(kind)) tunables.government.town.vehicles.motorLabourPesos else 0L
+    return inflated(tunables.vehiclePartsPesos(kind) + labour)
+}
+
+/** Calling a mechanic out for [kind] today (CTL-1005), after inflation: [VehicleTunables.mechanicPesos] and the parts. */
+fun GameState.mechanicPrice(kind: VehicleKind): Long =
+    inflated(tunables.government.town.vehicles.mechanicPesos + tunables.vehiclePartsPesos(kind))
 
 /** True when [vehicle] is worn: below [VehicleTunables.wornBelow]. */
 fun Tunables.vehicleWorn(vehicle: Vehicle): Boolean = vehicle.condition < government.town.vehicles.wornBelow
@@ -209,7 +260,7 @@ fun GameState.repairVehicleRefusal(playerId: String, kind: VehicleKind): Rejecti
 
         vehicle.leased -> Rejection.LeasedVehicle
 
-        vehicle.condition >= 100 -> Rejection.NotWorn
+        vehicle.condition >= 100 && !vehicle.broken -> Rejection.NotWorn
 
         else -> vehicleRepairPrice(kind).let {
             if (player.cash < it) Rejection.NotEnoughCash(needed = it, available = player.cash) else null
@@ -229,13 +280,69 @@ internal fun GameState.buyVehicle(actor: String, kind: VehicleKind): Outcome {
     }
 }
 
-/** [Action.RepairVehicle]: [kind] back to 100 for [vehicleRepairPrice] ([MoneyFlow.REPAIRS]), an errand. */
+/** [Action.RepairVehicle]: [kind] back to 100 and not broken for [vehicleRepairPrice] ([MoneyFlow.REPAIRS]), an errand. */
 internal fun GameState.repairVehicle(actor: String, kind: VehicleKind): Outcome {
     repairVehicleRefusal(actor, kind)?.let { return reject(it) }
     val vehicle = player(actor).vehicles.getValue(kind)
     val price = vehicleRepairPrice(kind)
     return spend(tunables.errandCost, actor) {
-        it.copy(cash = it.cash - price, vehicles = it.vehicles + (kind to vehicle.copy(condition = 100)))
+        it.copy(
+            cash = it.cash - price,
+            vehicles = it.vehicles + (kind to vehicle.copy(condition = 100, broken = false)),
+        )
+            .flow(MoneyFlow.REPAIRS, -price)
+    }
+}
+
+/** True while [clock] plus the mechanic's wait lies in the mechanic's hours (CTL-1005: 06:00 to 20:00). */
+fun Tunables.mechanicOpen(clock: Clock): Boolean {
+    val numbers = government.town.vehicles
+    return clock >= numbers.mechanicOpens && clock.minutes + numbers.mechanicMinutes <= numbers.mechanicCloses.minutes
+}
+
+/**
+ * Why [Action.CallMechanic] for [kind] would be refused for [playerId], or null (CTL-1005): [Rejection.NoVehicle],
+ * [Rejection.LeasedVehicle], [Rejection.NotBroken] (the mechanic comes out for a breakdown only), [Rejection.InCave]
+ * (outdoors only; the screen keeps it to outdoor maps), [Rejection.MechanicClosed] outside 06:00 to 20:00, not enough
+ * cash ([mechanicPrice]); [Rejection.TooLate] comes from the wait itself.
+ */
+fun GameState.mechanicRefusal(playerId: String, kind: VehicleKind): Rejection? {
+    val player = player(playerId)
+    val vehicle = player.vehicles[kind]
+    return when {
+        vehicle == null -> Rejection.NoVehicle
+
+        vehicle.leased -> Rejection.LeasedVehicle
+
+        !vehicle.broken -> Rejection.NotBroken(kind)
+
+        player.mining.floor != null -> Rejection.InCave
+
+        !tunables.mechanicOpen(player.clock) -> Rejection.MechanicClosed(
+            opens = tunables.government.town.vehicles.mechanicOpens,
+            closes = tunables.government.town.vehicles.mechanicCloses,
+        )
+
+        else -> mechanicPrice(kind).let {
+            if (player.cash < it) Rejection.NotEnoughCash(needed = it, available = player.cash) else null
+        }
+    }
+}
+
+/**
+ * [Action.CallMechanic]: a mechanic comes to the player and repairs [kind] on the spot (CTL-1005): [mechanicPrice]
+ * ([MoneyFlow.REPAIRS]), [VehicleTunables.mechanicMinutes] waited, no stamina; condition 100, not broken.
+ */
+internal fun GameState.callMechanic(actor: String, kind: VehicleKind): Outcome {
+    mechanicRefusal(actor, kind)?.let { return reject(it) }
+    val vehicle = player(actor).vehicles.getValue(kind)
+    val price = mechanicPrice(kind)
+    val wait = Cost(minutes = tunables.government.town.vehicles.mechanicMinutes, stamina = 0)
+    return spend(wait, actor, active = false) {
+        it.copy(
+            cash = it.cash - price,
+            vehicles = it.vehicles + (kind to vehicle.copy(condition = 100, broken = false)),
+        )
             .flow(MoneyFlow.REPAIRS, -price)
     }
 }
@@ -253,6 +360,7 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
     }
     val vehicle = player.vehicles[kind] ?: return reject(Rejection.NoVehicle)
     tunables.licenseRefusal(player, kind)?.let { return reject(it) }
+    if (vehicle.broken) return reject(Rejection.Broken(kind))
     return Outcome(
         updatePlayer(actor) {
             it.copy(riding = kind, vehicles = it.vehicles + (kind to vehicle.copy(riddenOn = date.day)))
@@ -263,13 +371,15 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
 /**
  * A quarry trip's way ([Action.GoToQuarry], [Action.LeaveQuarry]) by [kind]: the minutes (its row's
  * [VehicleSpec.quarryMinutes], or walking pace when it is worn); or [Rejection.NoVehicle] without that kind, or
- * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004).
+ * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004), or [Rejection.Broken] for a
+ * broken-down one (CTL-1005).
  */
 internal fun GameState.tripBy(player: Player, kind: VehicleKind): Pair<Int, Rejection?> {
     val vehicle = player.vehicles[kind]
     val spec = tunables.vehicleSpec(kind)
     if (vehicle == null || spec == null) return 0 to Rejection.NoVehicle
     tunables.licenseRefusal(player, kind)?.let { return 0 to it }
+    if (vehicle.broken) return 0 to Rejection.Broken(kind)
     val minutes = if (tunables.vehicleWorn(vehicle)) tunables.mining.walkMinutes else spec.quarryMinutes
     return minutes to null
 }
@@ -294,6 +404,81 @@ internal fun Player.vehicleOvernight(day: Int, t: Tunables): Player {
     }
     return copy(vehicles = worn, riding = null)
 }
+
+/**
+ * The breakdown chance in per mille for a vehicle at [condition] ridden by [player] (CTL-1005, D-1502): 0 at
+ * [VehicleTunables.breakdownBelow] and up, else [VehicleTunables.breakdownPermillePerPoint] for each point under it, less
+ * [VehicleTunables.breakdownLaborPermillePerLevel] for each Labor level past 1 (a new player has the doc's curve), never
+ * below 0.
+ */
+fun Tunables.breakdownPermille(player: Player, condition: Int): Int {
+    val numbers = government.town.vehicles
+    val under = numbers.breakdownBelow - condition
+    if (under <= 0) return 0
+    val labor = (player.level(Skill.LABOR) - 1) * numbers.breakdownLaborPermillePerLevel
+    return (under * numbers.breakdownPermillePerPoint - labor).coerceAtLeast(0)
+}
+
+/** A breakdown roll's own stream (CTL-1005): the world seed, the night's [day], the player and the vehicle's kind. */
+internal fun GameState.breakdownSeed(day: Int, playerId: String, kind: VehicleKind): Int = mix(
+    mix(mix(mix(worldSeed, BREAKDOWN_STREAM), day), playerId.fold(BREAKDOWN_STREAM) { h, c -> h * 31 + c.code }),
+    kind.ordinal,
+)
+
+private const val BREAKDOWN_STREAM = 0x0B2E_A4D0
+
+/**
+ * The night's breakdowns (CTL-1005; [NightStep.OVERNIGHT_JOBS], after [vehicleOvernight]'s wear): each vehicle of
+ * [player] ridden on [day], not leased and not broken already, rolls 0..999 from [breakdownSeed] against
+ * [breakdownPermille] at its condition after the wear; below it breaks down ([Vehicle.broken]). Rolled at night so the
+ * day's riding is never cut short. Gives the player and the kinds that broke tonight.
+ */
+internal fun GameState.vehicleBreakdowns(player: Player, day: Int): Pair<Player, List<VehicleKind>> {
+    val broke = player.vehicles.values
+        .filter { it.riddenOn == day && !it.leased && !it.broken }
+        .filter { v ->
+            val chance = tunables.breakdownPermille(player, v.condition)
+            chance > 0 && SeededRandom(breakdownSeed(day, player.id, v.kind)).nextInt(0, 1_000) < chance
+        }
+        .map { it.kind }
+    if (broke.isEmpty()) return player to broke
+    val vehicles = player.vehicles + broke.associateWith { player.vehicles.getValue(it).copy(broken = true) }
+    return player.copy(vehicles = vehicles) to broke
+}
+
+/** True when [player]'s house has a carport that covers their vehicles from storms (CTL-1005: house upgrade 1). */
+fun Tunables.hasCarport(player: Player): Boolean = player.houseLevel >= government.town.vehicles.carportHouseLevel
+
+/**
+ * The condition [player]'s vehicles lose to [storm]'s landfall (CTL-1005): each owned vehicle (not a leased one) loses
+ * [VehicleTunables.typhoonDamage] in a typhoon or [VehicleTunables.superTyphoonDamage] in a super typhoon, never below
+ * 0, unless the house has a carport ([hasCarport]). A vehicle is never lost. Kind -> condition lost; empty when none.
+ */
+fun Tunables.vehicleStormDamage(player: Player, storm: Storm): Map<VehicleKind, Int> {
+    val numbers = government.town.vehicles
+    val damage = when (storm.strength) {
+        StormStrength.TYPHOON -> numbers.typhoonDamage
+        StormStrength.SUPER_TYPHOON -> numbers.superTyphoonDamage
+        else -> 0
+    }
+    if (damage <= 0 || hasCarport(player)) return emptyMap()
+    return player.vehicles.values.filterNot { it.leased }
+        .associate { it.kind to minOf(damage, it.condition) }
+        .filterValues { it > 0 }
+}
+
+/** [player] after [storm]'s landfall on their vehicles ([vehicleStormDamage]). */
+internal fun Tunables.withStormDamage(player: Player, storm: Storm): Player {
+    val damage = vehicleStormDamage(player, storm)
+    if (damage.isEmpty()) return player
+    return player.copy(
+        vehicles = player.vehicles.mapValues { (kind, v) -> v.copy(condition = v.condition - (damage[kind] ?: 0)) },
+    )
+}
+
+/** True when a typhoon or a super typhoon lands with [storm] (CTL-1005: the eve's VEHICLE_STORM notice). */
+internal fun Storm.harmsVehicles(): Boolean =
+    strength == StormStrength.TYPHOON || strength == StormStrength.SUPER_TYPHOON
 
 /**
  * Why [Action.LeaseTricycle] would be refused for [playerId], or null (CTL-1004): the Hardware Store closed,

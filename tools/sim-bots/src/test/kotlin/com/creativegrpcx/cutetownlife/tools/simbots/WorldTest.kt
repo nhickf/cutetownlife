@@ -439,9 +439,9 @@ class WorldTest {
     }
 
     /**
-     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1004's fields (the vehicle table, the license
-     * and fuel numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the night's fuel and
-     * lease). withoutRoutes starts from it.
+     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1005's fields (the vehicle table, the license,
+     * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
+     * night's fuel, lease, breakdowns and storm damage). withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
@@ -460,11 +460,15 @@ class WorldTest {
                 )
             },
         )
-        // CTL-1004 added each night's fuel and lease to the night summary's players.
+        // CTL-1004 added each night's fuel and lease to the night summary's players, CTL-1005 its breakdowns and storm
+        // damage.
         val lastNight = state["lastNight"]?.let { night ->
             if (night !is JsonObject) return@let night
-            val nights =
-                JsonArray(night.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "fuel" - "lease") })
+            val nights = JsonArray(
+                night.getValue("players").jsonArray.map {
+                    JsonObject(it.jsonObject - "fuel" - "lease" - "vehiclesBroke" - "vehicleDamage")
+                },
+            )
             JsonObject(night + ("players" to nights))
         }
         val stripped = state + ("players" to players) + listOfNotNull(lastNight?.let { "lastNight" to it }) +
@@ -2155,7 +2159,10 @@ class WorldTest {
         // CTL-1004: save version 73, each player's lease and leaseEnded (null), the night summary's fuel and lease (0) and the vehicle
         // table's motor rows and fuelHikePercent; no brain buys, leases or rides one, so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "ac5b7eb7844e73b1da54a2ff51892c4a6dbbb5dff3003d896c7d186f31a605c7"
+        // CTL-1005: save version 74, the vehicle tunables' breakdown, repair, mechanic and storm numbers and the night
+        // summary's vehiclesBroke (empty) and vehicleDamage (empty); no brain owns a vehicle, so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
+        const val SOLO_SEED_1_DAY_112 = "4f3075a1201238632b88dcd880bf40df02efa09fbc71b0852a817a75e49e9c84"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

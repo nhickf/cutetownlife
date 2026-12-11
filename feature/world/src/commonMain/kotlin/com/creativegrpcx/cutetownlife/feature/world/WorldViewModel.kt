@@ -7510,6 +7510,12 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.NotLeasing -> "You lease nothing."
 
+    is Rejection.Broken -> "The ${vehicleName(kind).lowercase()} has broken down. Repair it first."
+
+    is Rejection.NotBroken -> "The ${vehicleName(kind).lowercase()} runs fine: no mechanic needed."
+
+    is Rejection.MechanicClosed -> "No mechanic answers now: call from $opens to $closes."
+
     is Rejection.NeedsHouseUpgrade1 -> "Upgrade 1 comes first."
 
     is Rejection.NothingToRepair -> "That tool is like new."

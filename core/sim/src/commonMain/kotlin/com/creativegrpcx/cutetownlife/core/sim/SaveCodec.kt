@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 73
+    const val CURRENT_VERSION = 74
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -116,7 +116,16 @@ object SaveCodec {
         70 to ::vehicleTable,
         71 to ::licenseTest,
         72 to ::motorVehicles,
+        73 to ::breakdowns,
     )
+
+    /**
+     * Version 73 → 74: breakdowns, the mechanic and storms (CTL-1005). No vehicle is broken ([Vehicle.broken] false), the
+     * night summary has no breakdowns or storm damage, and the new numbers in [VehicleTunables] (breakdown chance, motor
+     * repair, mechanic, typhoon damage, the carport's house level) are at their defaults, which the defaults give.
+     * Nothing needs writing.
+     */
+    internal fun breakdowns(state: JsonObject): JsonObject = state
 
     /**
      * Version 72 → 73: the motorcycle and the tricycle (CTL-1004). Nobody leases ([Player.lease] and [Player.leaseEnded] null, no vehicle
