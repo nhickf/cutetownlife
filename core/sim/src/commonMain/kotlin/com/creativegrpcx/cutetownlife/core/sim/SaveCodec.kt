@@ -40,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 75
+    const val CURRENT_VERSION = 76
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -118,7 +118,17 @@ object SaveCodec {
         72 to ::motorVehicles,
         73 to ::breakdowns,
         74 to ::franchise,
+        75 to ::townVehicles,
     )
+
+    /**
+     * Version 75 → 76: the multicab, the jeepney and the professional license (CTL-1010). Nobody has a vehicle on order
+     * ([Player.vehicleOrder] null), no license is [License.professional], saved rows are sold from the Village
+     * ([VehicleSpec.townLevel]) and need no professional license, and the professional test's numbers are at their
+     * defaults, which the defaults give. A saved [VehicleTunables.table] gets the multicab's and the jeepney's default
+     * rows; a saved row of the same kind is kept.
+     */
+    internal fun townVehicles(state: JsonObject): JsonObject = withDefaultVehicleRows(state, VehicleTunables.TOWN_KINDS)
 
     /**
      * Version 74 → 75: the tricycle franchise and passengers (CTL-1008). Nobody holds a franchise ([Player.franchise]
@@ -140,13 +150,17 @@ object SaveCodec {
      * [Vehicle.leased]) and [VehicleTunables.fuelHikePercent] is at its default, which the defaults give. A saved
      * [VehicleTunables.table] gets the motorcycle's and the tricycle's default rows; a saved row of the same kind is kept.
      */
-    internal fun motorVehicles(state: JsonObject): JsonObject {
+    internal fun motorVehicles(state: JsonObject): JsonObject =
+        withDefaultVehicleRows(state, listOf(VehicleKind.MOTORCYCLE, VehicleKind.TRICYCLE))
+
+    /** [state] with [kinds]' default rows added to a saved [VehicleTunables.table]; a saved row of the same kind kept. */
+    private fun withDefaultVehicleRows(state: JsonObject, kinds: List<VehicleKind>): JsonObject {
         val tunables = state["tunables"] as? JsonObject ?: return state
         val government = tunables["government"] as? JsonObject ?: return state
         val town = government["town"] as? JsonObject ?: return state
         val vehicles = town["vehicles"] as? JsonObject ?: return state
         val table = vehicles["table"] as? JsonObject ?: return state
-        val added = listOf(VehicleKind.MOTORCYCLE, VehicleKind.TRICYCLE)
+        val added = kinds
             .filter { it.name !in table }
             .associate { kind ->
                 kind.name to json.encodeToJsonElement(

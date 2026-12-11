@@ -27,6 +27,15 @@ class VehicleTextsTest {
     }
 
     @Test
+    fun theArrivalNotice() {
+        assertEquals(
+            "Your jeepney arrived from the City. It waits at home.",
+            text(NoticeKind.VEHICLE_ARRIVED, "JEEPNEY"),
+        )
+        assertEquals("Your vehicle arrived from the City. It waits at home.", text(NoticeKind.VEHICLE_ARRIVED))
+    }
+
+    @Test
     fun theTyphoonsEve() {
         assertEquals(
             "Typhoon tomorrow: no carport, so your vehicles may be damaged.",

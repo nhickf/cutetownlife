@@ -20,6 +20,12 @@ fun vehicleBrokeNotice(kind: VehicleKind?, condition: Int): String =
     "Your ${kind?.noun() ?: "vehicle"} broke down (condition $condition). Repair it before you ride."
 
 /**
+ * The VEHICLE_ARRIVED notice (CTL-1010): "Your jeepney arrived from the City. It waits at home." Args: the kind's name.
+ */
+fun vehicleArrivedNotice(kind: VehicleKind?): String =
+    "Your ${kind?.noun() ?: "vehicle"} arrived from the City. It waits at home."
+
+/**
  * The VEHICLE_STORM notice on a typhoon's eve (CTL-1005, CTL-1007): "Typhoon tomorrow: park the tricycle at home under
  * the carport." or "Typhoon tomorrow: no carport, so the tricycle may be damaged." With no [kind] (a notice read
  * without the player, or several vehicles) "your vehicles" stands in.

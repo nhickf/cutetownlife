@@ -123,6 +123,9 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.VEHICLE_BROKE ->
         vehicleBrokeNotice(VehicleKind.entries.firstOrNull { it.name == args.arg(0) }, args.number(1).toInt())
 
+    // CTL-1010: a Town vehicle ordered from the City arrived in the night.
+    NoticeKind.VEHICLE_ARRIVED -> vehicleArrivedNotice(VehicleKind.entries.firstOrNull { it.name == args.arg(0) })
+
     NoticeKind.VEHICLE_STORM ->
         vehicleStormNotice(StormStrength.entries.firstOrNull { it.name == args.arg(0) }, args.arg(1) == "true")
 }

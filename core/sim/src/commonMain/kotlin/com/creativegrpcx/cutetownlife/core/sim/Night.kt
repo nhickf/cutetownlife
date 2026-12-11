@@ -75,6 +75,8 @@ data class PlayerNight(
     val fuel: Long = 0,
     /** Tonight's boundary for a leased vehicle (CTL-1004, [leaseTonight]); in [flows] as LEASE. */
     val lease: Long = 0,
+    /** The vehicle ordered from the City that arrived tonight (CTL-1010, [vehicleArrived]); null: none. */
+    val vehicleArrived: VehicleKind? = null,
     /** The vehicles that broke down tonight after a ridden day (CTL-1005, [vehicleBreakdowns]). */
     val vehiclesBroke: List<VehicleKind> = emptyList(),
     /** The condition each vehicle lost to this morning's landfall (CTL-1005, [vehicleStormDamage]); empty: none. */
@@ -312,6 +314,7 @@ private class Night(private val evening: GameState) {
     private val fuel = mutableMapOf<String, Long>()
     private val lease = mutableMapOf<String, Long>()
     private val vehiclesBroke = mutableMapOf<String, List<VehicleKind>>()
+    private val vehiclesArrived = mutableMapOf<String, VehicleKind>()
     private var helperNights: Map<String, HelperNight> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -749,7 +752,13 @@ private class Night(private val evening: GameState) {
                             notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.VEHICLE_BROKE, it.name, condition)
                         }
                     }
-                    rested
+                    // A Town vehicle ordered from the City today is there in the morning (CTL-1010), after the wear.
+                    val (arrivedHome, arrived) = rested.vehicleArrived()
+                    if (arrived != null) {
+                        vehiclesArrived[player.id] = arrived
+                        notify(player.id, NoticeFrom.VILLAGE_HALL, NoticeKind.VEHICLE_ARRIVED, arrived.name)
+                    }
+                    arrivedHome
                 }
                 // A young adult who chose a life of their own moves out (CTL-971).
                 val (moved, movers) = state.withMovedOut()
@@ -1030,6 +1039,7 @@ private class Night(private val evening: GameState) {
                     fuel = fuel[player.id] ?: 0L,
                     lease = lease[player.id] ?: 0L,
                     vehiclesBroke = vehiclesBroke[player.id].orEmpty(),
+                    vehicleArrived = vehiclesArrived[player.id],
                     vehicleDamage = landfall?.let { t.vehicleStormDamage(player, it) }.orEmpty(),
                 )
             },

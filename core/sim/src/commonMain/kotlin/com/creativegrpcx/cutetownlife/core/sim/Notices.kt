@@ -201,6 +201,12 @@ enum class NoticeKind {
     VEHICLE_BROKE,
 
     /**
+     * A Town vehicle ordered from the City arrived in the night (CTL-1010, [vehicleArrived]), from
+     * [NoticeFrom.VILLAGE_HALL]. Args: the [VehicleKind] name.
+     */
+    VEHICLE_ARRIVED,
+
+    /**
      * A typhoon or super typhoon lands tomorrow (CTL-1005): the vehicles not under a carport take damage, from
      * [NoticeFrom.VILLAGE_HALL], to each player who owns a vehicle. Args: the [StormStrength] name, whether the house has a
      * carport ("true" / "false").

@@ -7847,6 +7847,8 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.AlreadyOwnsVehicle -> "You already have a ${vehicleName(kind).lowercase()}."
 
+    is Rejection.VehicleOrdered -> "Your ${vehicleName(kind).lowercase()} comes from the City tomorrow morning."
+
     is Rejection.NotSold -> "Teddy doesn't sell a ${vehicleName(kind).lowercase()} yet."
 
     is Rejection.NoVehicle -> "You have no vehicle of that kind."

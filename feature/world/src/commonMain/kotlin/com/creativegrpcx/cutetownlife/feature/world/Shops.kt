@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.MoneyFlow
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tool
+import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
@@ -775,7 +776,9 @@ fun GameState.storeSheet(player: Player, tab: StoreTab, endingLease: Boolean = f
  * repair row for each owned vehicle below 100 or broken (Disabled with [repairVehicleRefusal]'s words).
  */
 private fun GameState.vehicleRows(player: Player, open: Boolean): List<StoreRow> {
+    // Town vehicles (CTL-1010, ordered from the City) come on screen with CTL-1015; until then only the Village's rows.
     val sold = VehicleKind.entries.mapNotNull { kind -> tunables.vehicleSpec(kind)?.let { kind to it } }
+        .filter { (_, spec) -> spec.townLevel == TownLevel.VILLAGE }
     val buying = sold.flatMap { (kind, spec) ->
         val vehicle = player.vehicles[kind]
         val price = vehiclePrice(kind)
