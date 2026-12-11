@@ -18,8 +18,11 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Upgrade
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
+import com.creativegrpcx.cutetownlife.core.sim.buyVehicleRefusal
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.cooperativeOpen
@@ -34,9 +37,13 @@ import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
 import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
+import com.creativegrpcx.cutetownlife.core.sim.repairVehicleRefusal
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.upgradePrice
+import com.creativegrpcx.cutetownlife.core.sim.vehiclePrice
+import com.creativegrpcx.cutetownlife.core.sim.vehicleRepairPrice
+import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyFactor
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleBuyTotal
 import com.creativegrpcx.cutetownlife.core.sim.wholesaleSellFactor
@@ -457,6 +464,12 @@ sealed interface StoreItem {
     /** The scorched kitchen's repair (CTL-966): Action.RepairKitchen, shown only while scorched. */
     data object RepairKitchen : StoreItem
 
+    /** The bicycle (CTL-1001): Action.BuyVehicle. */
+    data class Vehicle(val kind: VehicleKind) : StoreItem
+
+    /** The bicycle's repair (CTL-1001): Action.RepairVehicle, shown while it is owned and below 100. */
+    data object RepairVehicle : StoreItem
+
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
 }
@@ -613,7 +626,7 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
                 "Buy",
                 owned = player.owns(Upgrade.FIRE_EXTINGUISHER),
             ).copy(sprite = EXTINGUISHER_SPRITE),
-        ) + listOfNotNull(
+        ) + bicycleRows(player, open) + listOfNotNull(
             // CTL-966: while the kitchen is scorched, its repair (Disabled with the engine's refusal in words).
             player.scorched?.let {
                 val price = kitchenRepairPrice()
@@ -713,6 +726,65 @@ fun GameState.storeSheet(player: Player, tab: StoreTab): StoreSheet {
     )
 }
 
+/** The bicycle's picture on its store row (an existing atlas sprite; no new art). */
+internal const val BICYCLE_SPRITE = "Upgrade/Extinguisher"
+
+/** "30 kg · 12 min across the village": the bicycle's line, from the tunables. */
+internal fun Tunables.bicycleLine(): String {
+    val v = government.town.vehicles
+    return "${v.bicycleCargoKg} kg · ${v.bicycleCrossMinutes} min across the village"
+}
+
+/**
+ * The bicycle's Hardware Store rows (CTL-1001): **Buy · ₱1,200** (Disabled with [buyVehicleRefusal]'s words, "Owned"
+ * once owned), and while owned below 100 condition **Repair · ₱120** (Disabled with [repairVehicleRefusal]'s words).
+ */
+private fun GameState.bicycleRows(player: Player, open: Boolean): List<StoreRow> {
+    val kind = VehicleKind.BICYCLE
+    val vehicle = player.vehicle
+    val price = vehiclePrice(kind)
+    val buy = if (vehicle != null) {
+        StoreRow(
+            StoreItem.Vehicle(kind),
+            "Bicycle",
+            tunables.bicycleLine(),
+            pesos(price),
+            "Owned",
+            enabled = false,
+            sprite = BICYCLE_SPRITE,
+        )
+    } else {
+        val refusal = buyVehicleRefusal(player.id, kind)
+        StoreRow(
+            StoreItem.Vehicle(kind),
+            "Bicycle",
+            tunables.bicycleLine(),
+            pesos(price),
+            "Buy · ${pesos(price)}",
+            enabled = open && refusal == null,
+            income = daysOfIncome(price, dailyIncome(player)),
+            note = refusal?.message(),
+            sprite = BICYCLE_SPRITE,
+        )
+    }
+    val repair = vehicle?.takeIf { it.condition < 100 }?.let {
+        val repairPrice = vehicleRepairPrice(it.kind)
+        val refusal = repairVehicleRefusal(player.id)
+        StoreRow(
+            StoreItem.RepairVehicle,
+            "Repair bicycle",
+            "Condition ${it.condition}%",
+            pesos(repairPrice),
+            "Repair · ${pesos(repairPrice)}",
+            enabled = refusal == null,
+            condition = it.condition,
+            worn = tunables.vehicleWorn(it),
+            note = refusal?.message(),
+        )
+    }
+    return listOfNotNull(buy, repair)
+}
+
 /** House upgrade 2's button before upgrade 1 is owned (CTL-828). */
 internal const val HOUSE_NEEDS_UPGRADE_1 = "Needs upgrade 1"
 
@@ -756,7 +828,7 @@ internal fun GameState.dailyIncome(player: Player): Long? {
 private val MoneyFlow.isOperating: Boolean
     get() = !isLoanPrincipal && this != MoneyFlow.UPGRADES && this != MoneyFlow.ANIMALS &&
         this != MoneyFlow.JOIN_GRANT && this != MoneyFlow.FURNITURE && this != MoneyFlow.JEWELRY &&
-        this != MoneyFlow.DONATION
+        this != MoneyFlow.DONATION && this != MoneyFlow.VEHICLES
 
 /** "≈ 12 days of income", rounded up; null without an income to measure. */
 internal fun daysOfIncome(price: Long, daily: Long?): String? {

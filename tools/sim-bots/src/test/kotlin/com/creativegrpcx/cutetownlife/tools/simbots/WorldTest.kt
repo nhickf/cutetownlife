@@ -428,8 +428,33 @@ class WorldTest {
         assertEquals(BEFORE_CTL_1000, sha256(withoutRoutes(root).toString()))
     }
 
+    @Test
+    fun theBicycleLeavesTheBrainsPlayAsItWas() {
+        // CTL-1001: no brain buys, rides or repairs a vehicle; the save differs only by each player's vehicle (null),
+        // the town tunables' vehicles and version 70: without them it is byte for byte CTL-1000's (BEFORE_CTL_1001).
+        val solo = Scenarios.named("solo")
+        val state = World(solo.actors, seed = 1).apply { play(GameDate.DAYS_PER_YEAR) }.state
+        val root = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject
+        assertEquals(BEFORE_CTL_1001, sha256(withoutVehicles(root).toString()))
+    }
+
+    /** [root] (a save) as version 69 wrote it: none of CTL-1001's fields. withoutRoutes starts from it. */
+    private fun withoutVehicles(root: JsonObject): JsonObject {
+        val state = root.getValue("state").jsonObject
+        val tunables = state.getValue("tunables").jsonObject
+        val government = tunables.getValue("government").jsonObject
+        val town = JsonObject(government.getValue("town").jsonObject - "vehicles")
+        val players = JsonArray(
+            state.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "vehicle") },
+        )
+        val stripped = state + ("players" to players) +
+            ("tunables" to JsonObject(tunables + ("government" to JsonObject(government + ("town" to town)))))
+        return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
+    }
+
     /** [root] (a save) as version 68 wrote it: none of CTL-1000's fields. withoutFair starts from it. */
-    private fun withoutRoutes(root: JsonObject): JsonObject {
+    private fun withoutRoutes(newer: JsonObject): JsonObject {
+        val root = withoutVehicles(newer)
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val government = tunables.getValue("government").jsonObject
@@ -2098,7 +2123,13 @@ class WorldTest {
         // CTL-1000: save version 69 and the town tunables' routes (read only; no brain reads them), so the play is
         // unchanged (theRegionMapLeavesTheBrainsPlayAsItWas: without them the save hashes to CTL-998's, BEFORE_CTL_1000).
         // withoutFair strips them first since then.
-        const val SOLO_SEED_1_DAY_112 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
+        // CTL-1001: save version 70, each player's vehicle (null) and the town tunables' vehicles; no brain buys or
+        // rides one, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas: without them the save hashes to
+        // CTL-1000's, BEFORE_CTL_1001). withoutRoutes strips them first since then.
+        const val SOLO_SEED_1_DAY_112 = "cd8cea4264b4426fe61efb6c71b7246acc3e70563676b1d53abb3ebd8e9f12fd"
+
+        /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
+        const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
 
         /** CTL-998's pin (the save before the region map), given back without CTL-1000's fields. */
         const val BEFORE_CTL_1000 = "7b05a68031701a88432520a12547ef52f7c90fbd6f1ec0204e7a4fd5a97f6927"

@@ -456,6 +456,8 @@ data class Player(
     val scorched: Scorch? = null,
     /** The day ([GameDate.day]) of the player's last accepted [Action.Cook] (CTL-965); null: never cooked. */
     val cookedOn: Int? = null,
+    /** The player's vehicle (CTL-1001, [Vehicle]); null: none. */
+    val vehicle: Vehicle? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -867,11 +869,26 @@ sealed interface Action {
 
     /** Go to the quarry: by jeep for the fare, or on foot ([walk]) for longer. */
     @Serializable
-    data class GoToQuarry(val walk: Boolean = false) : Action
+    data class GoToQuarry(val walk: Boolean = false, val by: VehicleKind? = null) : Action
 
     /** Come back from the quarry to the village, as [GoToQuarry] went (out of the cave first). */
     @Serializable
-    data class LeaveQuarry(val walk: Boolean = false) : Action
+    data class LeaveQuarry(val walk: Boolean = false, val by: VehicleKind? = null) : Action
+
+    /**
+     * Buy a [kind] of vehicle at the Hardware Store (CTL-1001): [Tunables.vehiclePrice] after inflation
+     * ([MoneyFlow.VEHICLES]), an errand. One vehicle a player for now.
+     */
+    @Serializable
+    data class BuyVehicle(val kind: VehicleKind) : Action
+
+    /** Get on ([on] true) or off the player's vehicle (CTL-1001); no clock, no stamina. Getting on marks today ridden. */
+    @Serializable
+    data class RideVehicle(val on: Boolean) : Action
+
+    /** Repair the player's vehicle at the Hardware Store, back to condition 100 (CTL-1001, [MoneyFlow.REPAIRS]). */
+    @Serializable
+    data object RepairVehicle : Action
 
     /** Swing at one of today's open-quarry rock nodes. */
     @Serializable
@@ -1391,6 +1408,18 @@ sealed interface Rejection {
     /** The Hardware Store is closed (it takes visits from 08:00 that end by 18:00). */
     @Serializable
     data object HardwareStoreClosed : Rejection
+
+    /** The player already holds a vehicle, a [kind] (CTL-1001; one a player for now). */
+    @Serializable
+    data class AlreadyOwnsVehicle(val kind: VehicleKind) : Rejection
+
+    /** The player has no vehicle of the kind needed (CTL-1001). */
+    @Serializable
+    data object NoVehicle : Rejection
+
+    /** The vehicle is in full condition: nothing to repair (CTL-1001). */
+    @Serializable
+    data object NotWorn : Rejection
 
     /** An early harvest needs a growing crop on [plot]. */
     @Serializable
@@ -2687,9 +2716,15 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         Action.BuyBackpack -> state.buyBackpack(actor)
 
-        is Action.GoToQuarry -> state.goToQuarry(actor, action.walk)
+        is Action.GoToQuarry -> state.goToQuarry(actor, action.walk, action.by)
 
-        is Action.LeaveQuarry -> state.leaveQuarry(actor, action.walk)
+        is Action.BuyVehicle -> state.buyVehicle(actor, action.kind)
+
+        is Action.RideVehicle -> state.rideVehicle(actor, action.on)
+
+        Action.RepairVehicle -> state.repairVehicle(actor)
+
+        is Action.LeaveQuarry -> state.leaveQuarry(actor, action.walk, action.by)
 
         Action.MineNode -> state.mineNode(actor)
 

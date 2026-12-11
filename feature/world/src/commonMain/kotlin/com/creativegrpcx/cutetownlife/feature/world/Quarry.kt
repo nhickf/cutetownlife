@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.deliveryPrice
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.quarryPassPrice
 import com.creativegrpcx.cutetownlife.core.sim.swingCost
+import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
@@ -144,7 +145,14 @@ fun passDeskVerb(): InReach = InReach(Verb.Pass)
  * The trip sheet (D-1102): going or [leaving], by **Jeep or tricycle** ([jeep]: fare and time) or **Walk** ([walk]);
  * the jeep is [canJeep] only while the cash covers the fare.
  */
-data class TravelSheet(val leaving: Boolean, val jeep: String, val walk: String, val canJeep: Boolean) {
+data class TravelSheet(
+    val leaving: Boolean,
+    val jeep: String,
+    val walk: String,
+    val canJeep: Boolean,
+    /** "Bicycle · 25 min · free" (CTL-1001; "Bicycle · 60 min · free · worn"), null without a bicycle. */
+    val bicycle: String? = null,
+) {
     /** The sheet's title. */
     val title: String get() = if (leaving) "Back to the village" else "To the quarry"
 }
@@ -158,6 +166,11 @@ fun GameState.travelSheet(player: Player): TravelSheet {
         jeep = "Jeep or tricycle · ${pesos(fare)} · ${m.tripMinutes} min",
         walk = "Walk · free · ${m.walkMinutes} min",
         canJeep = player.cash >= fare,
+        bicycle = player.vehicle?.let { v ->
+            val worn = tunables.vehicleWorn(v)
+            val minutes = if (worn) m.walkMinutes else tunables.government.town.vehicles.bicycleQuarryMinutes
+            "Bicycle · $minutes min · free" + if (worn) " · worn" else ""
+        },
     )
 }
 

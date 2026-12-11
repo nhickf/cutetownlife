@@ -17,6 +17,9 @@ import com.creativegrpcx.cutetownlife.core.ui.xpSources
 enum class BagTab(val label: String) {
     Food("Food"),
     Skills("Skills"),
+
+    /** The bicycle: condition, Ride / Get off, repair (CTL-1001). */
+    Vehicle("Vehicle"),
 }
 
 /**

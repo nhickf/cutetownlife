@@ -85,6 +85,7 @@ internal fun BagSheetView(
     sheet: BagSheet,
     skills: SkillsPanel?,
     atlas: Atlas = Atlas.Placeholder,
+    vehicle: VehiclePanel? = null,
     onAction: (WorldAction) -> Unit,
 ) {
     val scale = CuteTown.scale
@@ -103,6 +104,10 @@ internal fun BagSheetView(
     ) {
         if (sheet.tab == BagTab.Skills && skills != null) {
             SkillsContent(skills, onAction)
+            return@AdaptiveSheet
+        }
+        if (sheet.tab == BagTab.Vehicle && vehicle != null) {
+            VehicleContent(vehicle, onAction)
             return@AdaptiveSheet
         }
         PixelText(sheet.meals, color = colors.textSecondary)

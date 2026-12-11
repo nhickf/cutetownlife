@@ -234,7 +234,8 @@ val Player.houseLevel: Int get() = if (houseUpgrade2) {
 /**
  * What [player]'s property is worth today, for the land tax: the house ([Tunables.starterHouseValue], plus house
  * upgrade 1's and upgrade 2's prices), the stall display, the ice box, the door lock and the fire extinguisher
- * (CTL-965) at their price, and each tool held at its tier's price, after inflation. Plot leases and animals aren't
+ * (CTL-965) at their price, each tool held at its tier's price and a vehicle at [VehicleTunables.valuePercent] of its
+ * price (CTL-1001), after inflation. Plot leases and animals aren't
  * property.
  */
 fun GameState.propertyValue(player: Player): Long {
@@ -246,7 +247,8 @@ fun GameState.propertyValue(player: Player): Long {
     }.sumOf { t.price(it) }
     // A rod counts only when held: everyone has a watering can and a hoe, not everyone fishes.
     val tools = Tool.entries.filter { it != Tool.ROD || player.holdsRod }.sumOf { t.toolPrice(it, player.tool(it)) }
-    return inflated(house + upgrades + tools)
+    val vehicle = player.vehicle?.let { t.vehicleValue(it.kind) } ?: 0L
+    return inflated(house + upgrades + tools + vehicle)
 }
 
 /** [player]'s land tax for a season: [Tunables.landTaxPermille] of the [propertyValue], rounded half up. */

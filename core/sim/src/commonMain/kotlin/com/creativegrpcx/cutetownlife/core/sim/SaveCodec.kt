@@ -38,7 +38,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 69
+    const val CURRENT_VERSION = 70
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -110,7 +110,14 @@ object SaveCodec {
         66 to ::legacyProjects,
         67 to ::regionalFair,
         68 to ::regionMap,
+        69 to ::bicycle,
     )
+
+    /**
+     * Version 69 → 70: the bicycle (CTL-1001). Nobody owns a vehicle ([Player.vehicle] null) and the vehicle tunables
+     * ([TownTunables.vehicles]) are at their defaults, which the defaults give. Nothing needs writing.
+     */
+    internal fun bicycle(state: JsonObject): JsonObject = state
 
     /**
      * Version 68 → 69: the region map (CTL-1000). The routes ([TownTunables.routes]) at their defaults, which the

@@ -210,11 +210,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v69.json is world-v68.json as version 69 writes it (CTL-1000's routes at their defaults).
+        val loaded = load("world-v69.json")
+        assertEquals(69, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(70, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v69 -> 70 migration (CTL-1001): nobody owns a vehicle, the vehicle numbers at their defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.players.all { it.vehicle == null })
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion68SaveLoads() {
         // world-v68.json is world-v67.json as version 68 writes it (CTL-998's fields at their defaults: no fair entries).
         val loaded = load("world-v68.json")
         assertEquals(68, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(69, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v68 -> 69 migration (CTL-1000): the routes at their defaults.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

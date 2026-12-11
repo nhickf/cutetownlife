@@ -305,11 +305,14 @@ internal fun GameState.buyBackpack(actor: String): Outcome {
 /**
  * [Action.GoToQuarry]: the jeep there ([MiningTunables.tripMinutes], [MiningTunables.tripFare], [MoneyFlow.FARES]) or
  * on foot ([MiningTunables.walkMinutes]); it needs the quarry road and the pass. A new trip carries nothing yet.
+ * [by] a vehicle (CTL-1001): free, [VehicleTunables.bicycleQuarryMinutes] (walking pace when worn), today marked ridden;
+ * [Rejection.NoVehicle] without that kind. [by] wins over [walk].
  */
-internal fun GameState.goToQuarry(actor: String, walk: Boolean): Outcome {
+internal fun GameState.goToQuarry(actor: String, walk: Boolean, by: VehicleKind? = null): Outcome {
     val player = player(actor)
     val m = tunables.mining
-    val fare = if (walk) 0L else inflated(m.tripFare)
+    val fare = if (walk || by != null) 0L else inflated(m.tripFare)
+    val (byMinutes, noVehicle) = if (by != null) tripBy(player, by) else (0 to null)
     return when {
         TownProject.QUARRY_ROAD !in projects -> reject(Rejection.QuarryClosed)
 
@@ -319,28 +322,43 @@ internal fun GameState.goToQuarry(actor: String, walk: Boolean): Outcome {
 
         player.mining.atQuarry -> reject(Rejection.AlreadyAtQuarry)
 
+        noVehicle != null -> reject(noVehicle)
+
         player.cash < fare -> reject(Rejection.NotEnoughCash(needed = fare, available = player.cash))
 
-        else -> spend(Cost(if (walk) m.walkMinutes else m.tripMinutes, 0), actor) {
-            it.copy(cash = it.cash - fare, mining = it.mining.copy(atQuarry = true, trip = emptyMap()))
-                .flow(MoneyFlow.FARES, -fare)
+        else -> spend(Cost(tripMinutes(walk, by, byMinutes), 0), actor) {
+            val arrived = it.copy(cash = it.cash - fare, mining = it.mining.copy(atQuarry = true, trip = emptyMap()))
+            (if (by != null) arrived.ridden(date.day) else arrived).flow(MoneyFlow.FARES, -fare)
         }
     }
 }
 
+/** A quarry trip's minutes: by vehicle [byMinutes], else on foot or by jeep. */
+private fun GameState.tripMinutes(walk: Boolean, by: VehicleKind?, byMinutes: Int): Int = when {
+    by != null -> byMinutes
+    walk -> tunables.mining.walkMinutes
+    else -> tunables.mining.tripMinutes
+}
+
 /** [Action.LeaveQuarry]: back to the village as [goToQuarry] came, out of the cave first; the trip is over. */
-internal fun GameState.leaveQuarry(actor: String, walk: Boolean): Outcome {
+internal fun GameState.leaveQuarry(actor: String, walk: Boolean, by: VehicleKind? = null): Outcome {
     val player = player(actor)
     val m = tunables.mining
-    val fare = if (walk) 0L else inflated(m.tripFare)
+    val fare = if (walk || by != null) 0L else inflated(m.tripFare)
+    val (byMinutes, noVehicle) = if (by != null) tripBy(player, by) else (0 to null)
     return when {
         !player.mining.atQuarry -> reject(Rejection.NotAtQuarry)
 
+        noVehicle != null -> reject(noVehicle)
+
         player.cash < fare -> reject(Rejection.NotEnoughCash(needed = fare, available = player.cash))
 
-        else -> spend(Cost(if (walk) m.walkMinutes else m.tripMinutes, 0), actor) {
-            it.copy(cash = it.cash - fare, mining = it.mining.copy(atQuarry = false, floor = null, trip = emptyMap()))
-                .flow(MoneyFlow.FARES, -fare)
+        else -> spend(Cost(tripMinutes(walk, by, byMinutes), 0), actor) {
+            val left = it.copy(
+                cash = it.cash - fare,
+                mining = it.mining.copy(atQuarry = false, floor = null, trip = emptyMap()),
+            )
+            (if (by != null) left.ridden(date.day) else left).flow(MoneyFlow.FARES, -fare)
         }
     }
 }

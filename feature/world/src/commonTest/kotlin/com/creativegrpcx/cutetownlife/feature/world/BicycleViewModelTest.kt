@@ -1,0 +1,295 @@
+package com.creativegrpcx.cutetownlife.feature.world
+
+import com.creativegrpcx.cutetownlife.core.data.GameRepository
+import com.creativegrpcx.cutetownlife.core.data.NewGame
+import com.creativegrpcx.cutetownlife.core.designsystem.ToastType
+import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.render.Tile
+import com.creativegrpcx.cutetownlife.core.sim.Action
+import com.creativegrpcx.cutetownlife.core.sim.Outcome
+import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.Role
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.Vehicle
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
+import com.creativegrpcx.cutetownlife.core.sim.build
+import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+/** The bicycle on screen (CTL-1001, D-1502): the store, the Vehicle tab, riding, the trip sheet and the HUD chip. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BicycleViewModelTest {
+    @BeforeTest
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun reset() = Dispatchers.resetMain()
+
+    private class Recording(private val fake: FakeGameRepository) : GameRepository by fake {
+        val sent = mutableListOf<Action>()
+
+        override suspend fun act(action: Action): Outcome? {
+            if (action !is Action.ClaimDailyGoal) sent += action
+            return fake.act(action)
+        }
+    }
+
+    private val fake = FakeGameRepository()
+    private val game = Recording(fake)
+
+    @BeforeTest
+    fun aNewWorker() = runTest {
+        fake.newGame(1, NewGame(role = Role.WORKER))
+        fake.update {
+            it.copy(players = it.players.map { p -> if (p.human) p.copy(stamina = 500, cash = 5_000) else p })
+        }
+    }
+
+    private fun TestScope.world(): WorldViewModel {
+        val viewModel = WorldViewModel(slot = 1, game = game, resources = TestMaps)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        return viewModel
+    }
+
+    private val WorldViewModel.ui get() = state.value
+    private val player get() = fake.game.value!!.player
+    private val tunables get() = fake.game.value!!.state.tunables
+
+    private fun human(change: (Player) -> Player) {
+        fake.update { s -> s.copy(players = s.players.map { if (it.human) change(it) else it }) }
+    }
+
+    private fun bike(condition: Int = 100, riding: Boolean = false) =
+        human { it.copy(vehicle = Vehicle(VehicleKind.BICYCLE, condition = condition, riding = riding)) }
+
+    private suspend fun at(clock: Clock) {
+        game.act(Action.Wait(clock.minutes - player.clock.minutes))
+        game.sent.clear()
+    }
+
+    @Test
+    fun theStoreSellsTheBicycleAndSaysOwnedAfterwards() = runTest {
+        at(Clock.at(9, 0))
+        val world = world()
+        world.onAction(WorldAction.Moved(Tile(4, 0)))
+        assertEquals("hardware-store", world.ui.map?.id)
+        world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.Shop)
+        val row = assertNotNull(world.ui.store).rows.single { it.item == StoreItem.Vehicle(VehicleKind.BICYCLE) }
+        assertEquals("Bicycle", row.name)
+        assertEquals("30 kg · 12 min across the village", row.line)
+        assertEquals("Buy · ₱1,200", row.action)
+        assertTrue(row.enabled)
+
+        val cash = player.cash
+        world.onAction(WorldAction.BuyAtStore(row.item))
+        assertEquals(Action.BuyVehicle(VehicleKind.BICYCLE), game.sent.last())
+        assertEquals(cash - 1_200, player.cash)
+        assertEquals(VehicleKind.BICYCLE, player.vehicle?.kind)
+        val owned = assertNotNull(world.ui.store).rows.single { it.item == StoreItem.Vehicle(VehicleKind.BICYCLE) }
+        assertEquals("Owned", owned.action)
+        assertFalse(owned.enabled)
+        // At 100 there is nothing to repair.
+        assertTrue(world.ui.store!!.rows.none { it.item == StoreItem.RepairVehicle })
+    }
+
+    @Test
+    fun theBuyRowIsDisabledWithTheEnginesWordsWhenCashIsShort() = runTest {
+        at(Clock.at(9, 0))
+        human { it.copy(cash = 500) }
+        val sheet = fake.game.value!!.state.storeSheet(player, StoreTab.Tools)
+        val row = sheet.rows.single { it.item == StoreItem.Vehicle(VehicleKind.BICYCLE) }
+        assertFalse(row.enabled)
+        assertEquals("That costs ₱1,200; you have ₱500.", row.note)
+    }
+
+    @Test
+    fun aWornBicycleHasARepairRowThatRestoresIt() = runTest {
+        at(Clock.at(9, 0))
+        bike(condition = 40)
+        val world = world()
+        world.onAction(WorldAction.Moved(Tile(4, 0)))
+        world.onAction(WorldAction.Use)
+        world.onAction(WorldAction.Shop)
+        val repair = assertNotNull(world.ui.store).rows.single { it.item == StoreItem.RepairVehicle }
+        assertEquals("Repair · ₱120", repair.action)
+        assertTrue(repair.worn)
+        val cash = player.cash
+        world.onAction(WorldAction.BuyAtStore(StoreItem.RepairVehicle))
+        assertEquals(Action.RepairVehicle, game.sent.last())
+        assertEquals(100, player.vehicle?.condition)
+        assertEquals(cash - 120, player.cash)
+    }
+
+    @Test
+    fun theVehicleTabModel() = runTest {
+        at(Clock.at(9, 0))
+        val state = fake.game.value!!.state
+        assertEquals(
+            VehiclePanel(empty = "No vehicle yet. Teddy sells bicycles at the Hardware Store."),
+            state.vehiclePanel(player, indoors = false),
+        )
+
+        bike(condition = 86)
+        val s = fake.game.value!!.state
+        val outdoors = s.vehiclePanel(player, indoors = false)
+        assertEquals("Bicycle", outdoors.name)
+        assertEquals("Condition 86%", outdoors.conditionLine)
+        assertEquals("30 kg · 12 min across the village", outdoors.line)
+        assertNull(outdoors.wornLine)
+        assertEquals("Repair at the Hardware Store · ₱120", outdoors.repairLine)
+        assertEquals("Ride", outdoors.action)
+        assertTrue(outdoors.canAct)
+
+        val indoors = s.vehiclePanel(player, indoors = true)
+        assertEquals("Ride outdoors", indoors.action)
+        assertFalse(indoors.canAct)
+
+        bike(condition = 40, riding = true)
+        val worn = fake.game.value!!.state.vehiclePanel(player, indoors = true)
+        assertEquals("Worn: repair it to ride fast", worn.wornLine)
+        assertEquals("Get off", worn.action, "getting off always works")
+        assertTrue(worn.canAct)
+
+        bike(condition = 100)
+        assertNull(fake.game.value!!.state.vehiclePanel(player, indoors = false).repairLine)
+    }
+
+    @Test
+    fun theBagsVehicleTabRidesAndGetsOff() = runTest {
+        at(Clock.at(9, 0))
+        bike()
+        val world = world()
+        world.onAction(WorldAction.OpenBag)
+        world.onAction(WorldAction.ChooseBagTab(BagTab.Vehicle))
+        assertEquals("Ride", assertNotNull(world.ui.vehicle).action)
+
+        world.onAction(WorldAction.Ride(true))
+        assertEquals(Action.RideVehicle(true), game.sent.last())
+        assertTrue(player.vehicle!!.riding)
+        assertEquals("Get off", world.ui.vehicle?.action)
+        assertEquals("On the bicycle: 12 min across the village.", world.ui.toast?.message)
+        assertEquals(ToastType.Positive, world.ui.toast?.type)
+
+        world.onAction(WorldAction.Ride(false))
+        assertEquals(Action.RideVehicle(false), game.sent.last())
+        assertFalse(player.vehicle!!.riding)
+        // The first ride's toast shows once.
+        world.onAction(WorldAction.ToastShown)
+        world.onAction(WorldAction.Ride(true))
+        assertNull(world.ui.toast)
+    }
+
+    @Test
+    fun theHudChipAndTheWalkerSpeedFollowRiding() = runTest {
+        at(Clock.at(9, 0))
+        bike()
+        val world = world()
+        assertFalse(world.ui.hud!!.riding)
+        assertEquals(1f, world.ui.hud!!.speedFactor)
+        world.onAction(WorldAction.Ride(true))
+        assertTrue(world.ui.hud!!.riding)
+        assertEquals(20f / 12f, world.ui.hud!!.speedFactor)
+
+        // Worn: still on the bicycle, but at walking pace.
+        bike(condition = 40, riding = true)
+        assertTrue(world.ui.hud!!.riding)
+        assertEquals(1f, world.ui.hud!!.speedFactor)
+    }
+
+    @Test
+    fun ridingSendsOneWalkForEveryTenTilesAndWalkingEverySix() = runTest {
+        at(Clock.at(9, 0))
+        bike(riding = true)
+        assertEquals(10, tilesPerWalk(player, tunables))
+        val world = world()
+        repeat(9) { world.step(it) }
+        assertEquals(0, game.sent.count { it is Action.Walk })
+        world.step(9)
+        assertEquals(1, game.sent.count { it is Action.Walk })
+
+        // Worn: six tiles a walk, counted from the last Walk.
+        bike(condition = 40, riding = true)
+        assertEquals(6, tilesPerWalk(player, tunables))
+        repeat(5) { world.step(it) }
+        assertEquals(1, game.sent.count { it is Action.Walk })
+        world.step(5)
+        assertEquals(2, game.sent.count { it is Action.Walk })
+    }
+
+    @Test
+    fun onFootOrWithoutABicycleItIsSixTiles() = runTest {
+        assertEquals(6, tilesPerWalk(player, tunables))
+        bike()
+        assertEquals(6, tilesPerWalk(player, tunables), "owned but not ridden")
+        assertEquals(TILES_PER_WALK_MINUTE, tilesPerWalk(player, tunables))
+    }
+
+    @Test
+    fun enteringARoomGetsYouOff() = runTest {
+        at(Clock.at(9, 0))
+        bike(riding = true)
+        val world = world()
+        world.onAction(WorldAction.Moved(Tile(4, 0)))
+        assertEquals("hardware-store", world.ui.map?.id)
+        assertTrue(game.sent.contains(Action.RideVehicle(false)))
+        assertFalse(player.vehicle!!.riding)
+        assertFalse(world.ui.hud!!.riding)
+
+        // Indoors the bag's Ride is disabled with its reason, and a tap toasts it.
+        world.onAction(WorldAction.OpenBag)
+        world.onAction(WorldAction.ChooseBagTab(BagTab.Vehicle))
+        assertEquals("Ride outdoors", world.ui.vehicle?.action)
+        assertFalse(world.ui.vehicle!!.canAct)
+        game.sent.clear()
+        world.onAction(WorldAction.Ride(true))
+        assertTrue(game.sent.none { it is Action.RideVehicle })
+        assertEquals("Ride outdoors", world.ui.toast?.message)
+    }
+
+    @Test
+    fun theTripSheetOffersTheBicycleFor25MinutesAndNoFare() = runTest {
+        fake.update { it.build(TownProject.QUARRY_ROAD) }
+        human { it.copy(mining = it.mining.copy(pass = true)) }
+        bike()
+        at(Clock.at(6, 0))
+        val world = world()
+        world.onAction(WorldAction.Moved(Tile(13, 4)))
+        assertEquals(Verb.Travel, world.ui.inReach?.verb)
+        world.onAction(WorldAction.Use)
+        assertEquals("Bicycle · 25 min · free", assertNotNull(world.ui.travel).bicycle)
+
+        val cash = player.cash
+        world.onAction(WorldAction.Travel(walk = false, by = VehicleKind.BICYCLE))
+        assertEquals(Action.GoToQuarry(walk = false, by = VehicleKind.BICYCLE), game.sent.last())
+        assertEquals("quarry", world.ui.map?.id)
+        assertEquals(Clock.at(6, 25), player.clock)
+        assertEquals(cash, player.cash, "no fare")
+    }
+
+    @Test
+    fun aWornBicycleTakesTheWalkingTimeOnTheSheet() = runTest {
+        at(Clock.at(6, 0))
+        assertNull(fake.game.value!!.state.travelSheet(player).bicycle)
+        bike(condition = 30)
+        assertEquals("Bicycle · 60 min · free · worn", fake.game.value!!.state.travelSheet(player).bicycle)
+    }
+
+    /** One tile crossed: alternates between two open village tiles, distinct each call. */
+    private fun WorldViewModel.step(i: Int) = onAction(WorldAction.Moved(if (i % 2 == 0) Tile(13, 3) else Tile(13, 4)))
+}
