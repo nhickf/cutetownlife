@@ -439,9 +439,9 @@ class WorldTest {
     }
 
     /**
-     * [root] (a save) as version 69 wrote it: none of CTL-1001's, CTL-1002's or CTL-1003's fields (the vehicle table and
-     * the license numbers, each player's vehicles, riding and license, the quarry trip's cargo). withoutRoutes starts
-     * from it.
+     * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1004's fields (the vehicle table, the license
+     * and fuel numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the night's fuel and
+     * lease). withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
@@ -453,13 +453,21 @@ class WorldTest {
                 // CTL-1002 renamed the field to vehicles (with riding) and added the trip's cargo to mining.
                 val player = it.jsonObject
                 val mining = JsonObject(player.getValue("mining").jsonObject - "tripCargoKg")
-                // CTL-1003 added the license and the day of the last test.
+                // CTL-1003 added the license and the day of the last test; CTL-1004 the lease and leaseEnded.
                 JsonObject(
-                    player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" + ("mining" to mining),
+                    player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" - "lease" -
+                        "leaseEnded" + ("mining" to mining),
                 )
             },
         )
-        val stripped = state + ("players" to players) +
+        // CTL-1004 added each night's fuel and lease to the night summary's players.
+        val lastNight = state["lastNight"]?.let { night ->
+            if (night !is JsonObject) return@let night
+            val nights =
+                JsonArray(night.getValue("players").jsonArray.map { JsonObject(it.jsonObject - "fuel" - "lease") })
+            JsonObject(night + ("players" to nights))
+        }
+        val stripped = state + ("players" to players) + listOfNotNull(lastNight?.let { "lastNight" to it }) +
             ("tunables" to JsonObject(tunables + ("government" to JsonObject(government + ("town" to town)))))
         return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
     }
@@ -2144,7 +2152,10 @@ class WorldTest {
         // CTL-1003: save version 72, each player's license and licenseTestedOn (null) and the vehicle tunables' license
         // numbers; no brain takes the test, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them
         // too: the save still hashes to BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "1f5de18794e9570b96b428d66e5b44fa0fe7cbaf744f60a98ec846c31d5fa1e0"
+        // CTL-1004: save version 73, each player's lease and leaseEnded (null), the night summary's fuel and lease (0) and the vehicle
+        // table's motor rows and fuelHikePercent; no brain buys, leases or rides one, so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001).
+        const val SOLO_SEED_1_DAY_112 = "ac5b7eb7844e73b1da54a2ff51892c4a6dbbb5dff3003d896c7d186f31a605c7"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

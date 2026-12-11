@@ -71,6 +71,10 @@ data class PlayerNight(
     val helpers: HelperNight? = null,
     /** The board trades this player made with other players today (CTL-989), for "Between players". */
     val boardTrades: List<BoardTrade> = emptyList(),
+    /** Tonight's fuel for the motor vehicles ridden today (CTL-1004, [fuelTonight]); in [flows] as FUEL. */
+    val fuel: Long = 0,
+    /** Tonight's boundary for a leased vehicle (CTL-1004, [leaseTonight]); in [flows] as LEASE. */
+    val lease: Long = 0,
 )
 
 /**
@@ -301,6 +305,8 @@ private class Night(private val evening: GameState) {
     private var sicknesses: Map<String, Sickness> = emptyMap()
     private var fires: Set<String> = emptySet()
     private var postPay: Map<String, Long> = emptyMap()
+    private val fuel = mutableMapOf<String, Long>()
+    private val lease = mutableMapOf<String, Long>()
     private var helperNights: Map<String, HelperNight> = emptyMap()
 
     /** Tonight's notices per player, in the order of the steps (CTL-858); they reach the inbox in [morning]. */
@@ -579,10 +585,18 @@ private class Night(private val evening: GameState) {
                     landTax[player.id] = tax
                     // School fees (CTL-918): each child or teen's, on a season's first night; unpaid, it's debt.
                     val schoolFee = if (date.dayOfSeason == 1) state.schoolFee(player) else 0L
+                    // Fuel for the motor vehicles ridden today and a lease's boundary (CTL-1004); unpaid, they're debt.
+                    val fuelDue = state.fuelTonight(player)
+                    val leaseDue = state.leaseTonight(player)
+                    fuel[player.id] = fuelDue
+                    lease[player.id] = leaseDue
                     val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
                         .charge(plotRent, unpaidRent = false).flow(MoneyFlow.RENT, -plotRent)
                         .charge(tax, unpaidRent = false).flow(MoneyFlow.LAND_TAX, -tax)
                         .charge(schoolFee, unpaidRent = false).flow(MoneyFlow.SCHOOL_FEE, -schoolFee)
+                        .charge(fuelDue, unpaidRent = false).flow(MoneyFlow.FUEL, -fuelDue)
+                        .charge(leaseDue, unpaidRent = false).flow(MoneyFlow.LEASE, -leaseDue)
+                        .copy(leaseEnded = null)
                     // A moved-out child's letter on the season's first morning, before the loan (CTL-971).
                     val (lettered, writers) = if (newSeason) state.withLetters(billed) else billed to emptyList()
                     writers.forEach {
@@ -981,6 +995,8 @@ private class Night(private val evening: GameState) {
                     postPay = postPay[player.id] ?: 0L,
                     helpers = helperNights[player.id],
                     boardTrades = player.boardTradesToday,
+                    fuel = fuel[player.id] ?: 0L,
+                    lease = lease[player.id] ?: 0L,
                 )
             },
             weatherTomorrow = weather,

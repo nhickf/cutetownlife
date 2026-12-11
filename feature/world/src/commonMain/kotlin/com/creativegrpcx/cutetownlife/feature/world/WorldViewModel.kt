@@ -7502,6 +7502,14 @@ internal fun Rejection.message(): String = when (this) {
 
     is Rejection.NotWorn -> "The bicycle is like new."
 
+    is Rejection.NeedsLicense -> "A ${vehicleName(kind).lowercase()} needs a driver's license."
+
+    is Rejection.Leasing -> "You lease a ${vehicleName(kind).lowercase()} already."
+
+    is Rejection.LeasedVehicle -> "Raf keeps the leased tricycle up."
+
+    is Rejection.NotLeasing -> "You lease nothing."
+
     is Rejection.NeedsHouseUpgrade1 -> "Upgrade 1 comes first."
 
     is Rejection.NothingToRepair -> "That tool is like new."

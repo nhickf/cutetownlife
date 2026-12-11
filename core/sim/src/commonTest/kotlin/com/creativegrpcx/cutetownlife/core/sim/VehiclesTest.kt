@@ -190,7 +190,7 @@ class VehiclesTest {
     fun aVehicleSurvivesASaveAndAVersion69SaveHasDefaultVehicleTunables() {
         val played = shopping.withBike(condition = 80, riddenOn = 1, riding = true)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(72, SaveCodec.CURRENT_VERSION)
+        assertEquals(73, SaveCodec.CURRENT_VERSION)
         val root = Json.parseToJsonElement(SaveCodec.encode(shopping)).jsonObject
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
@@ -221,9 +221,8 @@ class VehiclesTest {
     // CTL-1002: the vehicle table, more than one vehicle, and the kariton.
 
     @Test
-    fun theTableHasTheKaritonAndTheBicycleAndNothingElseYet() {
+    fun theTableHasTheKaritonAndTheBicycleWithoutFuelOrLicense() {
         val table = VehicleTunables().table
-        assertEquals(setOf(VehicleKind.KARITON, VehicleKind.BICYCLE), table.keys)
         assertEquals(
             VehicleSpec(pricePesos = 600, minutesAcross = 20, cargoKg = 60, wearPerDay = 1, quarryMinutes = 60),
             table[VehicleKind.KARITON],
@@ -232,7 +231,7 @@ class VehiclesTest {
             VehicleSpec(pricePesos = 1_200, minutesAcross = 12, cargoKg = 30, wearPerDay = 2, quarryMinutes = 25),
             table[VehicleKind.BICYCLE],
         )
-        table.values.forEach {
+        listOf(VehicleKind.KARITON, VehicleKind.BICYCLE).map(table::getValue).forEach {
             assertEquals(0L, it.fuelPesosPerDay)
             assertFalse(it.needsLicense)
             assertNull(it.leasePesosPerDay)
@@ -241,15 +240,21 @@ class VehiclesTest {
     }
 
     @Test
-    fun aKaritonIsBoughtForSixHundredAndTheMotorVehiclesAreNotSoldYet() {
+    fun aKaritonIsBoughtForSixHundredAndAKindWithoutARowIsNotSold() {
         val bought = shopping.act(Action.BuyVehicle(VehicleKind.KARITON))
         assertEquals(Vehicle(VehicleKind.KARITON), bought.player.vehicles[VehicleKind.KARITON])
         assertEquals(10_000 - 600L, bought.player.cash)
         assertEquals(-600, bought.player.flowsToday[MoneyFlow.VEHICLES])
+        val noMotor = shopping.copy(
+            tunables = shopping.tunables.withVehicles {
+                it.copy(table = it.table - VehicleKind.MOTORCYCLE - VehicleKind.TRICYCLE)
+            },
+        )
         for (kind in listOf(VehicleKind.MOTORCYCLE, VehicleKind.TRICYCLE)) {
-            assertEquals(Rejection.NotSold(kind), shopping.refused(Action.BuyVehicle(kind)))
-            assertEquals(Rejection.NotSold(kind), shopping.buyVehicleRefusal("p1", kind))
+            assertEquals(Rejection.NotSold(kind), noMotor.refused(Action.BuyVehicle(kind)))
+            assertEquals(Rejection.NotSold(kind), noMotor.buyVehicleRefusal("p1", kind))
         }
+        assertEquals(Rejection.NotSold(VehicleKind.TRICYCLE), noMotor.leaseRefusal("p1"))
     }
 
     @Test
