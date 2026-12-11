@@ -855,6 +855,10 @@ private class Night(private val evening: GameState) {
                 sicknesses.forEach { (id, cold) -> notify(id, NoticeFrom.VILLAGE_HALL, NoticeKind.SICK, cold.until) }
                 fires = incidents.fires
                 fires.forEach { notify(it, NoticeFrom.VILLAGE_HALL, NoticeKind.FIRE) }
+                // An unfinished Trades course past its days lapses (CTL-1017).
+                val (lapsedState, lapsed) = state.coursesLapsed(date)
+                state = lapsedState
+                lapsed.forEach { notify(it, NoticeFrom.VILLAGE_HALL, NoticeKind.COURSE_LAPSED) }
             }
 
             // The term's last night: the new term starts tomorrow (CTL-936).

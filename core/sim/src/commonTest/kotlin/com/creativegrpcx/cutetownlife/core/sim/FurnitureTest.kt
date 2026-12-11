@@ -74,6 +74,8 @@ class FurnitureTest {
             CHEST to 1_000L,
             FurnitureKind.WARDROBE to 1_500L,
             KITCHEN_COUNTER to 2_000L,
+            // CTL-1017: the Trades workbench.
+            FurnitureKind.WORKBENCH to 2_500L,
         )
         assertEquals(prices, t.furniture.prices)
         assertNull(home.furniturePrice(BED))
@@ -280,6 +282,6 @@ class FurnitureTest {
             Furnishings.starter(1),
             assertIs<DecodeResult.Ok>(SaveCodec.decode(asVersion18(one))).state.player.furniture,
         )
-        assertEquals(80, SaveCodec.CURRENT_VERSION)
+        assertEquals(81, SaveCodec.CURRENT_VERSION)
     }
 }

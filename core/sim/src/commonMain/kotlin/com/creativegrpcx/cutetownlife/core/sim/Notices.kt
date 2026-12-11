@@ -219,6 +219,12 @@ enum class NoticeKind {
      * carport ("true" / "false").
      */
     VEHICLE_STORM,
+
+    /**
+     * The player's Trades course ran its days unfinished and lapsed (CTL-1017, [coursesLapsed]): enrol again pays again;
+     * from [NoticeFrom.VILLAGE_HALL]. No args.
+     */
+    COURSE_LAPSED,
 }
 
 /**

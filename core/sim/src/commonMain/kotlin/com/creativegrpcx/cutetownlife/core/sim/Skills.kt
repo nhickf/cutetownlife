@@ -115,6 +115,10 @@ fun Player.withTutorialBonus(t: Tunables): Player {
 /** A good-result bonus of [xp] in [skill] (+25% in the core skill); not counted as a repeat. */
 internal fun Player.gainBonusXp(t: Tunables, skill: Skill, xp: Long): Player = addXp(t, skill, xp * MILLI)
 
+/** [xp] in [skill] as it is: no core-skill bonus, not counted as a repeat (CTL-1017's Trades XP). */
+internal fun Player.gainPlainXp(skill: Skill, xp: Long): Player =
+    copy(skillMilliXp = skillMilliXp + (skill to (skillMilliXp[skill] ?: 0L) + xp * MILLI))
+
 private fun Player.addXp(t: Tunables, skill: Skill, milli: Long): Player {
     val core = role?.let { Balance.CORE_SKILL[it] } == skill
     val earned = if (core) milli * (100 + t.coreSkillXpBonusPercent) / 100 else milli

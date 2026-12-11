@@ -51,4 +51,10 @@ enum class FurnitureKind(
 
     /** A framed photo, large (CTL-950, D-1204, our art v13): 2 x 1 on the back wall; only from framing a photo. */
     PHOTO_FRAME_LARGE("Furniture/Photo frame (large)", width = 2, onWall = true),
+
+    /**
+     * The Trades workbench (CTL-1017): 2 x 1, sold at the Hardware Store; a certified player builds furniture and repairs
+     * tools at a placed one, so the door keeps a path to it. Drawn as the pack's wooden table (pack art only).
+     */
+    WORKBENCH("interior/table-wood", width = 2, hasUse = true),
 }

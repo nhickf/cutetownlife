@@ -72,7 +72,7 @@ class FurnitureScreenshotTest {
             },
         )
         val sheet = state.storeSheet(state.players.single(), StoreTab.Furniture)
-        assertEquals(9, sheet.rows.size) // CTL-907: the pet bed, CTL-915: the child bed
+        assertEquals(10, sheet.rows.size) // CTL-907: the pet bed, CTL-915: the child bed, CTL-1017: the workbench
         assertEquals(FURNITURE_IN_BOX, sheet.rows.single { it.name == "Table" }.note)
         for ((mode, suffix) in listOf(ThemeMode.Light to "light", ThemeMode.Dusk to "dusk")) {
             shot("furniture-tab-$suffix", mode) { StoreSheetView(sheet) {} }

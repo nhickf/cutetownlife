@@ -220,6 +220,12 @@ enum class MoneyFlow {
      * a transfer.
      */
     BOUNDARY,
+
+    /** Lumber and spare parts bought at the Hardware Store (CTL-1017, [Action.BuyMaterial]): a sink. */
+    MATERIALS,
+
+    /** The Trades course's fee at the Village Hall (CTL-1017, [Action.EnrolCourse]): a sink and a want. */
+    COURSES,
     ;
 
     /** True for loan principal moving in or out: it changes cash, not what the player is worth. */
@@ -236,6 +242,7 @@ enum class MoneyFlow {
             WHOLESALE_BUY, SALES_TAX, RENT, PERMITS, ANIMALS, FEED_AND_SEED, UPGRADES, LOAN_INTEREST, LOAN_REPAY, HILOT,
             OTHER, LAND_TAX, REPAIRS, BOARD_FEE, MEALS, FARES, SMELTING, INSURANCE_PREMIUM, FURNITURE,
             JEWELRY, PETS, FAMILY, SCHOOL_FEE, PANTRY, DONATION, FIESTA, FINE, HELPER_WAGES, VEHICLES, FUEL, LEASE,
+            MATERIALS, COURSES,
             -> FlowClass.SINK
 
             PLAYER_TO_PLAYER, BOARD_PURCHASES, CONTRACT_PENALTY, CONTEST_PRIZE, FESTIVAL_STALL_RENT,
@@ -302,8 +309,10 @@ fun GameState.netWorth(playerId: String): Long {
         Upgrade.entries.filter { player.owns(it) }.sumOf { t.price(it) } + player.furniture.bought(t)
     // A vehicle counts at its own share of the price (CTL-1001, VehicleTunables.valuePercent), not the assets' resale.
     val vehicle = t.vehiclesValue(player)
-    return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 + vehicle -
-        player.loanLeft - player.debt
+    // A piece built at a workbench counts at the Trades sell share of its base price (CTL-1017), not as bought.
+    val built = player.furniture.builtValue(t)
+    return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 + vehicle +
+        built - player.loanLeft - player.debt
 }
 
 /** Adds [amount] pesos of [kind] to today's and the season's totals. */
