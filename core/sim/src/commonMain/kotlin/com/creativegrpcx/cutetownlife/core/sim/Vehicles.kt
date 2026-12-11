@@ -20,7 +20,20 @@ enum class VehicleKind {
 
     /** A tricycle (CTL-1004): bought or leased, 150 kg, fuel on the days it is ridden, a driver's license to ride it. */
     TRICYCLE,
+
+    /** A multicab (CTL-1010): a Town vehicle ordered from the City, 400 kg, a driver's license to ride it. */
+    MULTICAB,
+
+    /** A jeepney (CTL-1010): a Town vehicle ordered from the City, a professional license to ride it. */
+    JEEPNEY,
 }
+
+/**
+ * A Town vehicle ordered from the City at the Hardware Store (CTL-1010, [Player.vehicleOrder]): the [kind] and the
+ * [day] ([GameDate.day]) it was ordered and paid. It arrives that night ([vehicleArrived], [NightStep.OVERNIGHT_JOBS]).
+ */
+@Serializable
+data class VehicleOrder(val kind: VehicleKind, val day: Int)
 
 /**
  * A vehicle as a player holds it ([Player.vehicles], CTL-1001, CTL-1002): its [kind], its [condition] 0..100 and the day
@@ -58,7 +71,9 @@ data class LeaseEnded(val kind: VehicleKind, val day: Int, val ridden: Boolean)
  * One kind's numbers (CTL-1002, D-1502): its [pricePesos] (before inflation), the [minutesAcross] the village, the
  * [cargoKg] a quarry trip carries with it, the [fuelPesosPerDay] a ridden day costs (CTL-1004 charges it), whether it
  * [needsLicense] (CTL-1004), the condition lost the night after a ridden day ([wearPerDay]), a quarry trip's
- * [quarryMinutes] each way, and the [leasePesosPerDay] when it can be leased (CTL-1004), else null.
+ * [quarryMinutes] each way, and the [leasePesosPerDay] when it can be leased (CTL-1004), else null. CTL-1010: the
+ * [townLevel] it is sold from (above [TownLevel.VILLAGE]: ordered from the City, there the next morning) and whether
+ * riding it needs the [professional] license ([License.professional]).
  */
 @Serializable
 data class VehicleSpec(
@@ -70,6 +85,8 @@ data class VehicleSpec(
     val wearPerDay: Int,
     val quarryMinutes: Int,
     val leasePesosPerDay: Long? = null,
+    val townLevel: TownLevel = TownLevel.VILLAGE,
+    val professional: Boolean = false,
 )
 
 /**
@@ -127,6 +144,14 @@ data class VehicleTunables(
     val superTyphoonDamage: Int = 35,
     /** The house level from which the house has a carport that covers every vehicle at home (CTL-1005: upgrade 1). */
     val carportHouseLevel: Int = 1,
+    /** The professional license test's fee (CTL-1010), before inflation; paid pass or fail ([MoneyFlow.PERMITS]). */
+    val proLicensePesos: Long = 800,
+    /** Questions asked a professional test, out of [LicenseQuiz.PRO_QUESTIONS] (CTL-1010). */
+    val proLicenseQuestions: Int = 8,
+    /** Right answers that pass the professional test (CTL-1010). */
+    val proLicensePassScore: Int = 7,
+    /** Minutes the professional test takes (CTL-1010); no stamina. */
+    val proLicenseMinutes: Int = 30,
     /** The tricycle franchise, the terminal and its passengers (CTL-1008). */
     val transport: TransportTunables = TransportTunables(),
 ) {
@@ -135,7 +160,9 @@ data class VehicleTunables(
          * The doc's rows (D-1502): the kariton ₱600, walking pace (20 min), 60 kg, wear 1, the quarry at the walk's 60
          * min; the bicycle as CTL-1001 (₱1,200, 12 min, 30 kg, wear 2, quarry 25 min); the motorcycle (CTL-1004) ₱12,000,
          * 7 min, 40 kg, ₱20 fuel a ridden day, a license, wear 3, quarry 15 min; the tricycle (CTL-1004) ₱18,000 or leased
-         * ₱300 a day, 8 min, 150 kg, ₱30 fuel a ridden day, a license, wear 3, quarry 18 min.
+         * ₱300 a day, 8 min, 150 kg, ₱30 fuel a ridden day, a license, wear 3, quarry 18 min. CTL-1010, from Town
+         * (ordered from the City): the multicab ₱60,000, 6 min, 400 kg, ₱50 fuel, a license, wear 3, quarry 15 min; the
+         * jeepney ₱120,000, 8 min, 300 kg, ₱80 fuel, the professional license, wear 3, quarry 20 min. Neither is leased.
          */
         val DEFAULT_TABLE: Map<VehicleKind, VehicleSpec> = mapOf(
             VehicleKind.KARITON to VehicleSpec(
@@ -171,7 +198,31 @@ data class VehicleTunables(
                 quarryMinutes = 18,
                 leasePesosPerDay = 300,
             ),
+            VehicleKind.MULTICAB to VehicleSpec(
+                pricePesos = 60_000,
+                minutesAcross = 6,
+                cargoKg = 400,
+                fuelPesosPerDay = 50,
+                needsLicense = true,
+                wearPerDay = 3,
+                quarryMinutes = 15,
+                townLevel = TownLevel.TOWN,
+            ),
+            VehicleKind.JEEPNEY to VehicleSpec(
+                pricePesos = 120_000,
+                minutesAcross = 8,
+                cargoKg = 300,
+                fuelPesosPerDay = 80,
+                needsLicense = true,
+                wearPerDay = 3,
+                quarryMinutes = 20,
+                townLevel = TownLevel.TOWN,
+                professional = true,
+            ),
         )
+
+        /** The kinds sold from Town and ordered from the City (CTL-1010). */
+        val TOWN_KINDS: List<VehicleKind> = listOf(VehicleKind.MULTICAB, VehicleKind.JEEPNEY)
     }
 }
 
@@ -222,26 +273,46 @@ val Player.isRiding: Boolean get() = ridden != null
 internal fun Tunables.vehicleValue(kind: VehicleKind): Long =
     vehiclePrice(kind) * government.town.vehicles.valuePercent / 100
 
-/** What all of [player]'s own vehicles count for in net worth and the property value (uninflated); a leased one 0. */
+/**
+ * What all of [player]'s own vehicles count for in net worth and the property value (uninflated); a leased one 0. A
+ * vehicle ordered from the City and paid (CTL-1010, [Player.vehicleOrder]) counts already.
+ */
 internal fun Tunables.vehiclesValue(player: Player): Long =
-    player.vehicles.values.filterNot { it.leased }.sumOf { vehicleValue(it.kind) }
+    player.vehicles.values.filterNot { it.leased }.sumOf { vehicleValue(it.kind) } +
+        (player.vehicleOrder?.let { vehicleValue(it.kind) } ?: 0L)
 
-/** [Rejection.NeedsLicense] when riding [kind] needs a driver's license (CTL-1004) and [player] has none, else null. */
-internal fun Tunables.licenseRefusal(player: Player, kind: VehicleKind): Rejection? =
-    Rejection.NeedsLicense(kind).takeIf { vehicleSpec(kind)?.needsLicense == true && player.license == null }
+/** True when [kind] is ordered from the City (CTL-1010): its row is sold from above [TownLevel.VILLAGE]. */
+fun Tunables.orderedFromCity(kind: VehicleKind): Boolean =
+    (vehicleSpec(kind)?.townLevel ?: TownLevel.VILLAGE) > TownLevel.VILLAGE
 
 /**
- * Why [Action.BuyVehicle] of [kind] would be refused for [playerId], or null: [Rejection.NotSold] (no row), the
- * Hardware Store closed, [Rejection.AlreadyOwnsVehicle] (one of each kind), not enough cash.
+ * [Rejection.NeedsLicense] when riding [kind] needs a driver's license (CTL-1004) and [player] has none, or needs the
+ * professional license (CTL-1010, the jeepney) and [player]'s license isn't [License.professional]; else null.
+ */
+internal fun Tunables.licenseRefusal(player: Player, kind: VehicleKind): Rejection? {
+    val spec = vehicleSpec(kind) ?: return null
+    val missing = (spec.needsLicense && player.license == null) ||
+        (spec.professional && player.license?.professional != true)
+    return Rejection.NeedsLicense(kind).takeIf { missing }
+}
+
+/**
+ * Why [Action.BuyVehicle] of [kind] would be refused for [playerId], or null: [Rejection.NotSold] (no row),
+ * [Rejection.NotTown] for a Town vehicle below its level (CTL-1010), the Hardware Store closed, [Rejection.Leasing],
+ * [Rejection.AlreadyOwnsVehicle] (one of each kind), [Rejection.VehicleOrdered] while an order from the City waits
+ * (CTL-1010: one at a time, for a Town vehicle), not enough cash.
  */
 fun GameState.buyVehicleRefusal(playerId: String, kind: VehicleKind): Rejection? {
     val player = player(playerId)
-    if (tunables.vehicleSpec(kind) == null) return Rejection.NotSold(kind)
+    val spec = tunables.vehicleSpec(kind) ?: return Rejection.NotSold(kind)
     val price = vehiclePrice(kind)
+    val order = player.vehicleOrder
     return when {
+        townLevel < spec.townLevel -> Rejection.NotTown
         !tunables.hardwareStoreOpen(player.clock) -> Rejection.HardwareStoreClosed
         player.vehicles[kind]?.leased == true -> Rejection.Leasing(kind)
         kind in player.vehicles -> Rejection.AlreadyOwnsVehicle(kind)
+        order != null && (order.kind == kind || tunables.orderedFromCity(kind)) -> Rejection.VehicleOrdered(order.kind)
         player.cash < price -> Rejection.NotEnoughCash(needed = price, available = player.cash)
         else -> null
     }
@@ -270,16 +341,33 @@ fun GameState.repairVehicleRefusal(playerId: String, kind: VehicleKind): Rejecti
     }
 }
 
-/** [Action.BuyVehicle]: the price ([MoneyFlow.VEHICLES]) and an errand at the Hardware Store; a fresh vehicle. */
+/**
+ * [Action.BuyVehicle]: the price ([MoneyFlow.VEHICLES]) and an errand at the Hardware Store; a fresh vehicle. A Town
+ * vehicle (CTL-1010, [orderedFromCity]) is paid now and ordered from the City: [Player.vehicleOrder], there the next
+ * morning ([vehicleArrived]).
+ */
 internal fun GameState.buyVehicle(actor: String, kind: VehicleKind): Outcome {
     buyVehicleRefusal(actor, kind)?.let { return reject(it) }
     val price = vehiclePrice(kind)
+    val ordered = tunables.orderedFromCity(kind)
+    val today = date.day
     return spend(tunables.errandCost, actor) {
-        it.copy(
-            cash = it.cash - price,
-            vehicles = it.vehicles + (kind to Vehicle(kind)),
-        ).flow(MoneyFlow.VEHICLES, -price)
+        val paid = it.copy(cash = it.cash - price).flow(MoneyFlow.VEHICLES, -price)
+        if (ordered) {
+            paid.copy(vehicleOrder = VehicleOrder(kind, today))
+        } else {
+            paid.copy(vehicles = paid.vehicles + (kind to Vehicle(kind)))
+        }
     }
+}
+
+/**
+ * The night a vehicle ordered from the City arrives (CTL-1010; [NightStep.OVERNIGHT_JOBS]): [Player.vehicleOrder]'s kind
+ * joins [Player.vehicles] fresh and the order clears. Gives the player and the kind that arrived, or null.
+ */
+internal fun Player.vehicleArrived(): Pair<Player, VehicleKind?> {
+    val order = vehicleOrder ?: return this to null
+    return copy(vehicles = vehicles + (order.kind to Vehicle(order.kind)), vehicleOrder = null) to order.kind
 }
 
 /** [Action.RepairVehicle]: [kind] back to 100 and not broken for [vehicleRepairPrice] ([MoneyFlow.REPAIRS]), an errand. */

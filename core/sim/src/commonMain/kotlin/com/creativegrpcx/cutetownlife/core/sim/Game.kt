@@ -472,6 +472,8 @@ data class Player(
     val leaseEnded: LeaseEnded? = null,
     /** The player's tricycle franchise (CTL-1008, [Action.BuyFranchise]); null: none. */
     val franchise: Franchise? = null,
+    /** A Town vehicle ordered from the City and paid (CTL-1010, [Action.BuyVehicle]); null: none. Arrives tonight. */
+    val vehicleOrder: VehicleOrder? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -917,10 +919,12 @@ sealed interface Action {
 
     /**
      * Take the driver's license test at the Village Hall (CTL-1003): [answers] (an answer index each) to today's
-     * [licenseQuestions] in order. The fee is paid pass or fail; one try a day ([licenseRefusal]).
+     * [licenseQuestions] in order. The fee is paid pass or fail; one try a day ([licenseRefusal]). [professional]
+     * (CTL-1010): the professional test instead, from Town after the driver's license ([proLicenseQuestions],
+     * [proLicenseRefusal]); the day's one try is shared.
      */
     @Serializable
-    data class TakeLicenseTest(val answers: List<Int>) : Action
+    data class TakeLicenseTest(val answers: List<Int>, val professional: Boolean = false) : Action
 
     /**
      * Lease Raf's spare tricycle at the Hardware Store (CTL-1004, D-1503): a leased tricycle in [Player.vehicles], the
@@ -1553,7 +1557,11 @@ sealed interface Rejection {
     @Serializable
     data class MechanicClosed(val opens: Clock, val closes: Clock) : Rejection
 
-    /** The player already holds a driver's license (CTL-1003). */
+    /** A Town vehicle ordered from the City waits for tonight (CTL-1010): the [kind] ordered; one order at a time. */
+    @Serializable
+    data class VehicleOrdered(val kind: VehicleKind) : Rejection
+
+    /** The player already holds a driver's license (CTL-1003), or the professional one for that test (CTL-1010). */
     @Serializable
     data object AlreadyLicensed : Rejection
 
@@ -2555,7 +2563,7 @@ sealed interface Rejection {
     @Serializable
     data class JobNotOpen(val level: TownLevel) : Rejection
 
-    /** The regional fair takes entries only from Town level (CTL-998). */
+    /** The regional fair takes entries only from Town level (CTL-998); a Town vehicle and its license too (CTL-1010). */
     @Serializable
     data object NotTown : Rejection
 
@@ -2873,7 +2881,7 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.CallMechanic -> state.callMechanic(actor, action.kind)
 
-        is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers)
+        is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers, action.professional)
 
         Action.BuyFranchise -> state.buyFranchise(actor)
 

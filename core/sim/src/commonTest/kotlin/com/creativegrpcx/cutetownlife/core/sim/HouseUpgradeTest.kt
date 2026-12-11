@@ -94,6 +94,6 @@ class HouseUpgradeTest {
         assertEquals(17, result.fromVersion)
         assertEquals(played, result.state)
         assertEquals(HouseTunables(), result.state.tunables.house)
-        assertEquals(75, SaveCodec.CURRENT_VERSION)
+        assertEquals(76, SaveCodec.CURRENT_VERSION)
     }
 }
