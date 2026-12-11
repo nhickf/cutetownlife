@@ -24,7 +24,14 @@ class TiledMapTest {
         assertEquals(1024, village.pixelWidth)
         assertEquals("Village v1", village.properties["name"])
 
-        assertEquals(listOf("ground", "decor", "paths", "edges", "hills", "tall"), village.layers.map { it.name })
+        // The studio lets her reorder layers (CTL-914): ground first, the six art layers, only `tall` walk-behind.
+        assertEquals("ground", village.layers.first().name)
+        assertEquals(
+            setOf("ground", "decor", "paths", "edges", "hills", "tall"),
+            village.layers.map {
+                it.name
+            }.toSet(),
+        )
         assertEquals(listOf("tall"), village.layers.filter { it.tall }.map { it.name })
         village.layers.forEach { assertEquals(64 * 48, it.gids.size) }
 
@@ -276,9 +283,11 @@ class TiledMapTest {
     fun ctl870_every_bridge_has_a_walkable_path_across_and_the_dock_from_the_bank() {
         val grid = CollisionGrid.of(village)
         assertEquals(
-            listOf("Bridge" to "bridge", "Fishing dock" to "pier"),
-            village.walkways.map { it.name to it.kind },
+            // the studio keeps the objects in her order (CTL-914): the set, not the order, is the need
+            setOf("Bridge" to "bridge", "Fishing dock" to "pier"),
+            village.walkways.map { it.name to it.kind }.toSet(),
         )
+        assertEquals(2, village.walkways.size)
         for (way in village.walkways) {
             val first = village.tileAt(PixelPoint(way.rect.x, way.rect.y))
             val last = village.tileAt(PixelPoint(way.rect.right - 1, way.rect.bottom - 1))
