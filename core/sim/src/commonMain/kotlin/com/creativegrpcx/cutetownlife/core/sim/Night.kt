@@ -598,6 +598,8 @@ private class Night(private val evening: GameState) {
                     val leaseDue = state.leaseTonight(player)
                     // The tricycle franchise's season fee (CTL-1008); unpaid, it's debt.
                     val franchiseFee = state.franchiseFeeTonight(player)
+                    // The jeepney route franchise's season fee (CTL-1011); unpaid, it's debt.
+                    val routeFee = state.routeFranchiseFeeTonight(player)
                     fuel[player.id] = fuelDue
                     lease[player.id] = leaseDue
                     val billed = player.paidWages().charge(due).flow(MoneyFlow.RENT, -due)
@@ -607,6 +609,7 @@ private class Night(private val evening: GameState) {
                         .charge(fuelDue, unpaidRent = false).flow(MoneyFlow.FUEL, -fuelDue)
                         .charge(leaseDue, unpaidRent = false).flow(MoneyFlow.LEASE, -leaseDue)
                         .charge(franchiseFee, unpaidRent = false).flow(MoneyFlow.PERMITS, -franchiseFee)
+                        .charge(routeFee, unpaidRent = false).flow(MoneyFlow.PERMITS, -routeFee)
                         .copy(leaseEnded = null)
                     // A moved-out child's letter on the season's first morning, before the loan (CTL-971).
                     val (lettered, writers) = if (newSeason) state.withLetters(billed) else billed to emptyList()
@@ -1104,6 +1107,7 @@ private class Night(private val evening: GameState) {
                     fishing = player.fishing.copy(castsToday = 0, atSeaUntil = null),
                     awayNights = awayNights,
                     boardTradesToday = emptyList(),
+                    tripsToday = emptyList(),
                 )
                     .wokenUp(t, player.bedtime)
                     .miningMorning()

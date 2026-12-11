@@ -474,6 +474,10 @@ data class Player(
     val franchise: Franchise? = null,
     /** A Town vehicle ordered from the City and paid (CTL-1010, [Action.BuyVehicle]); null: none. Arrives tonight. */
     val vehicleOrder: VehicleOrder? = null,
+    /** The player's jeepney route franchise (CTL-1011, [Action.BuyRouteFranchise]); null: none. */
+    val routeFranchise: Franchise? = null,
+    /** The jeepney trip hours this player drove today (CTL-1011, [Action.DriveJeepneyTrip]); cleared every morning. */
+    val tripsToday: List<Int> = emptyList(),
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -943,6 +947,22 @@ sealed interface Action {
      */
     @Serializable
     data object BuyFranchise : Action
+
+    /**
+     * Buy the jeepney route franchise at the Village Hall (CTL-1011, D-1503, [routeFranchiseRefusal]): from Town, owning
+     * a jeepney; [routeFranchisePrice] ([MoneyFlow.PERMITS]), then [JeepneyTunables.routeFranchiseSeasonPesos] each
+     * season's first night; an errand.
+     */
+    @Serializable
+    data object BuyRouteFranchise : Action
+
+    /**
+     * Drive the jeepney's round trip Village–City [at] the jeep stop ([TERMINAL_PLACE], CTL-1011, [jeepneyTripRefusal]):
+     * in a trip's boarding minutes, on the jeepney, with the professional license and the route franchise; the trip's
+     * minutes, the riders' fares and Labor XP ([Outcome.jeepneyTrip]).
+     */
+    @Serializable
+    data class DriveJeepneyTrip(val at: String) : Action
 
     /**
      * Join the end of the terminal line [at] the jeep stop ([TERMINAL_PLACE], CTL-1008) while riding a tricycle with a
@@ -1520,6 +1540,30 @@ sealed interface Rejection {
     /** The player holds the tricycle franchise already (CTL-1008). */
     @Serializable
     data object AlreadyFranchised : Rejection
+
+    /** The player holds the jeepney route franchise already (CTL-1011). */
+    @Serializable
+    data object AlreadyRouteFranchised : Rejection
+
+    /** Driving the jeepney route needs the route franchise from the Village Hall (CTL-1011). */
+    @Serializable
+    data object NeedsRouteFranchise : Rejection
+
+    /** The jeepney's trips are driven on the jeepney (CTL-1011). */
+    @Serializable
+    data object NotOnJeepney : Rejection
+
+    /** No jeepney trip boards now (CTL-1011): the [next] trip's time today, or null after the day's last has left. */
+    @Serializable
+    data class NoTripNow(val next: Clock?) : Rejection
+
+    /** The jeepney trip leaving at [hour] was driven today already (CTL-1011): one jeepney a trip. */
+    @Serializable
+    data class TripDone(val hour: Int) : Rejection
+
+    /** The jeepney stays home on a typhoon's or a super typhoon's day (CTL-1011). */
+    @Serializable
+    data object StormDay : Rejection
 
     /** Carrying passengers needs the tricycle franchise from the Village Hall (CTL-1008). */
     @Serializable
@@ -2654,6 +2698,8 @@ data class Outcome(
     val awayNights: List<PlayerNight> = emptyList(),
     /** What an accepted [Action.TakeLicenseTest] did (CTL-1003); null for every other action. */
     val licenseTest: LicenseTestResult? = null,
+    /** What an accepted [Action.DriveJeepneyTrip] did (CTL-1011); null for every other action. */
+    val jeepneyTrip: JeepneyTripResult? = null,
 ) {
     /** True when the action went through. */
     val accepted: Boolean get() = rejection == null
@@ -2892,6 +2938,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.TakeRide -> state.takeRide(actor, action.id)
 
         is Action.PassRide -> state.passRide(actor, action.id)
+
+        Action.BuyRouteFranchise -> state.buyRouteFranchise(actor)
+
+        is Action.DriveJeepneyTrip -> state.driveJeepneyTrip(actor, action.at)
 
         Action.LeaseTricycle -> state.leaseTricycle(actor)
 

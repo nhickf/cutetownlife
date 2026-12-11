@@ -70,7 +70,7 @@ class RoutesTest {
     fun aVersion68SaveGetsTheDefaultRoutes() {
         val played = world(TownProject.QUARRY_ROAD)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(76, SaveCodec.CURRENT_VERSION)
+        assertEquals(77, SaveCodec.CURRENT_VERSION)
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject

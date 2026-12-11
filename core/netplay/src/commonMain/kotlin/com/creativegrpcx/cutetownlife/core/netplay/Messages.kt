@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.sim.DateResult
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.GiftResult
 import com.creativegrpcx.cutetownlife.core.sim.HeartEventResult
+import com.creativegrpcx.cutetownlife.core.sim.JeepneyTripResult
 import com.creativegrpcx.cutetownlife.core.sim.LicenseTestResult
 import com.creativegrpcx.cutetownlife.core.sim.NewFind
 import com.creativegrpcx.cutetownlife.core.sim.Outcome
@@ -183,6 +184,7 @@ data class ActResult(
     val photoId: String? = null,
     val awayNights: List<PlayerNight> = emptyList(),
     val licenseTest: LicenseTestResult? = null,
+    val jeepneyTrip: JeepneyTripResult? = null,
 ) {
     /** The engine's [Outcome] again, on [state] (the client's latest [ServerMessage.StateChanged]). */
     fun toOutcome(state: GameState, playerId: String? = null): Outcome = Outcome(
@@ -197,6 +199,7 @@ data class ActResult(
         photoId = photoId,
         awayNights = awayNights,
         licenseTest = licenseTest,
+        jeepneyTrip = jeepneyTrip,
     )
 }
 
@@ -211,6 +214,7 @@ fun Outcome.toActResult(): ActResult = ActResult(
     photoId = photoId,
     awayNights = awayNights,
     licenseTest = licenseTest,
+    jeepneyTrip = jeepneyTrip,
 )
 
 /**
