@@ -176,6 +176,7 @@ internal val WorldUiState.holdsWalking: Boolean
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
         photo != null || sickCard != null || scorchedCard != null || licenseTest != null || breakdown != null ||
+        franchiseCard != null || passengerCard != null ||
         sleeping != null ||
         connectionLost != null ||
         cantReach != null || awayCard != null || chat.tray != null || playerCard != null
@@ -582,6 +583,17 @@ fun WorldScreen(
                                     ),
                             )
                         }
+                        // CTL-1009: Tricycle franchise tops the desk's stack, above License test when that shows.
+                        if (state.franchiseButton) {
+                            val below = 4 + (if (state.chiefDeskButton) 1 else 0) + (if (state.licenseButton) 1 else 0)
+                            FranchiseButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + below * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
                         if (state.familyButton) {
                             FamilyButton(
@@ -712,6 +724,14 @@ fun WorldScreen(
                 // CTL-1007: the driver's license test from the chief desk.
                 state.licenseTest != null && hud != null ->
                     LicenseTestPanel(state.licenseTest, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-1009: the franchise card from the chief desk.
+                state.franchiseCard != null && hud != null ->
+                    FranchiseCardPanel(state.franchiseCard, onAction, Modifier.align(Alignment.Center))
+
+                // CTL-1009: a passenger offered to you at the terminal (then the drive card).
+                state.passengerCard != null && hud != null ->
+                    PassengerCardPanel(state.passengerCard, onAction, Modifier.align(Alignment.Center))
 
                 // CTL-1007: a vehicle broke down overnight, once the other cards are away.
                 state.breakdown != null && hud != null ->

@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Primitives
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.sim.WakeChoice
+import com.creativegrpcx.cutetownlife.core.ui.TRANSPORT_SECTION
 
 /**
  * The night summary (D-105): the stall, the rest of today's money and its total, goods back to the bag or spoiled,
@@ -46,6 +47,7 @@ internal fun NightSummaryPanel(sheet: NightSheet, onSleep: () -> Unit, modifier:
                 sheet.heading?.let { PixelText(it, color = colors.textSecondary) }
                 Section("Stall", sheet.stall)
                 Section("Today", sheet.today + sheet.total)
+                Section(TRANSPORT_SECTION, sheet.transport + listOfNotNull(sheet.transportNet))
                 Section("Goods", sheet.goods)
                 Section("Growth", sheet.growth)
                 Section("Animals", sheet.livestock)

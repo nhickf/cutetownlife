@@ -78,9 +78,15 @@ data class NightSheet(
     val heading: String? = null,
     /** On a server (CTL-989): the **Between players** lines, your board trades with other players. */
     val between: List<SummaryLine> = emptyList(),
+    /**
+     * The tricycle's lines (CTL-1009): "Tricycle rides · 9" with the fares, the fuel and the lease (out of [today]),
+     * and their [transportNet]; empty on a day without a ride.
+     */
+    val transport: List<SummaryLine> = emptyList(),
+    val transportNet: SummaryLine? = null,
 ) {
     /** Every money line: they add up to [total]. */
-    val moneyLines: List<SummaryLine> get() = stall + today
+    val moneyLines: List<SummaryLine> get() = stall + today + transport
 }
 
 /** The first morning of a season (D-604): the season card's recap instead of the day's lines. */
@@ -117,7 +123,7 @@ data class LateSleepUi(val message: String, val title: String = "Go to bed?")
  * The night summary for the human of [morning] (the state the night left), from [summary] and the player as they
  * started the day ([dayStart]): XP, levels and regulars are the difference.
  */
-internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: RunningGame): NightSheet {
+internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: RunningGame, rides: Int = 0): NightSheet {
     val me = summary.players.first { it.playerId == morning.playerId }
     val player = morning.player
     val flows = me.flows
@@ -158,7 +164,9 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
         // CTL-968: a post shift's pay is a line of its own, out of the HONORARIUM flow (the total is the same).
         put(MoneyFlow.HONORARIUM, (get(MoneyFlow.HONORARIUM) ?: 0L) - me.postPay)
     }
-    val today = MoneyFlow.entries.filter { it !in STALL_FLOWS }
+    // CTL-1009: a day of driving gets its own section (fares, fuel, lease); without a ride fuel and lease stay here.
+    val transport = transportLines(flows, rides)
+    val today = MoneyFlow.entries.filter { it !in STALL_FLOWS && (transport.isEmpty() || it !in TRANSPORT_FLOWS) }
         .mapNotNull { kind -> boardFlows[kind]?.takeIf { it != 0L }?.let { moneyLine(kind, it) } } + contracts +
         listOfNotNull(
             photoPrize.takeIf { it > 0L }?.let { moneyLine(PHOTO_PRIZE_LINE, it) },
@@ -213,6 +221,8 @@ internal fun nightSheet(summary: NightSummary, dayStart: Player, morning: Runnin
             superTyphoon = (listOfNotNull(summary.landfall) + summary.stormWarnings)
                 .any { it.strength == StormStrength.SUPER_TYPHOON },
         ).takeIf { storms.isNotEmpty() },
+        transport = transport,
+        transportNet = transportNet(transport),
         heading = EVERYONE_SLEPT.takeIf { morning.server != null },
         between = if (morning.server != null) betweenPlayers(me.boardTrades, morning.state) else emptyList(),
         village = listOfNotNull(

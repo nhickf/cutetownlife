@@ -101,6 +101,12 @@ enum class Verb(val label: String) {
 
     /** The search spot of a lost thing you took a request for (CTL-960). */
     Search("Search"),
+
+    /** The jeep stop on a tricycle with a franchise (CTL-1009): join the terminal line. */
+    JoinLine("Join line"),
+
+    /** In the terminal line with nobody to drive yet (CTL-1009): wait for the next rider. */
+    WaitRider("Wait"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */

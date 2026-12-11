@@ -72,6 +72,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Plot
 import com.creativegrpcx.cutetownlife.core.sim.Post
 import com.creativegrpcx.cutetownlife.core.sim.Quality
+import com.creativegrpcx.cutetownlife.core.sim.RAF
 import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.Rate
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
@@ -81,6 +82,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Seat
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
+import com.creativegrpcx.cutetownlife.core.sim.TERMINAL_PLACE
 import com.creativegrpcx.cutetownlife.core.sim.Tier
 import com.creativegrpcx.cutetownlife.core.sim.Tool
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
@@ -116,6 +118,7 @@ import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.leasePrice
 import com.creativegrpcx.cutetownlife.core.sim.licenseRefusal
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
+import com.creativegrpcx.cutetownlife.core.sim.passenger
 import com.creativegrpcx.cutetownlife.core.sim.photo
 import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
@@ -133,7 +136,9 @@ import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
 import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.FEELING_BETTER
 import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
+import com.creativegrpcx.cutetownlife.core.ui.FRANCHISE_BOUGHT
 import com.creativegrpcx.cutetownlife.core.ui.HEARING_TONIGHT
+import com.creativegrpcx.cutetownlife.core.ui.LEFT_LINE
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
 import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
@@ -166,11 +171,13 @@ import com.creativegrpcx.cutetownlife.core.ui.licenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.mechanicDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.ownLifeChosenToast
+import com.creativegrpcx.cutetownlife.core.ui.passedToast
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
+import com.creativegrpcx.cutetownlife.core.ui.rideDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.ridingChip
 import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
 import com.creativegrpcx.cutetownlife.core.ui.skimToast
@@ -233,6 +240,8 @@ data class HudUi(
     val riding: Boolean = false,
     /** The riding chip's words (CTL-1006): "On the motorcycle"; null on foot. */
     val ridingChip: String? = null,
+    /** The terminal line chip (CTL-1009): "Line · 2nd" while in line; null out of it. */
+    val lineChip: String? = null,
     /**
      * The walker's speed factor while riding a bicycle that isn't worn (CTL-1001): footCrossMinutes / bicycleCrossMinutes
      * (20 / 12), 1 otherwise. A flag in the state, never per frame.
@@ -401,6 +410,16 @@ data class WorldUiState(
      */
     val brokeDownKinds: List<VehicleKind> = emptyList(),
     val breakdown: BreakdownCardUi? = null,
+    /**
+     * The tricycle franchise and the terminal (CTL-1009, D-1503): [franchiseButton] **Tricycle franchise** at the chief
+     * desk until held, [franchiseOpen] its card (VM memory) and [franchiseCard] what it shows; [driving] the passenger
+     * the player chose to take (VM memory) and [passengerCard] the card for the first passenger offered to them.
+     */
+    val franchiseButton: Boolean = false,
+    val franchiseOpen: Boolean = false,
+    val franchiseCard: FranchiseCardUi? = null,
+    val driving: String? = null,
+    val passengerCard: PassengerCardUi? = null,
     /** The council's result (CTL-939), toasted once the night's and the morning's cards are away. */
     val councilToast: ToastMessage? = null,
 
@@ -1509,6 +1528,24 @@ sealed interface WorldAction {
     /** **Walk it home** on the breakdown card (CTL-1007): the card closes, the vehicle stays broken. */
     data object WalkItHome : WorldAction
 
+    /** The chief desk's **Tricycle franchise** button (CTL-1009): opens the franchise card. */
+    data object OpenFranchise : WorldAction
+
+    /** **Not now** on the franchise card, or Back (CTL-1009). */
+    data object CloseFranchise : WorldAction
+
+    /** **Get it** on the franchise card (CTL-1009): Action.BuyFranchise; the card closes and a toast says what next. */
+    data object BuyFranchise : WorldAction
+
+    /** **Take her** on the passenger card (CTL-1009): the drive card for passenger [id]; nothing is sent yet. */
+    data class TakePassenger(val id: String) : WorldAction
+
+    /** **Pass** on the passenger card (CTL-1009): Action.PassRide; the passenger goes to the next in line or Raf. */
+    data class PassPassenger(val id: String) : WorldAction
+
+    /** **Drive** once its bar filled (CTL-1009): Action.TakeRide; the fare and XP toast. */
+    data class DriveRide(val id: String) : WorldAction
+
     /** **See the healer** on the sick card (CTL-960): TreatSickness; the card closes and "Feeling better." toasts. */
     data object TreatSickness : WorldAction
 
@@ -1897,6 +1934,12 @@ class WorldViewModel(
     /** The day the typhoon eve's vehicle toast was shown (CTL-1007): once a day. */
     private var stormToasted = 0
 
+    /** The rides the player drove by day (CTL-1009): the night summary's "Tricycle rides · 9"; the last days only. */
+    private val ridesByDay = mutableMapOf<Int, Int>()
+
+    /** The day the player was last seen in the terminal line (CTL-1009): leaving it that day toasts. */
+    private var inLineOn = 0
+
     /** The festival dress the village and the cooperative were last built with ([load]); null: undressed. */
     private var dressed: FestivalDress? = null
 
@@ -1976,7 +2019,7 @@ class WorldViewModel(
         // CTL-933 / CTL-935: Projects and the Fund board sit above the desk's context button while nothing else is open.
         val atChiefDesk = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
-            !ui.townBoardOpen && ui.licenseView == null &&
+            !ui.townBoardOpen && ui.licenseView == null && !ui.franchiseOpen &&
             ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
         val server = running.server
@@ -2031,6 +2074,16 @@ class WorldViewModel(
             chiefDeskButton = atChiefDesk && world.isPlayerChief(player),
             licenseButton = atChiefDesk && player.license == null,
             licenseTest = ui.licenseView?.let { world.licenseTestUi(player, it) },
+            franchiseButton = atChiefDesk && player.franchise == null,
+            franchiseCard = if (ui.franchiseOpen) world.franchiseCard(player) else null,
+            // CTL-1009: the first passenger offered to you, once the cards are away and nothing else is open.
+            passengerCard = if (cardsAway && stray == null && arrival == null && future == null &&
+                ui.lateSleep == null && ui.shift == null && visit == null && decor == null && ui.pause == null
+            ) {
+                world.passengerCard(player, ui.driving)
+            } else {
+                null
+            },
             breakdown = if (cardsAway && stray == null && arrival == null && future == null) {
                 world.breakdownCard(player, ui.brokeDownKinds)
             } else {
@@ -2313,7 +2366,7 @@ class WorldViewModel(
                     it.copy(
                         shift = null,
                         sleepHeld = false,
-                        night = nightSheet(night, start, morning),
+                        night = nightSheet(night, start, morning, ridesByDay[night.night.day] ?: 0),
                         // One card per landfall: the night that brought it is sent once (CTL-813).
                         landfall = night.landfall?.let { storm ->
                             landfallCard(
@@ -2598,6 +2651,19 @@ class WorldViewModel(
                 } else {
                     toast(festivalStartedToast(festival), ToastType.Info)
                 }
+            }
+        }
+        viewModelScope.launch {
+            // CTL-1009: the rides driven each day (for the night's lines), and a toast on leaving the terminal line.
+            game.game.collect { running ->
+                val state = running?.state ?: return@collect
+                val day = state.date.day
+                ridesByDay[day] = state.terminal.done.count { it.value == running.playerId }
+                ridesByDay.keys.removeAll { it < day - 2 }
+                val inLine = running.playerId in state.terminal.line
+                if (!inLine && inLineOn == day && running.player.bedtime == null) toast(LEFT_LINE, ToastType.Info)
+                inLineOn = if (inLine) day else 0
+                if (!inLine && local.value.driving != null) local.update { it.copy(driving = null) }
             }
         }
         viewModelScope.launch {
@@ -2905,6 +2971,22 @@ class WorldViewModel(
             is WorldAction.SubmitLicenseTest -> submitLicenseTest(action.answers)
 
             WorldAction.CloseLicenseTest -> local.update { it.copy(licenseView = null) }
+
+            WorldAction.OpenFranchise -> if (state.value.franchiseButton) {
+                local.update { it.copy(franchiseOpen = true) }
+            }
+
+            WorldAction.CloseFranchise -> local.update { it.copy(franchiseOpen = false) }
+
+            WorldAction.BuyFranchise -> buyFranchise()
+
+            is WorldAction.TakePassenger -> if (state.value.passengerCard?.passengerId == action.id) {
+                local.update { it.copy(driving = action.id) }
+            }
+
+            is WorldAction.PassPassenger -> passPassenger(action.id)
+
+            is WorldAction.DriveRide -> driveRide(action.id)
 
             WorldAction.WalkItHome -> state.value.breakdown?.kind?.let { kind ->
                 local.update { it.copy(brokeDownKinds = it.brokeDownKinds - kind) }
@@ -4232,6 +4314,13 @@ class WorldViewModel(
 
             ui.licenseTest != null -> onAction(WorldAction.CloseLicenseTest)
 
+            ui.franchiseCard != null -> onAction(WorldAction.CloseFranchise)
+
+            // CTL-1009: Back on the drive card goes back to the passenger; on the passenger card it passes.
+            ui.passengerCard?.drive != null -> local.update { it.copy(driving = null) }
+
+            ui.passengerCard != null -> onAction(WorldAction.PassPassenger(ui.passengerCard.passengerId))
+
             ui.breakdown != null -> onAction(WorldAction.WalkItHome)
 
             ui.sickCard != null -> onAction(WorldAction.CloseSickCard)
@@ -4517,7 +4606,9 @@ class WorldViewModel(
             }
             if (near.verb == Verb.Traps) return running.state.trapsVerb(player).copy(interactable = thing)
             when (near.verb) {
-                Verb.Travel -> return running.state.stopVerb(player).copy(interactable = thing)
+                // CTL-1009: on a tricycle with a franchise the stop is the terminal (Join line, then Wait).
+                Verb.Travel -> return (running.state.terminalVerb(player) ?: running.state.stopVerb(player))
+                    .copy(interactable = thing)
 
                 Verb.Break -> return running.state.rockVerb(player).copy(interactable = thing)
 
@@ -4653,6 +4744,10 @@ class WorldViewModel(
             Verb.Search -> searchSpot(target)
 
             Verb.Wedding -> startWedding()
+
+            Verb.JoinLine -> joinLine()
+
+            Verb.WaitRider -> waitRider()
 
             else -> toast("${target.verb.label}: coming soon")
         }
@@ -5506,6 +5601,79 @@ class WorldViewModel(
                 toast(it.joinToString(" "), ToastType.Positive)
             }
             toast(findDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /** **Get it** (CTL-1009): BuyFranchise; accepted, the card closes and a toast says where to drive. */
+    private fun buyFranchise() {
+        if (!local.value.franchiseOpen) return
+        viewModelScope.launch {
+            val outcome = game.act(Action.BuyFranchise) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(franchiseOpen = false) }
+            toast(FRANCHISE_BOUGHT, ToastType.Positive)
+        }
+    }
+
+    /** **Join line** at the jeep stop (CTL-1009): JoinTerminal; the toast names your place and who is ahead. */
+    private fun joinLine() {
+        viewModelScope.launch {
+            val outcome = game.act(Action.JoinTerminal(TERMINAL_PLACE)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            after.state.joinedToast(after.player)?.let { toast(it, ToastType.Positive) }
+        }
+    }
+
+    /** **Wait** in the terminal line (CTL-1009): the clock moves to the next rider's arrival (at most an hour). */
+    private fun waitRider() {
+        val running = game.game.value ?: return
+        val minutes = running.state.nextRiderMinutes(running.player) ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.Wait(minutes)) ?: return@launch
+            outcome.rejection?.let { toast(it.message(), ToastType.Warning) }
+        }
+    }
+
+    /** **Pass** (CTL-1009): PassRide; the toast says whether the next driver or Raf has them. */
+    private fun passPassenger(id: String) {
+        val running = game.game.value ?: return
+        val name = running.state.passenger(id)?.let { Roster.byId(it.villager)?.name ?: it.villager } ?: return
+        viewModelScope.launch {
+            val outcome = game.act(Action.PassRide(id)) ?: return@launch
+            outcome.rejection?.let {
+                local.update { it.copy(driving = null) }
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            local.update { it.copy(driving = null) }
+            toast(passedToast(name, toRaf = outcome.state.terminal.done[id] == RAF), ToastType.Info)
+        }
+    }
+
+    /** **Drive** (CTL-1009): TakeRide once the bar filled; "+₱15 · +6 Labor XP" from the cash and Labor XP gained. */
+    private fun driveRide(id: String) {
+        if (local.value.driving != id) return
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val outcome = game.act(Action.TakeRide(id))
+            local.update { it.copy(driving = null) }
+            if (outcome == null) return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            if (after.state.date != before.state.date) return@launch
+            val fare = after.player.cash - before.player.cash
+            val xp = after.player.xp(Skill.LABOR) - before.player.xp(Skill.LABOR)
+            toast(rideDoneToast(fare, xp), ToastType.Positive)
         }
     }
 
@@ -7880,7 +8048,11 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.StorageInUse -> "Take some things out first: the other chests can't hold them."
 
-    is Rejection.NotHere -> "${villagerName(villagerId)} isn't here."
+    is Rejection.NotHere -> if (villagerId == TERMINAL_PLACE) {
+        "Join the line at the jeep stop."
+    } else {
+        "${villagerName(villagerId)} isn't here."
+    }
 
     is Rejection.AlreadyGifted -> "${villagerName(villagerId)} already had a gift today."
 
@@ -7955,6 +8127,20 @@ internal fun Rejection.message(): String = when (this) {
 
     Rejection.AlreadyLicensed -> "You already have your driver's license."
 
+    Rejection.AlreadyFranchised -> "You already hold the tricycle franchise."
+
+    Rejection.NeedsFranchise -> "You need a tricycle franchise: the Village Hall sells it."
+
+    Rejection.NotOnTricycle -> "Ride your tricycle to join the line."
+
+    Rejection.AlreadyInLine -> "You're already in the terminal line."
+
+    Rejection.NotInLine -> "You're not in the terminal line."
+
+    Rejection.RideGone -> "That rider has gone."
+
+    Rejection.NotFirst -> "Someone ahead of you in line gets this rider."
+
     Rejection.TestedToday -> "One try a day: test again tomorrow."
 
     is Rejection.InvalidAnswers -> "Answer all $questions questions first."
@@ -8000,6 +8186,7 @@ private fun hudOf(running: RunningGame): HudUi {
         scorched = player.scorched != null,
         riding = player.isRiding,
         ridingChip = player.riding?.let(::ridingChip),
+        lineChip = running.state.lineChipOf(player),
         speedFactor = ridingSpeedFactor(player, running.state.tunables),
     )
 }

@@ -234,3 +234,112 @@ fun tripVehicleLine(kind: VehicleKind, minutes: Int, fuelPesos: Long, worn: Bool
     val cost = if (fuelPesos > 0) "${pesos(fuelPesos)} fuel" else "free"
     return "${kind.title()} · $minutes min · $cost" + if (worn) " · worn" else ""
 }
+
+// CTL-1009: the tricycle franchise, the terminal line, a passenger, the drive and the night's transport lines.
+
+/** The chief desk's button. */
+const val FRANCHISE_BUTTON: String = "Tricycle franchise"
+
+/** The franchise card's title. */
+const val FRANCHISE_TITLE: String = "Tricycle franchise"
+
+/** The franchise card's first line: "₱1,500 at the Village Hall, then ₱150 a season." */
+fun franchiseCostLine(price: Long, seasonPesos: Long): String =
+    "${pesos(price)} at the Village Hall, then ${pesos(seasonPesos)} a season."
+
+/** The franchise card's second line. */
+const val FRANCHISE_WHAT: String = "It lets you carry passengers and join the terminal line."
+
+/** The franchise card's buy button: "Get it · ₱1,500". */
+fun franchiseBuyButton(price: Long): String = "Get it · ${pesos(price)}"
+
+/** The franchise card's close button. */
+const val FRANCHISE_NOT_NOW: String = "Not now"
+
+/** The toast after buying the franchise. */
+const val FRANCHISE_BOUGHT: String = "Franchise bought. Join the line at the jeep stop on your tricycle."
+
+/** "1st", "2nd", "3rd", "4th", ... "11th", "12th", "13th", "21st". */
+fun lineOrdinal(n: Int): String {
+    val suffix = when {
+        n % 100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
+    }
+    return "$n$suffix"
+}
+
+/** The HUD chip while in the terminal line: "Line · 2nd". */
+fun lineChip(place: Int): String = "Line · ${lineOrdinal(place)}"
+
+/** The terminal's hint after joining. */
+const val RAINY_RIDERS: String = "Rainy days bring more riders."
+
+/**
+ * The toast after joining the line: "You're 2nd in line, behind Raf. Rainy days bring more riders." ([ahead]: who is
+ * just ahead; null when first: "You're 1st in line. Rainy days bring more riders.").
+ */
+fun joinedLineToast(place: Int, ahead: String?): String {
+    val line = "You're ${lineOrdinal(place)} in line" + (ahead?.let { ", behind $it" } ?: "") + "."
+    // A long name ahead leaves the hint out rather than run past the line's length.
+    return "$line $RAINY_RIDERS".takeIf { it.length <= VEHICLE_MAX_LINE } ?: line
+}
+
+/** The toast after leaving the line by walking away or getting off. */
+const val LEFT_LINE: String = "You left the terminal line."
+
+/** Where a passenger rides, in a sentence: "the market", "the Hardware Store" (village `places` names). */
+fun ridePlacePhrase(place: String): String = when (place) {
+    "Hardware Store" -> "the Hardware Store"
+    else -> "the ${place.lowercase()}"
+}
+
+/** The passenger card's title. */
+const val PASSENGER_TITLE: String = "A passenger"
+
+/** The passenger card's first line: "Celine, to the market." */
+fun passengerLine(name: String, place: String): String = "$name, to ${ridePlacePhrase(place)}."
+
+/** The passenger card's second line: "₱15 inside the village; she pays when you arrive." ([subject]: she / he). */
+fun passengerFareLine(fare: Long, subject: String): String =
+    "${pesos(fare)} inside the village; $subject pays when you arrive."
+
+/** The passenger card's pass button. */
+const val PASS_RIDE: String = "Pass"
+
+/** The passenger card's take button: "Take her" / "Take him" ([objective] the villager's pronoun). */
+fun takeRideButton(objective: String): String = "Take $objective"
+
+/** The drive card's title: "To the market · 3 min". */
+fun driveTitle(place: String, minutes: Int): String =
+    "To ${ridePlacePhrase(place)} · $minutes min".replaceFirstChar { it.uppercase() }
+
+/** The drive card's button. */
+const val DRIVE_BUTTON: String = "Drive"
+
+/** After a ride: "+₱15 · +6 Labor XP". */
+fun rideDoneToast(fare: Long, xp: Long): String = "+${pesos(fare)} · +$xp Labor XP"
+
+/** The toast after passing a passenger: "Celine goes to the next driver." / "... to Raf." */
+fun passedToast(name: String, toRaf: Boolean): String =
+    if (toRaf) "$name rides with Raf." else "$name goes to the next driver."
+
+/** The context button's words while in line with nobody to drive yet. */
+const val WAIT_RIDER: String = "Wait"
+
+/** The wait's toast detail: "Next rider in about 12 min." */
+fun nextRiderLine(minutes: Int): String = "Next rider in about $minutes min."
+
+/** Why the line has nothing more today: riders come from 06:00 to 20:00. */
+fun noRidersLine(from: String, until: String): String = "No more riders today: they come $from to $until."
+
+/** The night summary's section title. */
+const val TRANSPORT_SECTION: String = "Transport"
+
+/** The night summary's rides line: "Tricycle rides · 9". */
+fun tricycleRidesLine(rides: Int): String = "Tricycle rides · $rides"
+
+/** The night summary's transport total. */
+const val TRANSPORT_NET: String = "Transport net"

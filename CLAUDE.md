@@ -2243,6 +2243,21 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            "Wait N min, then call" -> WaitForMechanic: Wait then call). VEHICLE_STORM worded by the player's one
                            vehicle (Player.stormNoticeText; vehicleStormNotice(strength, carport, kind?)) in Messages and as a Warning
                            toast from 18:00 on the eve, once; LandfallCard.vehicles "Tricycle −20% condition" (PlayerNight.vehicleDamage)
+                           Driving the tricycle (CTL-1009, D-1503; Transport.kt, TransportViews.kt, core:ui VehicleTexts' terminal words):
+                           at the chief desk **Tricycle franchise** (WorldUiState.franchiseButton until Player.franchise, on top of the
+                           desk's stack) -> OpenFranchise -> franchiseCard (FranchiseCardUi: "₱1,500 at the Village Hall, then ₱150 a
+                           season.", Get it · ₱1,500 Disabled with franchiseRefusal's words) -> BuyFranchise, toast FRANCHISE_BOUGHT.
+                           The jeep stop (`use: stop`) is terminalVerb before stopVerb: on a tricycle with a franchise Verb.JoinLine
+                           (JoinTerminal("stop"), toast joinedLineToast "You're 2nd in line, behind Mara. Rainy days bring more
+                           riders."), in line Verb.WaitRider (Wait to the next arrival, ≤ 60 min; Disabled "No riders" after the day's
+                           last); HudUi.lineChip "Line · 2nd"; leaving the line the same day toasts LEFT_LINE. WorldUiState.passengerCard
+                           (passengerCard(player, driving): ridesFor's first, "Celine, to the market." / "₱15 inside the village; she
+                           pays when you arrive.", Pass -> PassRide (passedToast: next driver / Raf), Take her -> WorldUiState.driving
+                           (VM memory) -> the drive card "To the market · 3 min", Drive fills a bar over DRIVE_BAR_MS in Compose state,
+                           then DriveRide -> TakeRide, toast "+₱15 · +6 Labor XP"; Back: drive card -> passenger, passenger -> Pass). The
+                           night summary's Transport section (NightSheet.transport / transportNet, transportLines: "Tricycle rides · 9"
+                           with FARES_EARNED, Fuel, Tricycle lease, "Transport net"; the rides from the VM's ridesByDay, terminal.done)
+                           only on a day with a ride; moneyLines include it
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
