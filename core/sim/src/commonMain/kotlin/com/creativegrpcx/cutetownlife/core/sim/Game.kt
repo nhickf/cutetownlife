@@ -456,8 +456,10 @@ data class Player(
     val scorched: Scorch? = null,
     /** The day ([GameDate.day]) of the player's last accepted [Action.Cook] (CTL-965); null: never cooked. */
     val cookedOn: Int? = null,
-    /** The player's vehicle (CTL-1001, [Vehicle]); null: none. */
-    val vehicle: Vehicle? = null,
+    /** The player's vehicles, one of each kind at most (CTL-1002, [Vehicle]); empty: none. */
+    val vehicles: Map<VehicleKind, Vehicle> = emptyMap(),
+    /** The kind the player is riding right now (CTL-1002; one at a time), null: on foot. Cleared every night. */
+    val riding: VehicleKind? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -876,19 +878,23 @@ sealed interface Action {
     data class LeaveQuarry(val walk: Boolean = false, val by: VehicleKind? = null) : Action
 
     /**
-     * Buy a [kind] of vehicle at the Hardware Store (CTL-1001): [Tunables.vehiclePrice] after inflation
-     * ([MoneyFlow.VEHICLES]), an errand. One vehicle a player for now.
+     * Buy a [kind] of vehicle at the Hardware Store (CTL-1001, CTL-1002): [Tunables.vehiclePrice] after inflation
+     * ([MoneyFlow.VEHICLES]), an errand. One of each kind a player; a kind with no row in [VehicleTunables.table] is
+     * [Rejection.NotSold].
      */
     @Serializable
     data class BuyVehicle(val kind: VehicleKind) : Action
 
-    /** Get on ([on] true) or off the player's vehicle (CTL-1001); no clock, no stamina. Getting on marks today ridden. */
+    /**
+     * Get on the player's [kind] of vehicle, or off ([kind] null) (CTL-1002); no clock, no stamina. One ridden at a
+     * time: getting on another kind switches. Getting on marks today ridden.
+     */
     @Serializable
-    data class RideVehicle(val on: Boolean) : Action
+    data class RideVehicle(val kind: VehicleKind?) : Action
 
-    /** Repair the player's vehicle at the Hardware Store, back to condition 100 (CTL-1001, [MoneyFlow.REPAIRS]). */
+    /** Repair the player's [kind] of vehicle at the Hardware Store, back to 100 (CTL-1001, [MoneyFlow.REPAIRS]). */
     @Serializable
-    data object RepairVehicle : Action
+    data class RepairVehicle(val kind: VehicleKind) : Action
 
     /** Swing at one of today's open-quarry rock nodes. */
     @Serializable
@@ -1409,9 +1415,13 @@ sealed interface Rejection {
     @Serializable
     data object HardwareStoreClosed : Rejection
 
-    /** The player already holds a vehicle, a [kind] (CTL-1001; one a player for now). */
+    /** The player already owns a vehicle of this [kind] (CTL-1001, CTL-1002: one of each kind a player). */
     @Serializable
     data class AlreadyOwnsVehicle(val kind: VehicleKind) : Rejection
+
+    /** The Hardware Store doesn't sell this [kind] of vehicle yet: no row in [VehicleTunables.table] (CTL-1002). */
+    @Serializable
+    data class NotSold(val kind: VehicleKind) : Rejection
 
     /** The player has no vehicle of the kind needed (CTL-1001). */
     @Serializable
@@ -2720,9 +2730,9 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.BuyVehicle -> state.buyVehicle(actor, action.kind)
 
-        is Action.RideVehicle -> state.rideVehicle(actor, action.on)
+        is Action.RideVehicle -> state.rideVehicle(actor, action.kind)
 
-        Action.RepairVehicle -> state.repairVehicle(actor)
+        is Action.RepairVehicle -> state.repairVehicle(actor, action.kind)
 
         is Action.LeaveQuarry -> state.leaveQuarry(actor, action.walk, action.by)
 

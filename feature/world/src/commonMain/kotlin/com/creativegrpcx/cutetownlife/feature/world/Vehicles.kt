@@ -14,8 +14,11 @@ import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
-import com.creativegrpcx.cutetownlife.core.sim.riding
+import com.creativegrpcx.cutetownlife.core.sim.Vehicle
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
+import com.creativegrpcx.cutetownlife.core.sim.ridden
 import com.creativegrpcx.cutetownlife.core.sim.vehicleRepairPrice
+import com.creativegrpcx.cutetownlife.core.sim.vehicleSpec
 import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 
@@ -41,6 +44,7 @@ const val RIDING_CHIP_TAG = "riding-chip"
  */
 data class VehiclePanel(
     val empty: String? = null,
+    val kind: VehicleKind? = null,
     val name: String = "",
     val condition: Int = 0,
     val fraction: Float = 0f,
@@ -54,17 +58,31 @@ data class VehiclePanel(
     val canAct: Boolean = false,
 )
 
+/** [kind]'s name on screen: "Bicycle", "Kariton", "Motorcycle", "Tricycle". */
+internal fun vehicleName(kind: VehicleKind): String = kind.name.lowercase().replaceFirstChar { it.uppercase() }
+
+/** "30 kg · 12 min across the village": [kind]'s line from its row of the vehicle table ("" when not sold). */
+internal fun Tunables.vehicleLine(kind: VehicleKind): String =
+    vehicleSpec(kind)?.let { "${it.cargoKg} kg · ${it.minutesAcross} min across the village" } ?: ""
+
+/**
+ * The vehicle the bag's Vehicle tab shows (CTL-1002): the one ridden, else the bicycle, else the first owned. CTL-1006
+ * lists every owned vehicle.
+ */
+internal fun Player.shownVehicle(): Vehicle? = ridden ?: vehicles[VehicleKind.BICYCLE] ?: vehicles.values.firstOrNull()
+
 /** [player]'s Vehicle tab; [indoors] disables Ride (a room: riding is outdoors only). */
 fun GameState.vehiclePanel(player: Player, indoors: Boolean): VehiclePanel {
-    val vehicle = player.vehicle ?: return VehiclePanel(empty = NO_VEHICLE_LINE)
+    val vehicle = player.shownVehicle() ?: return VehiclePanel(empty = NO_VEHICLE_LINE)
     val worn = tunables.vehicleWorn(vehicle)
-    val riding = vehicle.riding
+    val riding = player.riding == vehicle.kind
     return VehiclePanel(
-        name = "Bicycle",
+        kind = vehicle.kind,
+        name = vehicleName(vehicle.kind),
         condition = vehicle.condition,
         fraction = vehicle.condition / 100f,
         conditionLine = "Condition ${vehicle.condition}%",
-        line = tunables.bicycleLine(),
+        line = tunables.vehicleLine(vehicle.kind),
         worn = worn,
         wornLine = WORN_VEHICLE_LINE.takeIf { worn },
         repairLine = "Repair at the Hardware Store · ${pesos(vehicleRepairPrice(vehicle.kind))}"
@@ -103,7 +121,7 @@ internal fun VehicleContent(panel: VehiclePanel, onAction: (WorldAction) -> Unit
         panel.repairLine?.let { PixelText(it, color = colors.textSecondary) }
         PixelButton(
             panel.action,
-            { onAction(WorldAction.Ride(!panel.riding)) },
+            { onAction(WorldAction.Ride(if (panel.riding) null else panel.kind)) },
             Modifier.fillMaxWidth(),
             enabled = panel.canAct,
         )
@@ -111,35 +129,35 @@ internal fun VehicleContent(panel: VehiclePanel, onAction: (WorldAction) -> Unit
 }
 
 /** The first ride's toast: "On the bicycle: 12 min across the village." */
-internal fun firstRideToast(t: Tunables): String =
-    "On the bicycle: ${t.government.town.vehicles.bicycleCrossMinutes} min across the village."
+internal fun firstRideToast(t: Tunables, kind: VehicleKind): String =
+    "On the ${vehicleName(kind).lowercase()}: ${t.vehicleSpec(kind)?.minutesAcross} min across the village."
 
 /** The HUD chip's words while riding (CTL-1001). */
 internal const val RIDING_CHIP_TEXT = "On the bicycle"
 
 /**
- * Tiles crossed for one `Walk(1)` minute-step (CTL-1001): the bicycle's while riding and not worn, else on foot
- * ([VehicleTunables.footTilesPerWalk]).
+ * Tiles crossed for one `Walk(1)` minute-step (CTL-1001, CTL-1002): while riding a vehicle that isn't worn,
+ * footTilesPerWalk × footCrossMinutes / its minutesAcross, rounded (the bicycle 6 × 20 / 12 = 10, the kariton 6); else on
+ * foot ([VehicleTunables.footTilesPerWalk]).
  */
 fun tilesPerWalk(player: Player, tunables: Tunables): Int {
     val v = tunables.government.town.vehicles
-    val vehicle = player.vehicle
-    return if (vehicle != null && vehicle.riding && !tunables.vehicleWorn(vehicle)) {
-        v.bicycleTilesPerWalk
-    } else {
-        v.footTilesPerWalk
-    }
+    val vehicle = player.ridden ?: return v.footTilesPerWalk
+    val spec = tunables.vehicleSpec(vehicle.kind)
+    if (spec == null || tunables.vehicleWorn(vehicle)) return v.footTilesPerWalk
+    return (v.footTilesPerWalk * v.footCrossMinutes + spec.minutesAcross / 2) / spec.minutesAcross
 }
 
 /**
- * The walker's speed factor (CTL-1001): footCrossMinutes / bicycleCrossMinutes (20 / 12) while riding a bicycle that
- * isn't worn, else 1. Riding wears at the same pace as walking: [player]'s state alone decides.
+ * The walker's speed factor (CTL-1001, CTL-1002): footCrossMinutes / the ridden vehicle's minutesAcross (the bicycle
+ * 20 / 12, the kariton 1) while it isn't worn, else 1. [player]'s state alone decides.
  */
 fun ridingSpeedFactor(player: Player, tunables: Tunables): Float {
     val v = tunables.government.town.vehicles
-    val vehicle = player.vehicle
-    return if (player.riding && vehicle != null && !tunables.vehicleWorn(vehicle)) {
-        v.footCrossMinutes.toFloat() / v.bicycleCrossMinutes
+    val vehicle = player.ridden ?: return 1f
+    val spec = tunables.vehicleSpec(vehicle.kind)
+    return if (spec != null && !tunables.vehicleWorn(vehicle)) {
+        v.footCrossMinutes.toFloat() / spec.minutesAcross
     } else {
         1f
     }

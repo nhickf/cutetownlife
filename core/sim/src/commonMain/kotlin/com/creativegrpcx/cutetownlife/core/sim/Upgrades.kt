@@ -247,7 +247,7 @@ fun GameState.propertyValue(player: Player): Long {
     }.sumOf { t.price(it) }
     // A rod counts only when held: everyone has a watering can and a hoe, not everyone fishes.
     val tools = Tool.entries.filter { it != Tool.ROD || player.holdsRod }.sumOf { t.toolPrice(it, player.tool(it)) }
-    val vehicle = player.vehicle?.let { t.vehicleValue(it.kind) } ?: 0L
+    val vehicle = t.vehiclesValue(player)
     return inflated(house + upgrades + tools + vehicle)
 }
 

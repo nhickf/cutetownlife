@@ -286,7 +286,7 @@ fun GameState.netWorth(playerId: String): Long {
     } +
         Upgrade.entries.filter { player.owns(it) }.sumOf { t.price(it) } + player.furniture.bought(t)
     // A vehicle counts at its own share of the price (CTL-1001, VehicleTunables.valuePercent), not the assets' resale.
-    val vehicle = player.vehicle?.let { t.vehicleValue(it.kind) } ?: 0L
+    val vehicle = t.vehiclesValue(player)
     return player.cash + player.savings + player.boardCash + goods + paid * t.assetResalePercent / 100 + vehicle -
         player.loanLeft - player.debt
 }

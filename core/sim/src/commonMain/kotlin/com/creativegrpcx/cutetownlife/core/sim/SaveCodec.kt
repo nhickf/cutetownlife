@@ -5,11 +5,13 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -38,7 +40,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 70
+    const val CURRENT_VERSION = 71
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -111,7 +113,65 @@ object SaveCodec {
         67 to ::regionalFair,
         68 to ::regionMap,
         69 to ::bicycle,
+        70 to ::vehicleTable,
     )
+
+    /**
+     * Version 70 → 71: the vehicle table (CTL-1002). Each player's single `vehicle` moves into [Player.vehicles] under
+     * its kind (its `riding` flag becomes [Player.riding]); no trip carries a vehicle's cargo
+     * ([MiningGear.tripCargoKg] null, the default). The saved vehicle tunables' bicycle numbers become the bicycle's row
+     * of [VehicleTunables.table] (the kariton's row at its default) and the shared numbers stay.
+     */
+    internal fun vehicleTable(state: JsonObject): JsonObject {
+        val players = (state["players"] as? JsonArray)?.map { element ->
+            val player = element as? JsonObject ?: return@map element
+            val saved = player["vehicle"] as? JsonObject
+            val vehicles = saved?.let { v ->
+                val kind = v["kind"]?.jsonPrimitive?.content ?: return@let null
+                kind to JsonObject(v - "riding")
+            }
+            val riding = saved?.get("riding")?.jsonPrimitive?.booleanOrNull == true && vehicles != null
+            JsonObject(
+                player - "vehicle" +
+                    ("vehicles" to JsonObject(listOfNotNull(vehicles).toMap())) +
+                    ("riding" to if (riding) JsonPrimitive(vehicles!!.first) else JsonNull),
+            )
+        }
+        var updated = if (players != null) state + ("players" to JsonArray(players)) else state
+        val tunables = state["tunables"] as? JsonObject
+        val government = tunables?.get("government") as? JsonObject
+        val town = government?.get("town") as? JsonObject
+        val saved = town?.get("vehicles") as? JsonObject
+        if (saved != null) {
+            fun int(key: String, default: Int) = saved[key]?.jsonPrimitive?.intOrNull ?: default
+            fun long(key: String, default: Long) = saved[key]?.jsonPrimitive?.longOrNull ?: default
+            val defaults = VehicleTunables()
+            val bike = defaults.table.getValue(VehicleKind.BICYCLE)
+            val table = defaults.table + (
+                VehicleKind.BICYCLE to bike.copy(
+                    pricePesos = long("bicyclePrice", bike.pricePesos),
+                    minutesAcross = int("bicycleCrossMinutes", bike.minutesAcross),
+                    cargoKg = int("bicycleCargoKg", bike.cargoKg),
+                    wearPerDay = int("bicycleWearPerDay", bike.wearPerDay),
+                    quarryMinutes = int("bicycleQuarryMinutes", bike.quarryMinutes),
+                )
+                )
+            val vehicles = defaults.copy(
+                table = table,
+                repairPercent = int("repairPercent", defaults.repairPercent),
+                wornBelow = int("wornBelow", defaults.wornBelow),
+                valuePercent = int("valuePercent", defaults.valuePercent),
+                footCrossMinutes = int("footCrossMinutes", defaults.footCrossMinutes),
+                footTilesPerWalk = int("footTilesPerWalk", defaults.footTilesPerWalk),
+            )
+            val newTown = town + ("vehicles" to json.encodeToJsonElement(VehicleTunables.serializer(), vehicles))
+            updated = updated + (
+                "tunables" to
+                    JsonObject(tunables + ("government" to JsonObject(government + ("town" to JsonObject(newTown)))))
+                )
+        }
+        return JsonObject(updated)
+    }
 
     /**
      * Version 69 → 70: the bicycle (CTL-1001). Nobody owns a vehicle ([Player.vehicle] null) and the vehicle tunables
