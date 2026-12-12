@@ -97,16 +97,14 @@ class SkillsViewModelTest {
     }
 
     @Test
-    fun skillsNothingLevelsShowNoNextLine() = runTest {
-        // Even with XP (from a later ticket, a gift or an old save), Trades and the rest have no unlock to name.
+    fun tradesNamesItsUnlocksOnceStarted() = runTest {
+        // Trades has unlocks since CTL-1019: the course, then each piece it builds (500 XP is Lv 3).
         fresh(Role.FARMER, mapOf(Skill.TRADES to 500, Skill.COOKING to 10, Skill.FARMING to 120))
         val panel = world().openSkills()
-        listOf(Skill.TRADES).forEach { skill ->
-            val row = panel.rows.single { it.skill == skill }
-            assertTrue(row.started)
-            assertNull(row.next, skill.name)
-            assertNull(row.got, skill.name)
-        }
+        val trades = panel.rows.single { it.skill == Skill.TRADES }
+        assertTrue(trades.started)
+        assertEquals("Next Lv 4: Build a wardrobe", trades.next)
+        assertNotNull(trades.got)
         // Cooking has recipes since CTL-886: the next level's are named.
         val cooking = panel.rows.single { it.skill == Skill.COOKING }
         assertEquals("Next Lv 2: Recipes: Vegetable stew and grilled fish", cooking.next)

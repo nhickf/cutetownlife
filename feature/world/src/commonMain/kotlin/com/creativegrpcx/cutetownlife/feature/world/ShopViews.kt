@@ -186,6 +186,8 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
         sheet.sellEmpty?.let { PixelText(it, color = colors.textSecondary) }
         sheet.sell.forEach { SellRowView(it, OreBuyer.Hardware, onAction) }
         sheet.rows.forEach { row ->
+            // CTL-1019: the Materials group's heading.
+            row.heading?.let { PixelText(it, Modifier.testTag(STORE_HEADING_TAG), style = CuteTown.type.title) }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -200,7 +202,7 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
                 ) {
                     row.sprite?.let { FurnitureIcon(atlas, it) }
                     PixelText(row.name, Modifier.weight(1f))
-                    PixelText(row.price)
+                    if (row.price.isNotEmpty()) PixelText(row.price)
                 }
                 PixelText(
                     row.line,
@@ -217,6 +219,24 @@ internal fun StoreSheetView(sheet: StoreSheet, atlas: Atlas = Atlas.Placeholder,
                 row.income?.let { PixelText(it, color = colors.textSecondary) }
                 // CTL-1016: the lease-out row's boundary stepper.
                 row.stepper?.let { BoundaryStepper(it, onAction) }
+                // CTL-1019: a material's amount stepper.
+                row.amount?.let { amount ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        QuantityStepper(
+                            value = amount.value,
+                            onValueChange = { onAction(WorldAction.SetMaterialAmount(amount.itemId, it)) },
+                            min = 1,
+                            max = amount.max,
+                            label = "Amount of ${row.name}",
+                            enabled = amount.max > 1,
+                        )
+                        PixelText(
+                            "${amount.value}",
+                            Modifier.weight(1f).padding(start = scale.dp(Spacing.Space2)).testTag(STORE_AMOUNT_TAG),
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
                 PixelButton(
                     row.action,
                     { onAction(WorldAction.BuyAtStore(row.item)) },
@@ -271,6 +291,8 @@ private const val TREND_H = 3
 /** The two sheets' nodes (UI tests); the talk box's is in TalkViews.kt. */
 const val MARKET_SHEET_TAG = "market-sheet"
 const val STORE_SHEET_TAG = "store-sheet"
+const val STORE_HEADING_TAG = "store-heading"
+const val STORE_AMOUNT_TAG = "store-amount"
 
 /** Test tag of the lease-out row's boundary stepper (CTL-1016). */
 const val BOUNDARY_STEPPER_TAG = "boundary-stepper"

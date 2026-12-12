@@ -116,6 +116,12 @@ enum class Verb(val label: String) {
 
     /** Where your loaded haul goes (CTL-1016): hand it over. */
     Deliver("Deliver"),
+
+    /** The chief desk from 18:00 to 18:30 while enrolled on the Trades course: the evening class, 2 h (CTL-1019). */
+    Class("Class"),
+
+    /** Your placed workbench: its sheet (CTL-1019). */
+    Build("Build"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -182,6 +188,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     "sleep" -> Verb.Sleep
     "storage" -> Verb.Open
     "cook" -> Verb.Cook
+    "workbench" -> Verb.Build
     "shop" -> Verb.Shop
     VILLAGER, NEIGHBOUR -> Verb.Talk
     STALL -> Verb.Stall

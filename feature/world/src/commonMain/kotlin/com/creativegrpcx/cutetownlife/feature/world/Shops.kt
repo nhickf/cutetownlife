@@ -39,6 +39,8 @@ import com.creativegrpcx.cutetownlife.core.sim.leasePrice
 import com.creativegrpcx.cutetownlife.core.sim.leaseRefusal
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.marketClosedByStorm
+import com.creativegrpcx.cutetownlife.core.sim.materialPrice
+import com.creativegrpcx.cutetownlife.core.sim.materialRefusal
 import com.creativegrpcx.cutetownlife.core.sim.owns
 import com.creativegrpcx.cutetownlife.core.sim.raisesFuel
 import com.creativegrpcx.cutetownlife.core.sim.repairPrice
@@ -62,11 +64,13 @@ import com.creativegrpcx.cutetownlife.core.ui.FROM_THE_CITY
 import com.creativegrpcx.cutetownlife.core.ui.FUEL_INDEX_LINE
 import com.creativegrpcx.cutetownlife.core.ui.KEEP_LEASE
 import com.creativegrpcx.cutetownlife.core.ui.LICENSE_NEEDED
+import com.creativegrpcx.cutetownlife.core.ui.MATERIALS_HEADING
 import com.creativegrpcx.cutetownlife.core.ui.ORDERED
 import com.creativegrpcx.cutetownlife.core.ui.PRO_LICENSE_NEEDED
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.buyAnotherButton
+import com.creativegrpcx.cutetownlife.core.ui.buyMaterialButton
 import com.creativegrpcx.cutetownlife.core.ui.endLeaseMessage
 import com.creativegrpcx.cutetownlife.core.ui.endPlayerLeaseMessage
 import com.creativegrpcx.cutetownlife.core.ui.fleetLine
@@ -75,6 +79,8 @@ import com.creativegrpcx.cutetownlife.core.ui.leaseButton
 import com.creativegrpcx.cutetownlife.core.ui.leaseOfferLine
 import com.creativegrpcx.cutetownlife.core.ui.leasingFromLine
 import com.creativegrpcx.cutetownlife.core.ui.leasingLine
+import com.creativegrpcx.cutetownlife.core.ui.materialPriceLine
+import com.creativegrpcx.cutetownlife.core.ui.materialUseLine
 import com.creativegrpcx.cutetownlife.core.ui.noun
 import com.creativegrpcx.cutetownlife.core.ui.orderVehicleButton
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -517,6 +523,12 @@ sealed interface StoreItem {
     /** A tricycle of yours out with [lessee] (CTL-1016): a row to read, no action. */
     data class LeasedTo(val lessee: String) : StoreItem
 
+    /** Lumber or spare parts (CTL-1019): Action.BuyMaterial at the row's stepper. */
+    data class Material(val itemId: String) : StoreItem
+
+    /** A piece you built, in the box (CTL-1019): Action.SellFurniture back to the Hardware Store. */
+    data class SellBuilt(val kind: FurnitureKind) : StoreItem
+
     /** The mansion (D-804's third step, the design doc's legacy goal): shown as "Later", not for sale in v1. */
     data object Mansion : StoreItem
 }
@@ -541,7 +553,14 @@ data class StoreRow(
     val sprite: String? = null,
     /** The lease-out row's boundary stepper (CTL-1016); null on every other row. */
     val stepper: BoundaryStepperUi? = null,
+    /** A group heading drawn above this row ("Materials", CTL-1019); null on every other row. */
+    val heading: String? = null,
+    /** A material row's amount stepper (CTL-1019); null on every other row. */
+    val amount: AmountStepperUi? = null,
 )
+
+/** A material row's amount stepper (CTL-1019): [value] of 1..[max], kept per item in the VM. */
+data class AmountStepperUi(val itemId: String, val value: Int, val max: Int)
 
 /**
  * The Hardware Store sheet (D-401): the chosen [tab]'s rows, and the [hours] line in its [tone]. On the Sell tab
@@ -574,6 +593,7 @@ fun GameState.storeSheet(
     tab: StoreTab,
     endingLease: Boolean = false,
     boundary: Long? = null,
+    materials: Map<String, Int> = emptyMap(),
 ): StoreSheet {
     val t = tunables
     val open = isOpen(Counter.HARDWARE_STORE, player.clock)
@@ -708,7 +728,7 @@ fun GameState.storeSheet(
                     needs = blocked,
                 )
             },
-        )
+        ) + materialRows(player, materials)
 
         StoreTab.Stall -> listOf(
             row(
@@ -1023,3 +1043,31 @@ private const val EPSILON = 1e-9
 
 /** The fire extinguisher's picture on its Tools row (our art v34, CTL-966). */
 internal const val EXTINGUISHER_SPRITE = "Upgrade/Extinguisher"
+
+/** The most of a material the stepper offers. */
+private const val MAX_MATERIAL_AMOUNT = 99
+
+/**
+ * The Tools tab's Materials group (CTL-1019): lumber and spare parts, each with its picture, "₱60 a piece", an amount
+ * stepper (kept in [amounts]), **Buy · ₱N** or the engine's [materialRefusal] in short words; the first row carries
+ * the group's heading.
+ */
+private fun GameState.materialRows(player: Player, amounts: Map<String, Int>): List<StoreRow> =
+    tunables.furniture.trades.materials.mapIndexed { index, id ->
+        val price = materialPrice(id)
+        val max = (player.cash / price).toInt().coerceIn(1, MAX_MATERIAL_AMOUNT)
+        val value = (amounts[id] ?: 1).coerceIn(1, max)
+        val refusal = materialRefusal(player, id, value.toLong())
+        StoreRow(
+            item = StoreItem.Material(id),
+            name = itemName(id),
+            line = materialPriceLine(price),
+            price = "",
+            action = if (refusal == null) buyMaterialButton(price * value) else refusal.shortWhy(),
+            enabled = refusal == null,
+            note = materialUseLine(id),
+            sprite = materialSprite(id),
+            heading = MATERIALS_HEADING.takeIf { index == 0 },
+            amount = AmountStepperUi(id, value, max),
+        )
+    }

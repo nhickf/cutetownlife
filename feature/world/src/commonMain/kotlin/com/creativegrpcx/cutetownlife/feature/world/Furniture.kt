@@ -12,7 +12,11 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Placement
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.furniturePrice
+import com.creativegrpcx.cutetownlife.core.sim.furnitureSellPrice
+import com.creativegrpcx.cutetownlife.core.sim.sellFurnitureRefusal
+import com.creativegrpcx.cutetownlife.core.ui.BUILT_BY_YOU
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.sellFurnitureButton
 
 /** What a piece of furniture is called on screen (D-805). */
 val FurnitureKind.label: String
@@ -67,10 +71,10 @@ internal fun GameState.furnitureRows(
 ): List<StoreRow> = FurnitureKind.entries
     .mapNotNull { kind -> furniturePrice(kind)?.let { kind to it } }
     .sortedBy { (_, price) -> price }
-    .map { (kind, price) ->
+    .flatMap { (kind, price) ->
         val owned = player.furniture.owned(kind)
         val boxed = player.furniture.box[kind] ?: 0
-        row(
+        val buy = row(
             StoreItem.Furniture(kind),
             kind.label,
             "${kind.footprintLabel} · Owned $owned",
@@ -86,6 +90,27 @@ internal fun GameState.furnitureRows(
                     else -> null
                 },
             )
+        // CTL-1019: a piece you built, waiting in the box, goes back to the store: Sell · ₱N under "Built by you".
+        val built = ((player.furniture.built[kind] ?: 0) > 0 && boxed > 0)
+        val sellPrice = furnitureSellPrice(kind)
+        if (!built || sellPrice == null) {
+            listOf(buy)
+        } else {
+            val refusal = sellFurnitureRefusal(player, kind)
+            listOf(
+                buy,
+                StoreRow(
+                    item = StoreItem.SellBuilt(kind),
+                    name = kind.label,
+                    line = BUILT_BY_YOU,
+                    price = "",
+                    action = if (refusal == null) sellFurnitureButton(sellPrice) else refusal.shortWhy(),
+                    enabled = refusal == null,
+                    note = refusal?.message(),
+                    sprite = kind.sprite,
+                ),
+            )
+        }
     }
 
 /** The row's line while a bought piece waits to be placed. */
