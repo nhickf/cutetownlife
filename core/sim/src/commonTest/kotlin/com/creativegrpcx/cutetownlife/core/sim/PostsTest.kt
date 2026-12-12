@@ -242,12 +242,18 @@ class PostsTest {
     }
 
     @Test
-    fun publicServiceXpAndReputationEveryFiveShifts() {
+    fun postXpAndReputationEveryFiveShifts() {
         val s = world().act(Action.ApplyForPost(Post.HEALTH_WORKER)).at(Clock.at(8, 0))
         val worked = s.act(Action.WorkShift(Job.HEALTH_DESK))
-        // The shift's XP (47) in Public Service, not the farmer's core skill, and no Labor.
-        assertEquals(s.p().xp(Skill.PUBLIC_SERVICE) + 47, worked.p().xp(Skill.PUBLIC_SERVICE))
+        // CTL-1023: the desk's XP (47) in Health, not Public Service, the farmer's core skill or Labor.
+        assertEquals(s.p().xp(Skill.HEALTH) + 47, worked.p().xp(Skill.HEALTH))
+        assertEquals(s.p().xp(Skill.PUBLIC_SERVICE), worked.p().xp(Skill.PUBLIC_SERVICE))
         assertEquals(s.p().xp(Skill.LABOR), worked.p().xp(Skill.LABOR))
+        // The Watch stays Public Service.
+        val watch = world().act(Action.ApplyForPost(Post.WATCH)).at(Clock.at(18, 0))
+        val patrolled = watch.act(Action.WorkShift(Job.WATCH_PATROL))
+        assertEquals(watch.p().xp(Skill.PUBLIC_SERVICE) + 47, patrolled.p().xp(Skill.PUBLIC_SERVICE))
+        assertEquals(watch.p().xp(Skill.HEALTH), patrolled.p().xp(Skill.HEALTH))
         assertEquals(1, worked.p().postShifts)
         assertEquals(5, worked.p().reputation)
         val fifth = s.withPlayer { it.copy(postShifts = 4) }.act(Action.WorkShift(Job.HEALTH_DESK))
@@ -310,7 +316,7 @@ class PostsTest {
 
     @Test
     fun aVersion56SaveLoadsWithNobodyInAPost() {
-        assertEquals(84, SaveCodec.CURRENT_VERSION)
+        assertEquals(85, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1)
         val json = Json.parseToJsonElement(SaveCodec.encode(state)) as JsonObject
         val saved = json["state"] as JsonObject

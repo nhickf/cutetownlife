@@ -124,7 +124,7 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
         row(it, pay, "$hours h · ${cost.stamina} stamina · paid tonight")
     }
     val post = player.post?.let {
-        row(it.job, postPayLine(postShiftPay()), "$hours h · ${cost.stamina} stamina · Public Service XP")
+        row(it.job, postPayLine(postShiftPay()), "$hours h · ${cost.stamina} stamina · ${it.skill.xpTag()} XP")
     }
     return JobsBoard(
         clock = "Now ${player.clock}",
@@ -178,8 +178,9 @@ data class ShiftCard(
 internal fun shiftCard(id: Int, job: Job, before: Player, after: Player, state: GameState): ShiftCard {
     val t = state.tunables
     val (name, place) = job.label()
-    // A post's shift (CTL-968) gives Public Service XP and its pay comes out of the Fund tonight.
-    val skill = if (job.post != null) Skill.PUBLIC_SERVICE else Skill.LABOR
+    // A post's shift (CTL-968) gives its post's XP (Public Service; Health at the desk, CTL-1023) and its pay comes out
+    // of the Fund tonight.
+    val skill = job.post?.skill ?: Skill.LABOR
     val skillName = skill.label()
     val level = after.level(skill)
     val xp = after.xp(skill)
@@ -214,4 +215,9 @@ internal fun shiftCard(id: Int, job: Job, before: Player, after: Player, state: 
         bar = next?.let { "$xp / $it to level ${level + 1}" },
         barFraction = next?.let { (xp.toFloat() / it).coerceIn(0f, 1f) } ?: 1f,
     )
+}
+
+/** A post card's XP tag: "Public Service", "Health" (CTL-1023). */
+private fun Skill.xpTag(): String = name.split('_').joinToString(" ") { w ->
+    w.lowercase().replaceFirstChar { it.uppercase() }
 }

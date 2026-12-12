@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 84
+    const val CURRENT_VERSION = 85
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -128,7 +128,14 @@ object SaveCodec {
         81 to ::repairs,
         82 to ::playerMechanics,
         83 to ::rainSlowed,
+        84 to ::healthTechXp,
     )
+
+    /**
+     * Version 84 → 85: Health and Tech XP (CTL-1023). Nothing to migrate: [PhotoTunables]' XP numbers take their
+     * defaults and [Player.photoXpToday] 0, which the defaults give; saved XP stays where it is.
+     */
+    internal fun healthTechXp(state: JsonObject): JsonObject = state
 
     /**
      * Version 83 → 84: rain slows bicycles and karitons (CTL-1022). A saved [VehicleTunables.table]'s KARITON and BICYCLE

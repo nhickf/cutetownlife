@@ -50,6 +50,14 @@ data class PhotoTunables(
     val readerPhotoPesos: Long = 200,
     /** Added to each entry's score as its weight in the Daily's pick. */
     val readerWeightBonus: Int = 10,
+    /** Tech XP for each of the first [photoXpPerDay] photos a day (CTL-1023), plain. */
+    val photoXp: Long = 2,
+    /** How many photos a day give [photoXp]. */
+    val photoXpPerDay: Int = 5,
+    /** Tech XP when the Village Daily picks your reader photo, plain. */
+    val readerPhotoXp: Long = 30,
+    /** Tech XP for places 1..3 of the photo contest, plain. */
+    val contestXp: List<Long> = listOf(30, 20, 10),
 ) {
     /** The framing price of [size] before inflation. */
     fun framePesos(size: FrameSize): Long = when (size) {
@@ -177,7 +185,10 @@ fun GameState.photoRefusal(
     }
 }
 
-/** [Action.TakePhoto]: into the album as "photo-N"; no clock or stamina (photo mode stops the clock offline). */
+/**
+ * [Action.TakePhoto]: into the album as "photo-N"; no clock or stamina (photo mode stops the clock offline). The first
+ * [PhotoTunables.photoXpPerDay] a day give [PhotoTunables.photoXp] Tech XP each, plain (CTL-1023).
+ */
 internal fun GameState.takePhoto(actor: String, action: Action.TakePhoto): Outcome {
     photoRefusal(actor, action.map, action.people, action.frame, action.stickers)?.let { return reject(it) }
     val player = player(actor)
@@ -193,8 +204,16 @@ internal fun GameState.takePhoto(actor: String, action: Action.TakePhoto): Outco
         filter = action.filter,
         stickers = action.stickers,
     )
+    val t = tunables.photos
     return Outcome(
-        updatePlayer(actor) { it.copy(album = it.album + photo, photosTaken = it.photosTaken + 1) },
+        updatePlayer(actor) { p ->
+            val taken = p.copy(album = p.album + photo, photosTaken = p.photosTaken + 1)
+            if (p.photoXpToday < t.photoXpPerDay) {
+                taken.copy(photoXpToday = p.photoXpToday + 1).gainPlainXp(Skill.TECH, t.photoXp)
+            } else {
+                taken
+            }
+        },
         photoId = photo.id,
     )
 }

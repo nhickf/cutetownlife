@@ -1140,6 +1140,7 @@ private class Night(private val evening: GameState) {
                     plots = plots,
                     bedtime = null,
                     actionsToday = emptyMap(),
+                    photoXpToday = 0,
                     shiftsToday = 0,
                     haggle = null,
                     haggleDeals = emptyList(),

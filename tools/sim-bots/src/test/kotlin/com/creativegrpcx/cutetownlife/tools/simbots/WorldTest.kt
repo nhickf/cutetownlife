@@ -466,7 +466,8 @@ class WorldTest {
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
      * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp;
      * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture; CTL-1018's
-     * repair numbers; CTL-1021's player mechanics' numbers and each request's fromPlayer).
+     * repair numbers; CTL-1021's player mechanics' numbers and each request's fromPlayer; CTL-1023's photo XP numbers and
+     * each player's photoXpToday).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -484,7 +485,7 @@ class WorldTest {
                     player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" - "lease" -
                         "leaseEnded" - "franchise" - "vehicleOrder" - "routeFranchise" - "tripsToday" - "driver" -
                         "fleet" -
-                        "leasedOut" - "trades" +
+                        "leasedOut" - "trades" - "photoXpToday" +
                         ("mining" to mining) +
                         // CTL-1017 added the pieces built at a workbench to the furniture.
                         ("furniture" to JsonObject(player.getValue("furniture").jsonObject - "built")),
@@ -523,12 +524,17 @@ class WorldTest {
         val furniture = tunables.getValue("furniture").jsonObject
         val prices = JsonObject(furniture.getValue("prices").jsonObject - FurnitureKind.WORKBENCH.name)
         val furnitureTunables = JsonObject(furniture - "trades" + ("prices" to prices))
+        // CTL-1023 added the photo XP numbers to the photo tunables (each player's photoXpToday above).
+        val photoTunables = JsonObject(
+            tunables.getValue("photos").jsonObject - "photoXp" - "photoXpPerDay" - "readerPhotoXp" - "contestXp",
+        )
         val stripped = state - "terminal" - "leaseOffers" + ("players" to players) + ("requests" to requests) +
             listOfNotNull(lastNight?.let { "lastNight" to it }) +
             (
                 "tunables" to JsonObject(
                     tunables + ("government" to JsonObject(government + ("town" to town))) +
-                        ("requests" to requestTunables) + ("furniture" to furnitureTunables),
+                        ("requests" to requestTunables) + ("furniture" to furnitureTunables) +
+                        ("photos" to photoTunables),
                 )
                 )
         return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
@@ -2250,7 +2256,9 @@ class WorldTest {
         // (brains never), so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
         // CTL-1022: save version 84, each vehicle row's rainSlowed and the vehicle tunables' rainSlowPercent; no brain
         // owns or rides a vehicle, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "608ddaf39b0d8cf94535b25bd15ad2c97cb684665d0e6dcd1b42442f61e0cf4e"
+        // CTL-1023: save version 85, the photo tunables' XP numbers and each player's photoXpToday; no brain takes a
+        // photo or a post, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "756c326b7daef59d72b276ec844e0c45e36a14eba7f61aa87749f96f5796edec"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
