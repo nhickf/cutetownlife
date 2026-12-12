@@ -497,6 +497,6 @@ private fun Storm.today(): String = when (strength) {
 private fun Season.line(): String = when (this) {
     Season.DRY -> "Hot and dry: water every day. Rice and corn like the long days."
     Season.RAINY -> "Rain most days waters the plots for you. Watch for the first storms."
-    Season.TYPHOON -> "Typhoon season: read the Village Daily for warnings and pick early when one comes."
+    Season.TYPHOON -> "Typhoon season: the Daily warns of storms; pick early when one comes."
     Season.COOL -> "Cool and calm: a good season for vegetables. The year ends with it."
 }

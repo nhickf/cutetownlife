@@ -115,12 +115,14 @@ class FakeSavesRepository(filled: Map<Int, SlotCard> = emptyMap(), last: Int? = 
  * already in bed, [act] reduces it, and a night autosaves. The calls are recorded in [opened], [newGames] (and their
  * [setups]), [saves] and [closes]; new games are filed into [slots] when given. [failSaves] makes [save] fail.
  * [RunningGame.saved] follows the saves, as the real repository's does. With [playNeighbors] the neighbors play their
- * real day (core:ai's brains, CTL-877) each morning instead, and [RunningGame.neighborSteps] lists it.
+ * real day (core:ai's brains, CTL-877) each morning instead, and [RunningGame.neighborSteps] lists it. [worldSeed] is
+ * the seed every world it starts is made from (CTL-1036: a played year on seed 7).
  */
 class FakeGameRepository(
     private val slots: FakeSavesRepository? = null,
     private val openTutorial: TutorialProgress = TutorialProgress(skipped = true),
     private val playNeighbors: Boolean = false,
+    private val worldSeed: Int = 1,
 ) : GameRepository {
     private var steps: List<NeighborStep> = emptyList()
 
@@ -276,7 +278,7 @@ class FakeGameRepository(
     }
 
     private fun start(slot: Int, setup: NewGame, tutorial: TutorialProgress) {
-        val state = GameState.newSolo(seed = 1, role = setup.role, pet = setup.pet, petName = setup.petName)
+        val state = GameState.newSolo(seed = worldSeed, role = setup.role, pet = setup.pet, petName = setup.petName)
         val drama = state.tunables.drama.copy(politics = setup.politics, incidents = setup.incidents)
         val gov = state.tunables.government
         val named = state.copy(

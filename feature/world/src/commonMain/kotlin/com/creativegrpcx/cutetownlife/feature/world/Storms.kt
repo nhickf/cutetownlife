@@ -93,8 +93,8 @@ private fun layOn(strength: StormStrength): Boolean =
  */
 internal fun stormAdvice(t: Tunables, superTyphoon: Boolean = false): String {
     val floor = if (superTyphoon) t.superEarlyHarvestMinGrowthPercent else t.earlyHarvestMinGrowthPercent
-    return "Harvest ripe crops, or pick early (${growthWords(floor)} or more) for " +
-        "${t.earlyHarvestYieldPercent}% of the yield."
+    // CTL-1036: at most 70 characters (was "pick early (half grown or more)", 76).
+    return "Harvest ripe crops; pick early from ${growthWords(floor)} for ${t.earlyHarvestYieldPercent}% of the yield."
 }
 
 /** "half grown" at 50%, else "N% grown". */

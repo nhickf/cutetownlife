@@ -85,7 +85,11 @@ private fun Line(line: SummaryLine) {
         LineKind.Cost, LineKind.Danger -> colors.statusDanger
     }
     val style = if (line.kind == LineKind.Total) CuteTown.type.title else CuteTown.type.text
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // CTL-1036: a gap between a long label and its amount ("Eggplant · Fair · 18 of 25" touched its "+₱1,504").
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CuteTown.scale.dp(Spacing.Space2)),
+    ) {
         PixelText(
             line.label,
             Modifier.weight(1f),
