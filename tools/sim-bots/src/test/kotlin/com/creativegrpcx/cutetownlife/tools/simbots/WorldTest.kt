@@ -506,7 +506,8 @@ class WorldTest {
      * each player's photoXpToday; CTL-1024's growing pains numbers, the City projects' rows, order and townLevel,
      * painsRunning and the night's pains; CTL-1025's franchise cap and trafficSince; CTL-1026's mined kg ring, clean-up
      * turns, cleanUntil, quarry quota and each player's minedGramsToday; CTL-1028's animals' fedYesterday; its fair
-     * numbers go with withoutFair's; CTL-1030's upkeep numbers, closedBuildings and the night's closures).
+     * numbers go with withoutFair's; CTL-1030's upkeep numbers, closedBuildings and the night's closures; CTL-1032's
+     * barber shop starts and police and firefighter numbers).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -516,10 +517,12 @@ class WorldTest {
         // CTL-1028 added the prize animal's and best stall's score numbers and their villagers.
         val fairBefore = government.getValue("town").jsonObject
         val fairVillagers = JsonObject(fairBefore.getValue("fairVillagers").jsonObject - "ANIMAL" - "STALL")
+        // CTL-1032 added the barber shop's starts and the police and firefighter numbers.
+        val townJobStarts = JsonObject(fairBefore.getValue("townJobStarts").jsonObject - "BARBER_SHOP")
         val town = JsonObject(
             fairBefore - "vehicles" - "pains" - "upkeep" - "fairAnimalBase" - "fairHappinessPermille" - "fairFedBonus" -
-                "fairStallBase" - "fairRegularPoints" - "fairUnitsPerPoint" - "fairStallMax" +
-                ("fairVillagers" to fairVillagers),
+                "fairStallBase" - "fairRegularPoints" - "fairUnitsPerPoint" - "fairStallMax" - "policeTheftPercent" -
+                "firefighterFirePercent" + ("fairVillagers" to fairVillagers) + ("townJobStarts" to townJobStarts),
         )
         // CTL-1024 added the City projects (rows, order and each row's townLevel).
         val city = GovernmentTunables.CITY_PROJECTS.keys.map { it.name }.toSet()
@@ -2345,7 +2348,9 @@ class WorldTest {
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
         // CTL-1030: save version 90, the upkeep numbers (played off), closedBuildings and the night's closures; nothing
         // is paid or closes, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "70e724b3f0bb7a9968eaff1fd197a15a69206fbaee006c8e782fa4848ec9ddf8"
+        // CTL-1032: save version 91, the barber shop's starts and the police and firefighter numbers; no brain works a
+        // town job and solo stays a Village, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them).
+        const val SOLO_SEED_1_DAY_112 = "12d35366c9403987550d4a4a90e9100db2f87fa53ed1a52ba76fae7ff28d0d56"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

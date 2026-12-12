@@ -161,13 +161,16 @@ private fun Inventory.stealableTotals(): Map<String, Long> = totals.filter { (id
  * extinguisher and the kitchen not scorched already: [DramaTunables.fireChancePercent], plus
  * [DramaTunables.fireDryPercent] in the Dry season and [DramaTunables.fireCookedPercent] when the player cooked on
  * [day] ([Player.cookedOn]). A [polluted] river (CTL-1026) adds [GrowingPainsTunables.pollutionSickPercent] to the
- * cold's. [IncidentLevel.LOW] halves each (rounded down), OFF gives 0.
+ * cold's. [IncidentLevel.LOW] halves each (rounded down), OFF gives 0. From [TownLevel.TOWN] ([townLevel], CTL-1032)
+ * the police take the theft chance × [TownTunables.policeTheftPercent] and the firefighters the fire's ×
+ * [TownTunables.firefighterFirePercent], rounded down, after LOW's halving.
  */
 internal fun Tunables.incidentChances(
     player: Player,
     season: Season,
     day: Int = -1,
     polluted: Boolean = false,
+    townLevel: TownLevel = TownLevel.VILLAGE,
 ): IncidentChances {
     if (drama.incidents == IncidentLevel.OFF) return IncidentChances(0, 0, 0)
     val goods = player.storage.stealableTotals().isNotEmpty() || player.inventory.stealableTotals().isNotEmpty()
@@ -192,6 +195,10 @@ internal fun Tunables.incidentChances(
         theft /= 2
         sick /= 2
         fire /= 2
+    }
+    if (townLevel >= TownLevel.TOWN) {
+        theft = theft * government.town.policeTheftPercent / 100
+        fire = fire * government.town.firefighterFirePercent / 100
     }
     return IncidentChances(theft, sick, fire)
 }
@@ -225,7 +232,7 @@ internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
         if (current.sick != null && current.sick!!.until <= tonight.day) current = current.copy(sick = null)
         val quiet = current.playDay(tonight.day) <= tunables.drama.incidentQuietDays
         if (!current.human || quiet || tunables.drama.incidents == IncidentLevel.OFF) return@map current
-        val chances = tunables.incidentChances(current, tonight.season, tonight.day, polluted).let {
+        val chances = tunables.incidentChances(current, tonight.season, tonight.day, polluted, townLevel).let {
             // The posts' guards (CTL-967): a Watch patrol today stops thefts, a health desk shift colds.
             it.copy(
                 theft = if (watch) 0 else it.theft,

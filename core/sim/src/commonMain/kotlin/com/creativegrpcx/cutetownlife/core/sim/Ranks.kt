@@ -75,6 +75,12 @@ data class TownTunables(
     val pains: GrowingPainsTunables = GrowingPainsTunables(),
     /** Building upkeep and closures (CTL-1030, D-1504): the switch, the weekly share and the buildings that pay it. */
     val upkeep: UpkeepTunables = UpkeepTunables(),
+    /**
+     * The Town's police and firefighters (CTL-1032, D-1504): from [TownLevel.TOWN] the night's theft chance is taken ×
+     * [policeTheftPercent] and the kitchen fire's × [firefighterFirePercent] (rounded down, after LOW's halving).
+     */
+    val policeTheftPercent: Int = 50,
+    val firefighterFirePercent: Int = 50,
 ) {
     /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
     fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100
@@ -115,10 +121,14 @@ data class TownTunables(
             FairCategory.STALL to "rudy",
         )
 
-        /** The restaurant at 11:00 or 17:00, the repair shop at 08:00 or 13:00 (CTL-995). */
+        /**
+         * The restaurant at 11:00 or 17:00, the repair shop at 08:00 or 13:00 (CTL-995), the barber shop at 09:00 or
+         * 14:00 (CTL-1032).
+         */
         val DEFAULT_TOWN_JOB_STARTS: Map<Job, List<Clock>> = mapOf(
             Job.RESTAURANT to listOf(Clock.at(11, 0), Clock.at(17, 0)),
             Job.REPAIR_SHOP to listOf(Clock.at(8, 0), Clock.at(13, 0)),
+            Job.BARBER_SHOP to listOf(Clock.at(9, 0), Clock.at(14, 0)),
         )
     }
 }

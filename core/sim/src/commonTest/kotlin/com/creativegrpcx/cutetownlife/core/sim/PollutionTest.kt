@@ -318,7 +318,7 @@ class PollutionTest {
             quarryQuota = true,
         ).withPlayer { it.copy(mining = it.mining.copy(minedGramsToday = 12_000)) }
         assertEquals(s, assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(s))).state)
-        assertEquals(90, SaveCodec.CURRENT_VERSION)
+        assertEquals(91, SaveCodec.CURRENT_VERSION)
         val proposal = world().copy(proposal = Proposal(1, Change.QuarryQuota(true), by = "p1", day = 40))
         assertEquals(proposal, assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(proposal))).state)
     }

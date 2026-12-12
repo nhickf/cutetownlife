@@ -218,7 +218,10 @@ class TownBoardViewModelTest {
         world.onAction(WorldAction.SeeWhatOpened)
         val card = assertNotNull(world.ui.townLevelUp)
         assertTrue(card.showing)
-        assertEquals(listOf("Restaurant helper", "Repair shop helper"), card.jobs.map { it.name })
+        assertEquals(
+            listOf("Restaurant helper", "Repair shop helper", "Barber shop helper"),
+            card.jobs.map { it.name },
+        )
         assertEquals("Town restaurant · 11:00, 17:00", "${card.jobs[0].place} · ${card.jobs[0].starts}")
         world.onAction(WorldAction.OpenJobsFromLevelUp)
         assertNull(world.ui.townLevelUp)

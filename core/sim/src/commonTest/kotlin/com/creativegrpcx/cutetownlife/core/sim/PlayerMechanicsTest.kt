@@ -257,7 +257,7 @@ class PlayerMechanicsTest {
 
     @Test
     fun theRequestSurvivesTheSaveAndVersion82Loads() {
-        assertEquals(90, SaveCodec.CURRENT_VERSION)
+        assertEquals(91, SaveCodec.CURRENT_VERSION)
         assertEquals(DecodeResult.Ok(taken, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(taken)))
         val plain = world().copy(
             requests = listOf(Request(1, RequestKind.REPAIR, "mel", "radio", 0, 450, 5, 6, place = "Eatery")),
