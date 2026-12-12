@@ -56,6 +56,9 @@ enum class FundLine(val inflow: Boolean, val entries: Boolean) {
 
     /** The regional fair's prize for a category won (CTL-998, [MoneyFlow.FAIR_PRIZE]), by the winning entrant. */
     FAIR_PRIZE(inflow = true, entries = true),
+
+    /** A town building's weekly upkeep and its arrears (CTL-1030, [MoneyFlow.UPKEEP]), by the village. */
+    UPKEEP(inflow = false, entries = true),
 }
 
 /** The day rent, taxes, permits and fees ([FUND_INCOME]) reach the fund: each [MoneyFlow] and its [FundLine]. */

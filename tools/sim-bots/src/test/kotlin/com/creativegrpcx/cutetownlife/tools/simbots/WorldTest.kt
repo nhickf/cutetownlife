@@ -479,6 +479,24 @@ class WorldTest {
         assertTrue(!World.painsIn(mapOf("government.aiChiefBuilds" to JsonPrimitive(true))))
     }
 
+    @Test
+    fun buildingUpkeepLeavesTheBrainsPlayAsItWas() {
+        // CTL-1030: worlds play building upkeep off unless a scenario's overrides set it (World.upkeepIn); a solo world
+        // builds nothing that costs upkeep in a season, so with it on it plays the same but for the switch.
+        val actors = Scenarios.named("solo").actors
+        fun season(upkeep: Boolean) =
+            World(actors, seed = 1, upkeep = upkeep).apply { play(GameDate.DAYS_PER_SEASON) }.state
+        val on = season(upkeep = true)
+        val off = season(upkeep = false)
+        assertTrue(on.tunables.government.town.upkeep.enabled)
+        assertTrue(!off.tunables.government.town.upkeep.enabled)
+        assertEquals(off.copy(tunables = Balance.DEFAULT), on.copy(tunables = Balance.DEFAULT))
+        assertTrue(on.closedBuildings.isEmpty() && on.lastNight?.closures == null)
+        assertTrue(World.upkeepIn(mapOf("government.town.upkeep.enabled" to JsonPrimitive(true))))
+        assertTrue(World.upkeepIn(mapOf("government.town.upkeep.permillePerWeek" to JsonPrimitive(10))))
+        assertTrue(!World.upkeepIn(mapOf("government.town.pains.enabled" to JsonPrimitive(true))))
+    }
+
     /**
      * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1014's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
@@ -488,7 +506,7 @@ class WorldTest {
      * each player's photoXpToday; CTL-1024's growing pains numbers, the City projects' rows, order and townLevel,
      * painsRunning and the night's pains; CTL-1025's franchise cap and trafficSince; CTL-1026's mined kg ring, clean-up
      * turns, cleanUntil, quarry quota and each player's minedGramsToday; CTL-1028's animals' fedYesterday; its fair
-     * numbers go with withoutFair's).
+     * numbers go with withoutFair's; CTL-1030's upkeep numbers, closedBuildings and the night's closures).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -499,7 +517,7 @@ class WorldTest {
         val fairBefore = government.getValue("town").jsonObject
         val fairVillagers = JsonObject(fairBefore.getValue("fairVillagers").jsonObject - "ANIMAL" - "STALL")
         val town = JsonObject(
-            fairBefore - "vehicles" - "pains" - "fairAnimalBase" - "fairHappinessPermille" - "fairFedBonus" -
+            fairBefore - "vehicles" - "pains" - "upkeep" - "fairAnimalBase" - "fairHappinessPermille" - "fairFedBonus" -
                 "fairStallBase" - "fairRegularPoints" - "fairUnitsPerPoint" - "fairStallMax" +
                 ("fairVillagers" to fairVillagers),
         )
@@ -553,7 +571,8 @@ class WorldTest {
                 },
             )
             // CTL-1024 added the night's growing pains.
-            JsonObject(night - "pains" + ("players" to nights))
+            // CTL-1030 added the night's building closures.
+            JsonObject(night - "pains" - "closures" + ("players" to nights))
         }
         // CTL-1008 added the terminal (its numbers sit in the vehicle tunables, each player's franchise above).
         // CTL-1013 added the lease offers (each player's fleet and leasedOut above, the night's boundary).
@@ -582,7 +601,7 @@ class WorldTest {
         )
         val stripped =
             state - "terminal" - "leaseOffers" - "painsRunning" - "franchiseCap" - "trafficSince" - "minedKg" -
-                "cleanUpJoins" - "cleanUntil" - "quarryQuota" +
+                "cleanUpJoins" - "cleanUntil" - "quarryQuota" - "closedBuildings" +
                 ("players" to players) + ("requests" to requests) +
                 listOfNotNull(lastNight?.let { "lastNight" to it }) +
                 (
@@ -2324,7 +2343,9 @@ class WorldTest {
         // CTL-1028: save version 89, the fair's score numbers, Carmen and Rudy in fairVillagers and each animal's
         // fedYesterday; no brain enters the fair (FairBrainTest), so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "1b2fb65af3a86e6926b56ecbead1d55a41e71fca36716dd08ce67068fe11b6f1"
+        // CTL-1030: save version 90, the upkeep numbers (played off), closedBuildings and the night's closures; nothing
+        // is paid or closes, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "70e724b3f0bb7a9968eaff1fd197a15a69206fbaee006c8e782fa4848ec9ddf8"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

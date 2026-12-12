@@ -212,11 +212,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v89.json is world-v88.json as version 89 writes it (CTL-1028: Carmen and Rudy, the fair's scores).
+        val loaded = load("world-v89.json")
+        assertEquals(89, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(90, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v89 -> 90 migration (CTL-1030): upkeep at its defaults, nothing closed.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.closedBuildings.isEmpty())
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion88SaveLoads() {
         // world-v88.json is world-v87.json as version 88 writes it (CTL-1026: an empty ring, no clean-up, no quota).
         val loaded = load("world-v88.json")
         assertEquals(88, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(89, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v88 -> 89 migration (CTL-1028): Carmen and Rudy join the saved fair villagers, the scores at defaults.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

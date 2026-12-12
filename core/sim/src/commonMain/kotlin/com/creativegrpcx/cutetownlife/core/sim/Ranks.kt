@@ -73,6 +73,8 @@ data class TownTunables(
     val vehicles: VehicleTunables = VehicleTunables(),
     /** Growing pains at City level (CTL-1024, D-1504): the host's switch, rising costs, traffic and pollution. */
     val pains: GrowingPainsTunables = GrowingPainsTunables(),
+    /** Building upkeep and closures (CTL-1030, D-1504): the switch, the weekly share and the buildings that pay it. */
+    val upkeep: UpkeepTunables = UpkeepTunables(),
 ) {
     /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
     fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100

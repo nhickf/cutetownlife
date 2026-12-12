@@ -48,15 +48,25 @@ fun GameState.schoolSubject(date: GameDate, playerId: String): Skill? {
     }
 }
 
-/** [player]'s school fees for the season starting on [date]: [FamilyTunables.schoolFeePesos] after inflation a pupil. */
+/**
+ * [player]'s school fees for the season starting on [date]: [FamilyTunables.schoolFeePesos] after inflation a pupil; none
+ * while the public school is closed for want of upkeep (CTL-1030).
+ */
 fun GameState.schoolFee(player: Player, date: GameDate = this.date): Long =
-    inflated(tunables.family.schoolFeePesos) * player.family.children.count { it.inSchool(date) }
+    if (buildingClosed(TownProject.PUBLIC_SCHOOL)) {
+        0L
+    } else {
+        inflated(tunables.family.schoolFeePesos) *
+            player.family.children.count { it.inSchool(date) }
+    }
 
 /**
  * The night after a school day (CTL-918, [NightStep.OVERNIGHT_JOBS]): each of [player]'s pupils gains
  * [FamilyTunables.schoolXp] in the day's [schoolSubject].
  */
 internal fun GameState.withSchoolDay(player: Player): Player {
+    // A public school closed for want of upkeep holds no lessons (CTL-1030).
+    if (buildingClosed(TownProject.PUBLIC_SCHOOL)) return player
     val subject = schoolSubject(date, player.id) ?: return player
     if (player.family.children.none { it.inSchool(date) }) return player
     val children = player.family.children.map {

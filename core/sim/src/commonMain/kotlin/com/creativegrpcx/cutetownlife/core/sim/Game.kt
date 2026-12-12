@@ -201,6 +201,11 @@ data class GameState(
     val cleanUntil: Int? = null,
     /** The council's quarry quota (CTL-1026, [Change.QuarryQuota]): each player's kg mined a day is capped while on. */
     val quarryQuota: Boolean = false,
+    /**
+     * The town's buildings closed for want of upkeep (CTL-1030, [upkeepPaid]): each since when, and what it owes. One
+     * reopens the night the Village Fund covers its [ClosedBuilding.owed] ([arrearsPaid]).
+     */
+    val closedBuildings: Map<TownProject, ClosedBuilding> = emptyMap(),
 ) {
     companion object {
         /**
@@ -2801,6 +2806,10 @@ sealed interface Rejection {
     /** [post]'s shift is only for a player holding it (CTL-967). */
     @Serializable
     data class NotYourPost(val post: Post) : Rejection
+
+    /** [project]'s building is closed for want of upkeep (CTL-1030): its work pauses until the Fund pays it back. */
+    @Serializable
+    data class BuildingClosed(val project: TownProject) : Rejection
 
     /** This town job opens at [level] (CTL-995, [Job.townLevel]); the settlement isn't there yet. */
     @Serializable

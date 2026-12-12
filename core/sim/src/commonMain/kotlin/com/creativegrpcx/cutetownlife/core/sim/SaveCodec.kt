@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 89
+    const val CURRENT_VERSION = 90
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -133,7 +133,15 @@ object SaveCodec {
         86 to ::traffic,
         87 to ::pollution,
         88 to ::fairAnimalAndStall,
+        89 to ::buildingUpkeep,
     )
+
+    /**
+     * Version 89 → 90: building upkeep and closures (CTL-1030). Nothing to migrate: [TownTunables.upkeep] takes its
+     * defaults (on, 5 ‰ a week, the five buildings) and nothing is closed ([GameState.closedBuildings] empty), which the
+     * defaults give; the first Sunday night after loading pays the first week.
+     */
+    internal fun buildingUpkeep(state: JsonObject): JsonObject = state
 
     /**
      * Version 88 → 89: the regional fair's prize animal and best stall (CTL-1028). A saved

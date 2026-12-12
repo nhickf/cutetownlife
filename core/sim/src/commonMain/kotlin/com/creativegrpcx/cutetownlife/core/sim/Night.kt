@@ -135,6 +135,8 @@ data class NightSummary(
     val fair: FairResult? = null,
     /** Tonight's growing pains (CTL-1024, [painsOvernight]), null when none runs, starts or ends. */
     val pains: PainsNight? = null,
+    /** The town buildings that closed or reopened tonight (CTL-1030, [upkeepPaid], [arrearsPaid]); null when none. */
+    val closures: BuildingClosures? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -316,6 +318,8 @@ private class Night(private val evening: GameState) {
     private val ranksTonight = mutableMapOf<String, Rank>()
     private var townLevelUp: TownLevel? = null
     private var pains: PainsNight? = null
+    private var closedTonight: List<TownProject> = emptyList()
+    private var closures: BuildingClosures? = null
     private val framesTonight = mutableMapOf<String, List<String>>()
     private var thefts: Map<String, Theft> = emptyMap()
     private var sicknesses: Map<String, Sickness> = emptyMap()
@@ -579,6 +583,10 @@ private class Night(private val evening: GameState) {
                 val (posted, postPaid) = state.postPayPaid()
                 state = posted
                 postPay = postPaid
+                // Sunday's building upkeep, out of the Village Fund after the honoraria and post pay (CTL-1030).
+                val (kept, shut) = state.upkeepPaid()
+                state = kept
+                closedTonight = shut
                 // The Village Daily pays the stories that run tomorrow (CTL-941).
                 // Friday night the Village Daily picks the week's reader photo (CTL-951).
                 val (picked, pick) = state.readerPhotoPicked()
@@ -882,6 +890,29 @@ private class Night(private val evening: GameState) {
                     val pesos = state.players.sumOf { p -> -(p.flowsToday[flow] ?: 0L) }
                     state = state.fundMoved(line, pesos, FundBook.VILLAGE)
                 }
+                // Closed buildings paid back before the project's funding (CTL-1030); the reserve doesn't shield them.
+                val (repaid, reopenedTonight) = state.arrearsPaid()
+                state = repaid
+                // A building that closed on Sunday's bills and was paid back from tonight's income reads as paid.
+                val closedNet = closedTonight.filter { it !in reopenedTonight }
+                val reopenedNet = reopenedTonight.filter { it !in closedTonight }
+                if (closedNet.isNotEmpty() || reopenedNet.isNotEmpty()) {
+                    closures = BuildingClosures(closedNet, reopenedNet)
+                }
+                state.players.filter { it.human }.forEach { human ->
+                    closedNet.forEach {
+                        notify(
+                            human.id,
+                            NoticeFrom.VILLAGE_HALL,
+                            NoticeKind.BUILDING_CLOSED,
+                            it.name,
+                            state.closedBuildings[it]?.owed ?: 0L,
+                        )
+                    }
+                    reopenedNet.forEach {
+                        notify(human.id, NoticeFrom.VILLAGE_HALL, NoticeKind.BUILDING_REOPENED, it.name)
+                    }
+                }
                 val night = state.projectOvernight()
                 state = night.state
                 projectFinished = night.finished
@@ -1130,6 +1161,7 @@ private class Night(private val evening: GameState) {
             townLevelUp = townLevelUp,
             fair = fair,
             pains = pains,
+            closures = closures,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

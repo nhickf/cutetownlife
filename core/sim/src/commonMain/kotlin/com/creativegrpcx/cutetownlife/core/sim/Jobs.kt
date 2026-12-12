@@ -74,6 +74,10 @@ internal fun GameState.workShift(actor: String, job: Job): Outcome {
     if (player.shiftsToday >= tunables.maxShiftsADay) return reject(Rejection.ShiftLimitReached(tunables.maxShiftsADay))
     val post = job.post
     if (post != null && player.post != post) return reject(Rejection.NotYourPost(post))
+    // The health center closed for want of upkeep pauses the desk (CTL-1030); in a Village the desk has no building.
+    if (post == Post.HEALTH_WORKER && townLevel >= TownLevel.TOWN && buildingClosed(TownProject.HEALTH_CENTER)) {
+        return reject(Rejection.BuildingClosed(TownProject.HEALTH_CENTER))
+    }
     job.townLevel?.let { if (townLevel < it) return reject(Rejection.JobNotOpen(it)) }
     if (player.clock !in tunables.startsOf(job)) return reject(Rejection.NotAStartTime(job, player.clock))
     val level = player.level(Skill.LABOR)

@@ -95,6 +95,12 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.FAIR_RESULTS -> fairResults(args)
 
+    // CTL-1030: a building closed for want of upkeep (args: project, owed) or reopened (args: project).
+    NoticeKind.BUILDING_CLOSED ->
+        "The ${projectName(args)} closed: the Fund owes ${pesos(args.number(1))} in upkeep."
+
+    NoticeKind.BUILDING_REOPENED -> "The ${projectName(args)} reopened: its upkeep is paid."
+
     NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)
 
     // CTL-959's words (DramaTexts.kt).
