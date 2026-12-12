@@ -67,6 +67,7 @@ import com.creativegrpcx.cutetownlife.core.ui.LICENSE_NEEDED
 import com.creativegrpcx.cutetownlife.core.ui.MATERIALS_HEADING
 import com.creativegrpcx.cutetownlife.core.ui.ORDERED
 import com.creativegrpcx.cutetownlife.core.ui.PRO_LICENSE_NEEDED
+import com.creativegrpcx.cutetownlife.core.ui.RAIN_SLOWER
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_ONLY_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.buyAnotherButton
@@ -838,6 +839,8 @@ private fun GameState.vehicleRows(player: Player, open: Boolean, boundary: Long?
         val price = vehiclePrice(kind)
         val name = vehicleName(kind)
         val line = vehicleShopLine(spec.cargoKg, spec.minutesAcross, fuelPrice(kind))
+        // CTL-1022: a rain-slowed kind says so.
+        val rain = RAIN_SLOWER.takeIf { spec.rainSlowed }
         val license = when {
             spec.professional && player.license?.professional != true -> PRO_LICENSE_NEEDED
             spec.needsLicense && player.license == null -> LICENSE_NEEDED
@@ -872,6 +875,7 @@ private fun GameState.vehicleRows(player: Player, open: Boolean, boundary: Long?
                 pesos(price),
                 "Owned",
                 enabled = false,
+                note = rain,
             )
         } else {
             val refusal = buyVehicleRefusal(player.id, kind)
@@ -883,7 +887,7 @@ private fun GameState.vehicleRows(player: Player, open: Boolean, boundary: Long?
                 "Buy · ${pesos(price)}",
                 enabled = open && refusal == null,
                 income = daysOfIncome(price, dailyIncome(player)),
-                note = listOfNotNull(license, refusal?.message()).joinToString(" · ").ifEmpty { null },
+                note = listOfNotNull(rain, license, refusal?.message()).joinToString(" · ").ifEmpty { null },
             )
         }
         val lease = spec.leasePesosPerDay?.let {

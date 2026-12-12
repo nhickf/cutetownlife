@@ -87,7 +87,8 @@ data class LeaseEnded(
  * [needsLicense] (CTL-1004), the condition lost the night after a ridden day ([wearPerDay]), a quarry trip's
  * [quarryMinutes] each way, and the [leasePesosPerDay] when it can be leased (CTL-1004), else null. CTL-1010: the
  * [townLevel] it is sold from (above [TownLevel.VILLAGE]: ordered from the City, there the next morning) and whether
- * riding it needs the [professional] license ([License.professional]).
+ * riding it needs the [professional] license ([License.professional]). CTL-1022: whether rain on the dirt roads slows it
+ * ([rainSlowed]: the kariton and the bicycle; see [rainMinutes]).
  */
 @Serializable
 data class VehicleSpec(
@@ -101,6 +102,7 @@ data class VehicleSpec(
     val leasePesosPerDay: Long? = null,
     val townLevel: TownLevel = TownLevel.VILLAGE,
     val professional: Boolean = false,
+    val rainSlowed: Boolean = false,
 )
 
 /**
@@ -178,6 +180,11 @@ data class VehicleTunables(
     val boundaryMaxPesos: Long = 400,
     /** The most tricycles a player may own (CTL-1013, the fleet), at home and leased out together. */
     val fleetMax: Int = 3,
+    /**
+     * On a wet day ([GameState.wetToday]) a [VehicleSpec.rainSlowed] ride's quarry trip and village crossing take this
+     * percent of its row's minutes, rounded up (CTL-1022: the bicycle 25 → 38 and 12 → 18, the kariton 60 → 90).
+     */
+    val rainSlowPercent: Int = 150,
 ) {
     companion object {
         /**
@@ -195,6 +202,7 @@ data class VehicleTunables(
                 cargoKg = 60,
                 wearPerDay = 1,
                 quarryMinutes = 60,
+                rainSlowed = true,
             ),
             VehicleKind.BICYCLE to VehicleSpec(
                 pricePesos = 1_200,
@@ -202,6 +210,7 @@ data class VehicleTunables(
                 cargoKg = 30,
                 wearPerDay = 2,
                 quarryMinutes = 25,
+                rainSlowed = true,
             ),
             VehicleKind.MOTORCYCLE to VehicleSpec(
                 pricePesos = 12_000,
@@ -252,6 +261,27 @@ data class VehicleTunables(
 
 /** [kind]'s row, or null when it isn't sold. */
 fun Tunables.vehicleSpec(kind: VehicleKind): VehicleSpec? = government.town.vehicles.table[kind]
+
+/** A wet day (CTL-1022): rain or a storm today, the HUD's wet rule. Rain-slowed vehicles go slower on it. */
+val GameState.wetToday: Boolean get() = weather == Weather.RAIN || stormToday != null
+
+/**
+ * [minutes] of [kind]'s row on a [wet] day (CTL-1022): × [VehicleTunables.rainSlowPercent] rounded up when the row is
+ * [VehicleSpec.rainSlowed], else unchanged.
+ */
+fun Tunables.rainMinutes(kind: VehicleKind, minutes: Int, wet: Boolean): Int {
+    if (!wet || vehicleSpec(kind)?.rainSlowed != true) return minutes
+    val percent = government.town.vehicles.rainSlowPercent
+    return (minutes * percent + 99) / 100
+}
+
+/** [kind]'s minutes across the village today (CTL-1022: rain-adjusted on a [wet] day); null for a kind not sold. */
+fun Tunables.crossMinutes(kind: VehicleKind, wet: Boolean): Int? =
+    vehicleSpec(kind)?.let { rainMinutes(kind, it.minutesAcross, wet) }
+
+/** [kind]'s quarry trip minutes each way (CTL-1022: rain-adjusted on a [wet] day); null for a kind not sold. */
+fun Tunables.quarryTripMinutes(kind: VehicleKind, wet: Boolean): Int? =
+    vehicleSpec(kind)?.let { rainMinutes(kind, it.quarryMinutes, wet) }
 
 /** [kind]'s price before inflation (0 for a kind not sold). */
 fun Tunables.vehiclePrice(kind: VehicleKind): Long = vehicleSpec(kind)?.pricePesos ?: 0L
@@ -527,7 +557,8 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
 
 /**
  * A quarry trip's way ([Action.GoToQuarry], [Action.LeaveQuarry]) by [kind]: the minutes (its row's
- * [VehicleSpec.quarryMinutes], or walking pace when it is worn); or [Rejection.NoVehicle] without that kind, or
+ * [VehicleSpec.quarryMinutes], × [VehicleTunables.rainSlowPercent] for a rain-slowed one on a wet day (CTL-1022), or
+ * walking pace when it is worn); or [Rejection.NoVehicle] without that kind, or
  * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004), or [Rejection.Broken] for a
  * broken-down one (CTL-1005).
  */
@@ -538,7 +569,11 @@ internal fun GameState.tripBy(player: Player, kind: VehicleKind): Pair<Int, Reje
     withDriverRefusal(player, kind)?.let { return 0 to it }
     tunables.licenseRefusal(player, kind)?.let { return 0 to it }
     if (vehicle.broken) return 0 to Rejection.Broken(kind)
-    val minutes = if (tunables.vehicleWorn(vehicle)) tunables.mining.walkMinutes else spec.quarryMinutes
+    val minutes = if (tunables.vehicleWorn(vehicle)) {
+        tunables.mining.walkMinutes
+    } else {
+        tunables.rainMinutes(kind, spec.quarryMinutes, wetToday)
+    }
     return minutes to null
 }
 

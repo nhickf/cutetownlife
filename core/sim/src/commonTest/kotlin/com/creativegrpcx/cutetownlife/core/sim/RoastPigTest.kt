@@ -224,7 +224,7 @@ class RoastPigTest {
 
     @Test
     fun aVersion40SaveGetsTheRoastPigsRecipe() {
-        assertEquals(83, SaveCodec.CURRENT_VERSION)
+        assertEquals(84, SaveCodec.CURRENT_VERSION)
         val played = reduce(GameState.newFarmer(seed = 5), Action.Sleep).state
         val result = SaveCodec.decode(asVersion40(played) { JsonObject(it - WHOLE_ROAST_PIG) })
         assertIs<DecodeResult.Ok>(result)

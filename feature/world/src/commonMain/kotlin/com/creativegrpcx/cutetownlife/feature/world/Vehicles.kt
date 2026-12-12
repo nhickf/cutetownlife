@@ -22,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.Vehicle
 import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
+import com.creativegrpcx.cutetownlife.core.sim.crossMinutes
 import com.creativegrpcx.cutetownlife.core.sim.fuelPrice
 import com.creativegrpcx.cutetownlife.core.sim.hasCarport
 import com.creativegrpcx.cutetownlife.core.sim.leasePrice
@@ -268,28 +269,35 @@ internal fun firstRideToast(t: Tunables, kind: VehicleKind): String =
 
 /**
  * Tiles crossed for one `Walk(1)` minute-step (CTL-1001, CTL-1002): while riding a vehicle that isn't worn,
- * footTilesPerWalk × footCrossMinutes / its minutesAcross, rounded (the bicycle 6 × 20 / 12 = 10, the kariton 6); else on
- * foot ([VehicleTunables.footTilesPerWalk]).
+ * footTilesPerWalk × footCrossMinutes / its minutes across, rounded (the bicycle 6 × 20 / 12 = 10, the kariton 6); else on
+ * foot ([VehicleTunables.footTilesPerWalk]). CTL-1022: on a [wet] day a rain-slowed vehicle's minutes across are the
+ * rain's (the bicycle 18: 7 tiles, the kariton 30: 4).
  */
-fun tilesPerWalk(player: Player, tunables: Tunables): Int {
+fun tilesPerWalk(player: Player, tunables: Tunables, wet: Boolean = false): Int {
     val v = tunables.government.town.vehicles
     val vehicle = player.ridden ?: return v.footTilesPerWalk
-    val spec = tunables.vehicleSpec(vehicle.kind)
-    if (spec == null || tunables.vehicleWorn(vehicle)) return v.footTilesPerWalk
-    return (v.footTilesPerWalk * v.footCrossMinutes + spec.minutesAcross / 2) / spec.minutesAcross
+    if (tunables.vehicleWorn(vehicle)) return v.footTilesPerWalk
+    val across = tunables.crossMinutes(vehicle.kind, wet) ?: return v.footTilesPerWalk
+    return (v.footTilesPerWalk * v.footCrossMinutes + across / 2) / across
 }
 
 /**
- * The walker's speed factor (CTL-1001, CTL-1002): footCrossMinutes / the ridden vehicle's minutesAcross (the bicycle
- * 20 / 12, the kariton 1) while it isn't worn, else 1. [player]'s state alone decides.
+ * The walker's speed factor (CTL-1001, CTL-1002): footCrossMinutes / the ridden vehicle's minutes across (the bicycle
+ * 20 / 12, the kariton 1) while it isn't worn, else 1. CTL-1022: on a [wet] day the rain's minutes (the bicycle 20 / 18).
  */
-fun ridingSpeedFactor(player: Player, tunables: Tunables): Float {
+fun ridingSpeedFactor(player: Player, tunables: Tunables, wet: Boolean = false): Float {
     val v = tunables.government.town.vehicles
     val vehicle = player.ridden ?: return 1f
-    val spec = tunables.vehicleSpec(vehicle.kind)
-    return if (spec != null && !tunables.vehicleWorn(vehicle)) {
-        v.footCrossMinutes.toFloat() / spec.minutesAcross
+    val across = tunables.crossMinutes(vehicle.kind, wet)
+    return if (across != null && !tunables.vehicleWorn(vehicle)) {
+        v.footCrossMinutes.toFloat() / across
     } else {
         1f
     }
+}
+
+/** Whether [player]'s ride is slowed by the rain today (CTL-1022): a rain-slowed vehicle, not worn, on a [wet] day. */
+fun rainSlowsRide(player: Player, tunables: Tunables, wet: Boolean): Boolean {
+    val vehicle = player.ridden ?: return false
+    return wet && !tunables.vehicleWorn(vehicle) && tunables.vehicleSpec(vehicle.kind)?.rainSlowed == true
 }

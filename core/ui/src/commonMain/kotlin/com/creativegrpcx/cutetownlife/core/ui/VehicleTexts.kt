@@ -238,17 +238,24 @@ fun mechanicButton(price: Long): String = "Call a mechanic · ${pesos(price)}"
 fun mechanicDoneToast(kind: VehicleKind, price: Long): String =
     "The mechanic fixed your ${kind.noun()} for ${pesos(price)}."
 
-/** The HUD chip while riding: "On the motorcycle". */
-fun ridingChip(kind: VehicleKind): String = "On the ${kind.noun()}"
+/** The HUD chip while riding: "On the motorcycle"; CTL-1022: "On the bicycle · rain, slower" when [rainSlowed]. */
+fun ridingChip(kind: VehicleKind, rainSlowed: Boolean = false): String =
+    "On the ${kind.noun()}" + if (rainSlowed) " · rain, slower" else ""
+
+/** A rain-slowed kind's note on the Vehicles tab (CTL-1022). */
+const val RAIN_SLOWER: String = "Slower in the rain"
 
 /** The first ride's toast for each kind: "On the tricycle: 8 min across the village." */
 fun firstRideLine(kind: VehicleKind, minutesAcross: Int): String =
     "On the ${kind.noun()}: $minutesAcross min across the village."
 
-/** The quarry trip sheet's row for a vehicle: "Motorcycle · 15 min · ₱20 fuel", "Bicycle · 60 min · free · worn". */
-fun tripVehicleLine(kind: VehicleKind, minutes: Int, fuelPesos: Long, worn: Boolean): String {
+/**
+ * The quarry trip sheet's row for a vehicle: "Motorcycle · 15 min · ₱20 fuel", "Bicycle · 60 min · free · worn";
+ * CTL-1022: "Bicycle · 38 min · free · rain" when the rain slows it ([rain]).
+ */
+fun tripVehicleLine(kind: VehicleKind, minutes: Int, fuelPesos: Long, worn: Boolean, rain: Boolean = false): String {
     val cost = if (fuelPesos > 0) "${pesos(fuelPesos)} fuel" else "free"
-    return "${kind.title()} · $minutes min · $cost" + if (worn) " · worn" else ""
+    return "${kind.title()} · $minutes min · $cost" + (if (worn) " · worn" else "") + if (rain) " · rain" else ""
 }
 
 // CTL-1009: the tricycle franchise, the terminal line, a passenger, the drive and the night's transport lines.

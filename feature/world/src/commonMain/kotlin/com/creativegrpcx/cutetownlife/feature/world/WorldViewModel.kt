@@ -133,6 +133,7 @@ import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
 import com.creativegrpcx.cutetownlife.core.sim.vehicleOfRepair
+import com.creativegrpcx.cutetownlife.core.sim.wetToday
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.sim.xpFor
@@ -4737,7 +4738,7 @@ class WorldViewModel(
         // CTL-1001: a bicycle that isn't worn crosses more tiles for each minute walked (tilesPerWalk).
         tilesWalked++
         game.game.value?.let { running ->
-            if (tilesWalked >= tilesPerWalk(running.player, running.state.tunables)) {
+            if (tilesWalked >= tilesPerWalk(running.player, running.state.tunables, running.state.wetToday)) {
                 tilesWalked = 0
                 viewModelScope.launch { game.act(Action.Walk(1)) }
             }
@@ -8746,10 +8747,12 @@ private fun hudOf(running: RunningGame): HudUi {
         sickUntil = player.sick?.let(::sickUntilLabel),
         scorched = player.scorched != null,
         riding = player.isRiding,
-        ridingChip = player.riding?.let(::ridingChip),
+        ridingChip = player.riding?.let {
+            ridingChip(it, rainSlowsRide(player, running.state.tunables, running.state.wetToday))
+        },
         lineChip = running.state.lineChipOf(player),
         cargoChip = running.state.cargoChipOf(player),
-        speedFactor = ridingSpeedFactor(player, running.state.tunables),
+        speedFactor = ridingSpeedFactor(player, running.state.tunables, running.state.wetToday),
     )
 }
 

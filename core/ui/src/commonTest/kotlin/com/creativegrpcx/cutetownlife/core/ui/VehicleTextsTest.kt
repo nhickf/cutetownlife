@@ -110,6 +110,10 @@ class VehicleTextsTest {
         assertEquals("On the motorcycle", ridingChip(VehicleKind.MOTORCYCLE))
         assertEquals("Motorcycle · 15 min · ₱20 fuel", tripVehicleLine(VehicleKind.MOTORCYCLE, 15, 20, worn = false))
         assertEquals("Bicycle · 60 min · free · worn", tripVehicleLine(VehicleKind.BICYCLE, 60, 0, worn = true))
+        // CTL-1022.
+        assertEquals("On the bicycle · rain, slower", ridingChip(VehicleKind.BICYCLE, rainSlowed = true))
+        assertEquals("Bicycle · 38 min · free · rain", tripVehicleLine(VehicleKind.BICYCLE, 38, 0, false, rain = true))
+        assertEquals("Slower in the rain", RAIN_SLOWER)
     }
 
     @Test

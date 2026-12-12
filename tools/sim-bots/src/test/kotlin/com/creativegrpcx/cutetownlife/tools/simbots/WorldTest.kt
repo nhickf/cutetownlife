@@ -2248,7 +2248,9 @@ class WorldTest {
         // human and no brain enrols, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
         // CTL-1021: save version 83, the request tunables' vehicleRepair numbers; nobody asks for a player mechanic
         // (brains never), so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "120c4f756dfc61648c87ce44cd4bd479427d002bb783aa8c84f484755e2190ce"
+        // CTL-1022: save version 84, each vehicle row's rainSlowed and the vehicle tunables' rainSlowPercent; no brain
+        // owns or rides a vehicle, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "608ddaf39b0d8cf94535b25bd15ad2c97cb684665d0e6dcd1b42442f61e0cf4e"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

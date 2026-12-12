@@ -201,7 +201,7 @@ class LegacyProjectsTest {
             projects = village + TownProject.CENTRAL_PARK,
         )
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(83, SaveCodec.CURRENT_VERSION)
+        assertEquals(84, SaveCodec.CURRENT_VERSION)
     }
 
     @Test
