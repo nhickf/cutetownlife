@@ -122,6 +122,9 @@ enum class Verb(val label: String) {
 
     /** Your placed workbench: its sheet (CTL-1019). */
     Build("Build"),
+
+    /** The place of a repair request you took (CTL-1020): repair it, 1 h, 10 stamina and a spare part. */
+    Repair("Repair"),
 }
 
 /** Why the context button can't act (D-603): [label] on the button, [detail] in the Warning toast a tap shows. */
@@ -211,6 +214,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
     SEARCH -> Verb.Search
+    REPAIR -> Verb.Repair
     HAUL -> Verb.Load
     PET -> Verb.Pet
     CHILD_KIND -> Verb.Talk

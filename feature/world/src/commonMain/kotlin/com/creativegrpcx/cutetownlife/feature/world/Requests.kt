@@ -67,6 +67,12 @@ data class RequestCard(
      */
     val haul: Boolean = false,
     val loaded: Boolean = false,
+    /**
+     * A repair (CTL-1020): [have] is "At the plaza · 1 h · 10 stamina · 1 spare part · Trades 2", the card carries
+     * the Trades tag, and [note] reads "Needs the Trades course" while the player isn't certified; never "ready".
+     */
+    val repair: Boolean = false,
+    val note: String? = null,
 )
 
 /** The jobs board's request chips (CTL-1016): every request, or only the hauls ("Deliveries"). */
@@ -113,10 +119,10 @@ internal fun GameState.requestsView(
     fits: Boolean? = null,
 ): RequestsView {
     val max = tunables.requests.maxTaken
-    val taken = requestsTakenBy(player.id).shown()
+    val taken = requestsTakenBy(player.id)
     val blocked = if (requestsTakenBy(player.id).size >= max) "You have $max requests" else null
     val fitsOnly = filter == RequestFilter.Deliveries && (fits ?: player.isRiding)
-    val shown = openRequests().shown().filter { request ->
+    val shown = openRequests().filter { request ->
         when (filter) {
             RequestFilter.All -> true
 
@@ -146,7 +152,11 @@ internal fun GameState.requestsView(
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
     val villager = Roster.byId(request.requester) ?: return null
-    if (request.kind == RequestKind.REPAIR) return null
+    if (request.kind ==
+        RequestKind.REPAIR
+    ) {
+        return repairCard(player, request, villager.id, villager.name, mine, blocked)
+    }
     if (request.kind == RequestKind.HAUL) return haulCard(player, request, villager.id, villager.name, mine, blocked)
     val find = request.kind == RequestKind.FIND
     if (find && request.place == null) return null
@@ -232,15 +242,12 @@ internal fun GameState.requestMarks(player: Player): Set<String> {
     val open = if (taken.size <
         tunables.requests.maxTaken
     ) {
-        openRequests().shown().marked().map { it.requester }
+        openRequests().marked().map { it.requester }
     } else {
         emptyList()
     }
-    return (open + taken.shown().marked().map { it.requester }).toSet()
+    return (open + taken.marked().map { it.requester }).toSet()
 }
-
-/** The requests the screen shows: all but repairs (CTL-1018), which come on screen with CTL-1020. */
-internal fun List<Request>.shown(): List<Request> = filter { it.kind != RequestKind.REPAIR }
 
 /** The requests whose requester carries the mark: all but hauls (CTL-1016), which go place to place, not to them. */
 internal fun List<Request>.marked(): List<Request> = filter { it.kind != RequestKind.HAUL }

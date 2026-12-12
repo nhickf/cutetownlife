@@ -47,13 +47,32 @@ class TradesTextsTest {
     }
 
     @Test
+    fun repairRequests() {
+        assertEquals("Fix Rosa's water pump", repairTitle("rosa", "water_pump"))
+        assertEquals("Fix Pilar's radio", repairTitle("pilar", "radio"))
+        assertEquals("Mend Mel's roof gutter", repairTitle("mel", "roof_gutter"))
+        assertEquals("1 h · 10 stamina · 1 spare part · Trades 2", repairCostLine(60, 10, 2))
+        assertEquals(
+            "At the plaza · 1 h · 10 stamina · 1 spare part · Trades 2",
+            repairLine("Plaza", repairCostLine(60, 10, 2)),
+        )
+        assertEquals("Request done: Rosa paid ₱520 · +30 Trades XP", repairDoneToast("rosa", 520, 30))
+        assertEquals("This repair needs Trades 3.", repairLevelLine(3))
+    }
+
+    @Test
     fun everyLineFits() {
         val lines = tradesCourseIntro(99_999, 3, 18, 20, 14, 2) + listOf(
             NOT_CERTIFIED_LINE, NO_WORKBENCH_LINE, NOT_ENROLLED_LINE, CLASS_TODAY_LINE,
             builtToast("Child's bed", 90), finishByLine("Typhoon 28, year 10"), courseUnlock(2),
             workbenchRepairLine(40, 9_999, 30), benchRepairedToast("Watering can", 20),
             buildUnlock(listOf("Child's bed", "Chest")), repairUnlock(listOf("Radio", "Electric fan", "Door hinge")),
-        )
+            NEEDS_TRADES_COURSE, NEEDS_SPARE_PART, NEEDS_SPARE_PART_LINE, repairLevelLine(3),
+            repairDoneToast("pilar", 9_990, 30),
+        ) + listOf("Hardware Store", "Fishing dock", "Cooperative").map { repairLine(it, repairCostLine(90, 10, 3)) } +
+            listOf("radio", "electric_fan", "door_hinge", "water_pump", "roof_gutter", "wiring").map {
+                repairTitle("pilar", it)
+            }
         (lines + CERTIFIED_TOAST.lines()).forEach { assertTrue(it.length <= TRADES_MAX_LINE, "too long: $it") }
     }
 

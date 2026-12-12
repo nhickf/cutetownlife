@@ -1010,7 +1010,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            FinishRequest(id, spot = the place): repairRefusal NotCertified, SkillTooLow(TRADES, level), NotHere(place),
                            NotEnoughGoods(spare_parts), TooTired, TooLate; 60 min, 10 stamina, 1 spare part, the BRING's pay, points
                            and reputation, 30 Trades XP plain. Expiry as any request (REQUEST_EXPIRED: requester, thing, place).
-                           feature:world hides them (List<Request>.shown()) until CTL-1020. Brains never repair (RepairBrainTest)
+                           feature:world shows them since CTL-1020. Brains never repair (RepairBrainTest)
                            photos (CTL-950, D-1203, D-1204, Photos.kt; Tunables.photos, PhotoTunables: albumMax 500, maxStickers 8,
                            frameSmallPesos 150, frameLargePesos 400): metadata only, never pixels (a PNG per id in the save slot, later
                            tickets). Photo(id "photo-N" from Player.photosTaken, day, clock, map, place?, festival?, people, frame
@@ -2420,6 +2420,14 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            certified") -> WorldUiState.workbench (WorkbenchUi: header, a WorkbenchRow a BuildSpec with have lines, locked
                            "Trades 3", Build · 1 h -> BuildPiece -> BuildFurniture, builtToast; Repair tools: RepairRow -> RepairAtBench ->
                            RepairTool(atWorkbench = true)). core:ui skillUnlocks / xpSources(TRADES): the course, builds and repair things
+                           Repair requests on screen (CTL-1020, RepairRequests.kt; core:ui TradesTexts' repair words): the board's REPAIR
+                           cards (RequestCard.repair: repairTitle "Fix Rosa's water pump", repairLine "At the plaza · 1 h · 10 stamina · 1
+                           spare part · Trades 2", the Trades tag (`Icon/Repair`) beside the name, RequestCard.note NEEDS_TRADES_COURSE while
+                           not certified; Take still works). A one-tile `repair` interactable (repairThings) at the place's tile
+                           (NeighbourPlaces.placeTile) for each place where you took a REPAIR (repairPlaces) -> Verb.Repair (Icon/Repair;
+                           repairVerb: Disabled with repairRefusal's words Not certified / Trades 2 / Needs a spare part / Too tired / Too late;
+                           repairAt: the first repair there the engine accepts) -> FinishRequest(id, place), FX/Hammer, the pay float,
+                           repairDoneToast; the Map app marks them (repairMarks, in fixMarks)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side
