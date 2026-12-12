@@ -190,11 +190,12 @@ class RegionalFairTest {
         assertNull(dish.home.playerId)
         assertEquals(50, dish.home.score)
         assertEquals(setOf("p1"), fair.winners)
-        // 4,000 into the fund on its book, by the entrant and the village.
-        assertEquals(entered.villageFund + 4_000, night.villageFund)
-        assertEquals(4_000, night.fundBook.thisSeason.total(FundLine.FAIR_PRIZE))
+        // 8,000 into the fund on its book, by the entrant and the village (CTL-1028: Carmen's animal and Rudy's stall
+        // at 50 win too).
+        assertEquals(entered.villageFund + 8_000, night.villageFund)
+        assertEquals(8_000, night.fundBook.thisSeason.total(FundLine.FAIR_PRIZE))
         assertEquals(
-            listOf("p1", FundBook.VILLAGE),
+            listOf("p1", FundBook.VILLAGE, FundBook.VILLAGE, FundBook.VILLAGE),
             night.fundBook.entries.filter { it.line == FundLine.FAIR_PRIZE }.map { it.who },
         )
         assertEquals(entered.p().reputation + 3, night.p().reputation)
@@ -207,7 +208,13 @@ class RegionalFairTest {
         // Every human is told.
         listOf("p1", "p2").forEach { id ->
             val notice = night.p(id).inbox.single { it.kind == NoticeKind.FAIR_RESULTS }
-            assertEquals(listOf("CROP", "1", "HOME", "p1", "DISH", "1", "HOME", ""), notice.args)
+            assertEquals(
+                listOf(
+                    "CROP", "1", "HOME", "p1", "DISH", "1", "HOME", "", "ANIMAL", "1", "HOME", "", "STALL", "1", "HOME",
+                    "",
+                ),
+                notice.args,
+            )
         }
         // More visitors on the 112 days after the fair, then not.
         assertEquals(105, night.fairDemandPercent())
@@ -249,7 +256,7 @@ class RegionalFairTest {
         val state = world().holding("p1", "tomato", Quality.GOLD).act(enter(FairCategory.CROP, "tomato"))
             .copy(fairWonOn = 12)
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(88, SaveCodec.CURRENT_VERSION)
+        assertEquals(89, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

@@ -213,10 +213,12 @@ fun FairVillage.title(): String = when (this) {
     FairVillage.BAGUMBAYAN -> "Bagumbayan"
 }
 
-/** The category's prize: "best crop", "best dish". */
+/** The category's prize: "best crop", "best dish", "prize animal", "best stall". */
 fun FairCategory.title(): String = when (this) {
     FairCategory.CROP -> "best crop"
     FairCategory.DISH -> "best dish"
+    FairCategory.ANIMAL -> "prize animal"
+    FairCategory.STALL -> "best stall"
 }
 
 /**
@@ -289,10 +291,12 @@ fun fairEntryTitle(category: FairCategory): String = "$REGIONAL_FAIR_TITLE · ${
 /** The entry sheet's note: the best entry goes. */
 const val FAIR_ENTRY_NOTE: String = "The village sends its best entry. The judges keep it."
 
-/** The entry sheet with nothing to enter: "No crops in your bag.", "No dishes in your bag." */
+/** The entry sheet with nothing to enter: "No crops in your bag.", "No dishes in your bag.", "No grown animals." */
 fun fairNothingLine(category: FairCategory): String = when (category) {
     FairCategory.CROP -> "No crops in your bag."
     FairCategory.DISH -> "No dishes in your bag."
+    FairCategory.ANIMAL -> "No grown animals."
+    FairCategory.STALL -> "You have no stall."
 }
 
 /** The toast once entered: "Entered gold tomato in best crop · 86." */

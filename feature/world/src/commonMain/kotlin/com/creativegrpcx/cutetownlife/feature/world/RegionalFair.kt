@@ -93,7 +93,8 @@ internal fun fairItem(itemId: String, quality: Quality?): String =
 internal fun GameState.fairRow(viewer: Player): FairRowUi? {
     if (townLevel < TownLevel.TOWN) return null
     val town = tunables.government.town
-    val categories = FairCategory.entries.map { category ->
+    // The item categories only: the prize animal and best stall come on screen with CTL-1029.
+    val categories = FairCategory.entries.filter { it.itemCategory != null }.map { category ->
         val best = villageFairEntry(category)
         val mine = fairEntryOf(viewer.id, category)
         val entry = best?.let {

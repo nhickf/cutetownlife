@@ -487,14 +487,22 @@ class WorldTest {
      * repair numbers; CTL-1021's player mechanics' numbers and each request's fromPlayer; CTL-1023's photo XP numbers and
      * each player's photoXpToday; CTL-1024's growing pains numbers, the City projects' rows, order and townLevel,
      * painsRunning and the night's pains; CTL-1025's franchise cap and trafficSince; CTL-1026's mined kg ring, clean-up
-     * turns, cleanUntil, quarry quota and each player's minedGramsToday).
+     * turns, cleanUntil, quarry quota and each player's minedGramsToday; CTL-1028's animals' fedYesterday; its fair
+     * numbers go with withoutFair's).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val government = tunables.getValue("government").jsonObject
-        val town = JsonObject(government.getValue("town").jsonObject - "vehicles" - "pains")
+        // CTL-1028 added the prize animal's and best stall's score numbers and their villagers.
+        val fairBefore = government.getValue("town").jsonObject
+        val fairVillagers = JsonObject(fairBefore.getValue("fairVillagers").jsonObject - "ANIMAL" - "STALL")
+        val town = JsonObject(
+            fairBefore - "vehicles" - "pains" - "fairAnimalBase" - "fairHappinessPermille" - "fairFedBonus" -
+                "fairStallBase" - "fairRegularPoints" - "fairUnitsPerPoint" - "fairStallMax" +
+                ("fairVillagers" to fairVillagers),
+        )
         // CTL-1024 added the City projects (rows, order and each row's townLevel).
         val city = GovernmentTunables.CITY_PROJECTS.keys.map { it.name }.toSet()
         val cityProjects = JsonObject(
@@ -519,6 +527,14 @@ class WorldTest {
                         "fleet" -
                         "leasedOut" - "trades" - "photoXpToday" +
                         ("mining" to mining) +
+                        // CTL-1028 added whether each animal ate yesterday.
+                        (
+                            "animals" to JsonArray(
+                                player.getValue("animals").jsonArray.map { a ->
+                                    JsonObject(a.jsonObject - "fedYesterday")
+                                },
+                            )
+                            ) +
                         // CTL-1017 added the pieces built at a workbench to the furniture.
                         ("furniture" to JsonObject(player.getValue("furniture").jsonObject - "built")),
                 )
@@ -2305,7 +2321,10 @@ class WorldTest {
         // CTL-1026: save version 88, the mined kg ring (the miners' days logged), clean-up turns, cleanUntil, the quarry
         // quota and each player's minedGramsToday; pains are played off, so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "bf7c16786ce3c2f8ef40d7a71445de364146d2f73edf38cfbe628ed9563dc9dd"
+        // CTL-1028: save version 89, the fair's score numbers, Carmen and Rudy in fairVillagers and each animal's
+        // fedYesterday; no brain enters the fair (FairBrainTest), so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "1b2fb65af3a86e6926b56ecbead1d55a41e71fca36716dd08ce67068fe11b6f1"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

@@ -1224,6 +1224,21 @@ sealed interface Action {
     ) : Action
 
     /**
+     * Enters a grown animal of the player's in the regional fair's prize animal (CTL-1028, [enterRegionalFairAnimal]):
+     * the hours and days of [EnterRegionalFair]; the animal stays home but can't be butchered or sold until the fair's
+     * night ([Rejection.AtTheFair]).
+     */
+    @Serializable
+    data class EnterRegionalFairAnimal(val animalId: Int) : Action
+
+    /**
+     * Enters the player's stall in the regional fair's best stall (CTL-1028, [enterRegionalFairStall]): the hours and
+     * days of [EnterRegionalFair], scored by [stallFairScore].
+     */
+    @Serializable
+    data object EnterRegionalFairStall : Action
+
+    /**
      * See the healer about a cold (CTL-956, [Player.sick]): the healer's fee ([healerFee], [MoneyFlow.HILOT]), no debt,
      * [DramaTunables.sickTreatMinutes], no stamina. Clears the cold at once; stamina isn't refilled.
      */
@@ -2834,6 +2849,10 @@ sealed interface Rejection {
     @Serializable
     data object FairClosed : Rejection
 
+    /** The animal is entered in this year's regional fair (CTL-1028): it can't be butchered or sold before the fair. */
+    @Serializable
+    data class AtTheFair(val animalId: Int) : Rejection
+
     /** The player asked for this recall already (CTL-947). */
     @Serializable
     data object AlreadyAsked : Rejection
@@ -3255,6 +3274,10 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.JoinCleanUp -> state.joinCleanUp(actor, action.place)
 
         is Action.EnterRegionalFair -> state.enterRegionalFair(actor, action.category, action.itemId, action.quality)
+
+        is Action.EnterRegionalFairAnimal -> state.enterRegionalFairAnimal(actor, action.animalId)
+
+        Action.EnterRegionalFairStall -> state.enterRegionalFairStall(actor)
 
         Action.TreatSickness -> state.treatSickness(actor)
 
