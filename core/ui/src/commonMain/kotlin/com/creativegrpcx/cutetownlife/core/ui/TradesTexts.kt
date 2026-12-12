@@ -1,6 +1,8 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.model.Villagers
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
+import com.creativegrpcx.cutetownlife.core.sim.vehicleOfRepair
 
 // The Trades words (sprint 28, CTL-1019): the materials, the course at the Village Hall, the class, the workbench and
 // selling furniture. Every line ≤ TRADES_MAX_LINE characters (TradesTextsTest checks them). CTL-1020: the repair
@@ -176,7 +178,9 @@ fun repairUnlock(names: List<String>): String {
 }
 
 /** A repair thing's name: "Water pump". */
-fun repairThingName(id: String): String = when (id) {
+fun repairThingName(id: String): String = vehicleOfRepair(id)?.title() ?: repairThingNameOf(id)
+
+private fun repairThingNameOf(id: String): String = when (id) {
     "radio" -> "Radio"
     "electric_fan" -> "Electric fan"
     "door_hinge" -> "Door hinge"
@@ -196,6 +200,8 @@ fun repairVerb(id: String): String = when (id) {
 
 /** A repair card's title: "Fix Rosa's water pump" (Grandma Pilar: "Fix Pilar's radio"). */
 fun repairTitle(requesterId: String, thingId: String): String {
+    // CTL-1021: a player's vehicle ("vehicle:TRICYCLE"); the owner's name is a player's, so the card passes it itself.
+    vehicleOfRepair(thingId)?.let { return playerRepairTitle("a player", it) }
     val name = Villagers.byId(requesterId)?.name?.substringAfterLast(' ') ?: "a neighbour"
     return "${repairVerb(thingId)} $name's ${repairThingName(thingId).lowercase()}"
 }
@@ -225,6 +231,38 @@ const val NEEDS_SPARE_PART_LINE: String = "A repair takes 1 spare part. The Hard
 /** The toast after a repair: "Request done: Rosa paid ₱520 · +30 Trades XP". */
 fun repairDoneToast(requesterId: String, pay: Long, xp: Long): String =
     "Request done: ${Villagers.byId(requesterId)?.name ?: "A neighbour"} paid ${pesos(pay)} · +$xp Trades XP"
+
+// A player's vehicle repaired by another player (CTL-1021). Every line is at most 70 characters.
+
+/** A card's title: "Fix Mara's tricycle". [owner] is the player's name (a name is 1 to 16 characters). */
+fun playerRepairTitle(owner: String, kind: VehicleKind): String = "Fix $owner's ${kind.noun()}"
+
+/** The breakdown card's third button: "Ask a player · ₱250". */
+fun askPlayerButton(pay: Long): String = "Ask a player · ${pesos(pay)}"
+
+/** The same button once asked (Disabled). */
+const val ASKED_PLAYER_BUTTON: String = "Asked · a player will come"
+
+/** The toast after asking. */
+const val MECHANIC_ASKED_TOAST: String = "Asked the players: a mechanic will come to the jeep stop."
+
+/** The mechanic's toast: "Fixed Mara's tricycle: +₱250." */
+fun playerRepairDoneToast(owner: String, kind: VehicleKind, pay: Long): String =
+    "Fixed $owner's ${kind.noun()}: +${pesos(pay)}."
+
+/** The card's place line. */
+const val JEEP_STOP_NAME: String = "jeep stop"
+
+/** The VEHICLE_FIXED notice: "Kai fixed your tricycle at the jeep stop for ₱250." ([mechanic] null: "A player"). */
+fun vehicleFixedNotice(kind: VehicleKind?, mechanic: String?, pay: Long): String =
+    "${mechanic ?: "A player"} fixed your ${kind?.noun() ?: "vehicle"} at the $JEEP_STOP_NAME for ${pesos(pay)}."
+
+/**
+ * The REQUEST_EXPIRED notice for a player's vehicle repair. It goes to the request's taker (the mechanic), never the
+ * owner: "The tricycle repair at the jeep stop ran out of days."
+ */
+fun mechanicAskExpired(kind: VehicleKind?): String =
+    "The ${kind?.noun() ?: "vehicle"} repair at the $JEEP_STOP_NAME ran out of days."
 
 private fun article(name: String): String = if (name.first().lowercaseChar() in "aeiou") "an" else "a"
 

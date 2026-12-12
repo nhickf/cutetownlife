@@ -15,6 +15,7 @@ import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.repairThing
+import com.creativegrpcx.cutetownlife.core.sim.vehicleOfRepair
 
 /** A thread's name in the Messages app (CTL-858): "Village Hall", "Cooperative". */
 val NoticeFrom.title: String
@@ -135,6 +136,10 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.VEHICLE_STORM ->
         vehicleStormNotice(StormStrength.entries.firstOrNull { it.name == args.arg(0) }, args.arg(1) == "true")
+
+    // CTL-1021: a player mechanic fixed your vehicle (args: kind, the mechanic's player id, pesos); no names here.
+    NoticeKind.VEHICLE_FIXED ->
+        vehicleFixedNotice(VehicleKind.entries.firstOrNull { it.name == args.arg(0) }, null, args.number(2))
 
     // CTL-1017: an unfinished Trades course ran out of days.
     NoticeKind.COURSE_LAPSED -> COURSE_LAPSED_NOTICE
@@ -284,6 +289,8 @@ private fun birthdayTomorrow(args: List<String>): String {
 /** "Mel found her tomatoes elsewhere." (CTL-865; CTL-866 puts it on screen). */
 private fun requestExpired(args: List<String>): String {
     val id = args.arg(0)
+    // CTL-1021: a player's vehicle repair the taker didn't finish (the second arg is "vehicle:<KIND>").
+    vehicleOfRepair(args.arg(1))?.let { return mechanicAskExpired(it) }
     val name = Villagers.byId(id)?.name ?: id
     // A fix request (CTL-891): no item, the fix spot third. "Rudy found someone else to fix the market roof."
     FixSpots.byId(args.arg(2))?.let { return "$name found someone else to fix ${it.name}." }

@@ -54,6 +54,7 @@ internal fun phoneMessages(
     open: NoticeFrom?,
     vote: CouncilVoteCard? = null,
     recall: RecallCard? = null,
+    nameOf: (String) -> String? = { null },
 ): PhoneMessages {
     val unread = player.unreadNotices().toSet()
     val threads = NoticeFrom.entries.mapNotNull { from ->
@@ -76,11 +77,16 @@ internal fun phoneMessages(
                 waiting -> card!!.lines.drop(1).first()
                 recallWaiting -> recallCard!!.lines.drop(1).first()
                 newest == null -> pinned!!
-                else -> player.noticeText(newest)
+                else -> player.noticeText(newest, nameOf)
             },
             unread = notices.count { it in unread } + (if (waiting) 1 else 0) + if (recallWaiting) 1 else 0,
             days = notices.groupBy { it.day }.map { (day, group) ->
-                MessageDay(GameDate(day).dayLabel, group.map { MessageBubble(player.noticeText(it), it in unread) })
+                MessageDay(
+                    GameDate(day).dayLabel,
+                    group.map {
+                        MessageBubble(player.noticeText(it, nameOf), it in unread)
+                    },
+                )
             },
             vote = card,
             recall = recallCard,

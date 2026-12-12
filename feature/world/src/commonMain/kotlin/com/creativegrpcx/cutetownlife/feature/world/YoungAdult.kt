@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Future
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.ui.HELPS_AT_HOME
 import com.creativegrpcx.cutetownlife.core.ui.MOVES_OUT_TONIGHT
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
@@ -17,6 +18,7 @@ import com.creativegrpcx.cutetownlife.core.ui.letterMorningLine
 import com.creativegrpcx.cutetownlife.core.ui.livesInVillageLine
 import com.creativegrpcx.cutetownlife.core.ui.movedOutNotice
 import com.creativegrpcx.cutetownlife.core.ui.text
+import com.creativegrpcx.cutetownlife.core.ui.vehicleFixedNotice
 
 /*
  * The young adult's choice on screen (CTL-972, D-1304): the choice card the morning a child turns YOUNG_ADULT (or from
@@ -117,13 +119,24 @@ private fun Notice.letterPesos(): Long = args.getOrNull(2)?.toLongOrNull() ?: 0L
  * What [notice] says on [this] player's phone (CTL-972): MOVED_OUT and FAMILY_LETTER by the child's pronoun (core:ui's
  * [movedOutNotice] and [familyLetterNotice]) while the child is known, else core:ui's [text].
  */
-internal fun Player.noticeText(notice: Notice): String {
+internal fun Player.noticeText(notice: Notice, nameOf: (String) -> String? = { null }): String {
     val child = childOf(notice)
     return when {
         notice.kind == NoticeKind.VEHICLE_STORM -> stormNoticeText(notice)
+
+        // CTL-1021: the mechanic's name (a player id in the args), "A player" when it can't be looked up.
+        notice.kind == NoticeKind.VEHICLE_FIXED -> vehicleFixedNotice(
+            VehicleKind.entries.firstOrNull { it.name == notice.args.getOrNull(0) },
+            notice.args.getOrNull(1)?.let(nameOf),
+            notice.args.getOrNull(2)?.toLongOrNull() ?: 0L,
+        )
+
         child == null -> notice.text()
+
         notice.kind == NoticeKind.MOVED_OUT -> movedOutNotice(child)
+
         notice.kind == NoticeKind.FAMILY_LETTER -> familyLetterNotice(child, notice.letterPesos())
+
         else -> notice.text()
     }
 }
