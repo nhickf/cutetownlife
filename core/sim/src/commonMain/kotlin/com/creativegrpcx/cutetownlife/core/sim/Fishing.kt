@@ -65,6 +65,15 @@ enum class TownProject {
 
     /** "Beach resort", a legacy project (CTL-997). */
     BEACH_RESORT,
+
+    /** "New terminal", a City project (CTL-1024): open only at City level; ends traffic (CTL-1025). */
+    NEW_TERMINAL,
+
+    /** "Waste facility", a City project (CTL-1024): ends pollution (CTL-1026). */
+    WASTE_FACILITY,
+
+    /** "Affordable housing", a City project (CTL-1024): ends rising costs ([risingCosts]). */
+    AFFORDABLE_HOUSING,
 }
 
 /** How a cast was timed: by the mini-game's [Score], or [Auto] (normal quality only). */

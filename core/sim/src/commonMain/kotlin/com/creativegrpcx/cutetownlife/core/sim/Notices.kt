@@ -147,6 +147,12 @@ enum class NoticeKind {
     TOWN_LEVEL,
 
     /**
+     * A growing pain started or ended tonight (CTL-1024, [painsOvernight]), to every human from
+     * [NoticeFrom.VILLAGE_HALL]. Args: the [GrowingPain.key] ("costs", "traffic" or "pollution"), "started" or "ended".
+     */
+    GROWING_PAIN,
+
+    /**
      * Tonight's photo contest results (CTL-951), to every human, as [CONTEST_RESULTS]. Args: the contest's name, the
      * winner's name, the winner's score, this player's place (0: didn't enter), their score, their prize.
      */

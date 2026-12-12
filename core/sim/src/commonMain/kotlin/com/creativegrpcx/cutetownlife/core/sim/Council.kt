@@ -102,11 +102,11 @@ fun GameState.rated(rate: Rate, pesos: Long): Long = roundDiv(pesos * rateNow(ra
 /** The sales tax on [income] at [ratePercent] percent of [Tunables.salesTaxPercent], rounded half up (CTL-938). */
 fun Tunables.salesTax(income: Long, ratePercent: Int): Long = (income * salesTaxPercent * ratePercent + 5_000) / 10_000
 
-/** A stall's rent for a night now: [Tunables.stallRent] at the rate (not inflated). */
-fun GameState.stallRentNow(): Long = rated(Rate.STALL_RENT, tunables.stallRent)
+/** A stall's rent for a night now: [Tunables.stallRent] at the rate, then rising costs (CTL-1024; not inflated). */
+fun GameState.stallRentNow(): Long = risenCost(rated(Rate.STALL_RENT, tunables.stallRent))
 
-/** One plot's rent for a season now: [Tunables.plotRentPerSeason] at the rate (not inflated). */
-fun GameState.plotRentNow(): Long = rated(Rate.PLOT_RENT, tunables.plotRentPerSeason)
+/** One plot's rent for a season now: [Tunables.plotRentPerSeason] at the rate, then rising costs (not inflated). */
+fun GameState.plotRentNow(): Long = risenCost(rated(Rate.PLOT_RENT, tunables.plotRentPerSeason))
 
 /** The quarry pass today: [MiningTunables.passPrice] at the permits rate, then inflated. */
 fun GameState.quarryPassPrice(): Long = inflated(rated(Rate.PERMITS, tunables.mining.passPrice))
@@ -299,7 +299,7 @@ internal fun GameState.nextToStart(): TownProject? {
 fun GameState.rateSeasonEstimate(rate: Rate, percent: Int = rateNext(rate)): RateEstimate {
     val now = rateNow(rate)
     fun scaled(pesos: Long): Long = roundDiv(pesos * percent, now.toLong())
-    fun ratedAt(pesos: Long): Long = roundDiv(pesos * percent, 100)
+    fun ratedAt(pesos: Long): Long = risenCost(roundDiv(pesos * percent, 100))
     return when (rate) {
         Rate.STALL_RENT -> {
             val payers = players.count { it.stall != null }

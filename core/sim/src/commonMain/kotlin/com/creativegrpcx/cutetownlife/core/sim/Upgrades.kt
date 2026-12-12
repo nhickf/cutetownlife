@@ -238,7 +238,10 @@ val Player.houseLevel: Int get() = if (houseUpgrade2) {
  * price (CTL-1001), after inflation. Plot leases and animals aren't
  * property.
  */
-fun GameState.propertyValue(player: Player): Long {
+fun GameState.propertyValue(player: Player): Long = inflated(propertyBase(player))
+
+/** [propertyValue] before inflation. */
+private fun GameState.propertyBase(player: Player): Long {
     val t = tunables
     val house = t.starterHouseValue + (if (player.houseUpgrade1) t.houseUpgrade1Price else 0) +
         if (player.houseUpgrade2) t.house.upgrade2Price else 0
@@ -248,9 +251,12 @@ fun GameState.propertyValue(player: Player): Long {
     // A rod counts only when held: everyone has a watering can and a hoe, not everyone fishes.
     val tools = Tool.entries.filter { it != Tool.ROD || player.holdsRod }.sumOf { t.toolPrice(it, player.tool(it)) }
     val vehicle = t.vehiclesValue(player)
-    return inflated(house + upgrades + tools + vehicle)
+    return house + upgrades + tools + vehicle
 }
 
-/** [player]'s land tax for a season: [Tunables.landTaxPermille] of the [propertyValue], rounded half up. */
+/**
+ * [player]'s land tax for a season: [Tunables.landTaxPermille] of the [propertyValue], rounded half up; while costs rise
+ * (CTL-1024, [risingCosts]) the value is × [GrowingPainsTunables.risingCostsPercent] before inflation.
+ */
 fun GameState.landTax(player: Player): Long =
-    roundDiv(propertyValue(player) * tunables.landTaxPermille * ratePercent(Rate.LAND_TAX), 100_000)
+    roundDiv(inflated(risenCost(propertyBase(player))) * tunables.landTaxPermille * ratePercent(Rate.LAND_TAX), 100_000)

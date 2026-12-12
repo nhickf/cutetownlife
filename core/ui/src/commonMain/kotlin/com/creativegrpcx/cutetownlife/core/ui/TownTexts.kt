@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
+import com.creativegrpcx.cutetownlife.core.sim.GrowingPain
 import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Rank
 import com.creativegrpcx.cutetownlife.core.sim.Route
@@ -65,6 +66,34 @@ fun townLevelLine(level: TownLevel): String = when (level) {
 /** The TOWN_LEVEL notice (args: the [TownLevel] name). An unknown name reads as a plain line. */
 internal fun townLevel(args: List<String>): String =
     TownLevel.entries.firstOrNull { it.name == args.firstOrNull() }?.let(::townLevelLine) ?: "The village grew a level."
+
+/**
+ * The GROWING_PAIN notice's line (CTL-1024; CTL-1027 may reword it): [pain] started or, when [started] is false, ended.
+ */
+fun growingPainLine(pain: GrowingPain, started: Boolean): String = when (pain) {
+    GrowingPain.COSTS -> if (started) {
+        "Rents and land tax are rising. Affordable housing would ease them."
+    } else {
+        "Rents and land tax are back to normal."
+    }
+
+    GrowingPain.TRAFFIC -> if (started) {
+        "Traffic slows every trip. A new terminal or a franchise cap helps."
+    } else {
+        "Traffic eased. Trips take their usual time again."
+    }
+
+    GrowingPain.POLLUTION -> if (started) {
+        "The river is polluted: fewer bites, more colds. A clean-up helps."
+    } else {
+        "The river is clean again."
+    }
+}
+
+/** The GROWING_PAIN notice (args: the pain's key, "started" or "ended"). An unknown key reads as a plain line. */
+internal fun growingPain(args: List<String>): String = GrowingPain.entries.firstOrNull { it.key == args.firstOrNull() }
+    ?.let { growingPainLine(it, args.getOrNull(1) != "ended") }
+    ?: "The town has growing pains."
 
 // The town board, the level-up card and the growth pace (CTL-996, D-1504).
 

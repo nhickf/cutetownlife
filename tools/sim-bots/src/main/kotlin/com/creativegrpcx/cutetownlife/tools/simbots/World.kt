@@ -66,9 +66,15 @@ class World(
     drama: DramaKept = DramaKept(),
     /** True: villagers post hauls (CTL-1014); false (the default) sets their chance to 0 in [tunables]. */
     hauls: Boolean = false,
+    /** True: growing pains act at City level (CTL-1024); false (the default) switches them off in [tunables]. */
+    pains: Boolean = false,
 ) {
     private val table = Table(
-        start(actors, seed, tunables.withAiChief(aiChief).withDrama(drama).withHauls(hauls)).let { state ->
+        start(
+            actors,
+            seed,
+            tunables.withAiChief(aiChief).withDrama(drama).withHauls(hauls).withPains(pains),
+        ).let { state ->
             state.copy(
                 economyEvents = (
                     state.economyEvents + events.map {
@@ -261,6 +267,29 @@ class World(
          */
         fun Tunables.withHauls(on: Boolean): Tunables =
             if (on) this else copy(requests = requests.copy(haulChancePercent = 0))
+
+        /**
+         * [this] with growing pains off (CTL-1024, [GrowingPainsTunables.enabled] false) unless [on]: no brain joins a
+         * clean-up or proposes, so the worlds play without them, as the saves before CTL-1024 did.
+         */
+        fun Tunables.withPains(on: Boolean): Tunables = if (on || !government.town.pains.enabled) {
+            this
+        } else {
+            copy(
+                government = government.copy(
+                    town = government.town.copy(pains = government.town.pains.copy(enabled = false)),
+                ),
+            )
+        }
+
+        /**
+         * Whether a scenario's [overrides] turn growing pains on (CTL-1024): any `government.town.pains` key, or the
+         * `government.town` or `government` group.
+         */
+        fun painsIn(overrides: Map<String, JsonElement>): Boolean = overrides.keys.any {
+            it == "government" || it == "government.town" || it == "government.town.pains" ||
+                it.startsWith("government.town.pains.")
+        }
 
         /** Whether a scenario's [overrides] turn hauls on (CTL-1014): `requests.haulChancePercent` or the `requests` group. */
         fun haulsIn(overrides: Map<String, JsonElement>): Boolean =
@@ -787,6 +816,7 @@ fun runWorld(
             aiChief = World.aiChiefIn(overrides),
             drama = World.dramaIn(overrides),
             hauls = World.haulsIn(overrides),
+            pains = World.painsIn(overrides),
         )
         recorder.begin(world)
         world.play(days, recorder::afterNight)

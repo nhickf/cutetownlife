@@ -14,6 +14,8 @@ data class ProjectSpec(
     val buildDays: Int,
     /** A legacy project (CTL-995 counts them toward a City; CTL-997 adds the rows). */
     val legacy: Boolean = false,
+    /** The level the project opens at (CTL-1024): a City project ([TownLevel.CITY]) only at City level. */
+    val townLevel: TownLevel = TownLevel.VILLAGE,
 )
 
 /**
@@ -114,6 +116,16 @@ data class GovernmentTunables(
             TownProject.BEACH_RESORT to ProjectSpec(1_000_000, ProjectSize.BIG, 14, legacy = true),
         )
 
+        /**
+         * The City's projects (CTL-1024, D-1504: growing pains), open only at City level ([projectOpen]): the new
+         * terminal (traffic), the waste facility (pollution) and affordable housing (rising costs).
+         */
+        val CITY_PROJECTS: Map<TownProject, ProjectSpec> = mapOf(
+            TownProject.NEW_TERMINAL to ProjectSpec(150_000, ProjectSize.BIG, 14, townLevel = TownLevel.CITY),
+            TownProject.WASTE_FACILITY to ProjectSpec(120_000, ProjectSize.BIG, 14, townLevel = TownLevel.CITY),
+            TownProject.AFFORDABLE_HOUSING to ProjectSpec(200_000, ProjectSize.BIG, 14, townLevel = TownLevel.CITY),
+        )
+
         /** The Village level's list (Town projects, decided; PO 2026-12-09: the road priced small, its jump medium). */
         val DEFAULT_PROJECTS: Map<TownProject, ProjectSpec> = mapOf(
             TownProject.QUARRY_ROAD to ProjectSpec(15_000, ProjectSize.MEDIUM, 7),
@@ -123,7 +135,7 @@ data class GovernmentTunables(
             TownProject.COVERED_MARKET to ProjectSpec(40_000, ProjectSize.MEDIUM, 10),
             TownProject.HEALTH_CENTER to ProjectSpec(100_000, ProjectSize.BIG, 14),
             TownProject.PUBLIC_SCHOOL to ProjectSpec(100_000, ProjectSize.BIG, 14),
-        ) + LEGACY_PROJECTS
+        ) + LEGACY_PROJECTS + CITY_PROJECTS
     }
 }
 
@@ -192,8 +204,12 @@ fun GameState.legacyOpen(): Boolean =
 /** True when [project] is a legacy project (CTL-997, [ProjectSpec.legacy]). */
 fun GovernmentTunables.isLegacy(project: TownProject): Boolean = projects[project]?.legacy == true
 
-/** True when [project] may be picked now: any village project, a legacy one only while [legacyOpen] (CTL-997). */
-fun GameState.projectOpen(project: TownProject): Boolean = !tunables.government.isLegacy(project) || legacyOpen()
+/**
+ * True when [project] may be picked now: any village project, a legacy one only while [legacyOpen] (CTL-997), a City one
+ * only at its level (CTL-1024, [ProjectSpec.townLevel]).
+ */
+fun GameState.projectOpen(project: TownProject): Boolean = (!tunables.government.isLegacy(project) || legacyOpen()) &&
+    townLevel >= (tunables.government.projects[project]?.townLevel ?: TownLevel.VILLAGE)
 
 /**
  * The day's demand from the legacy projects built (CTL-997): 100 + [TownTunables.legacyDemandPercent] a project, or null

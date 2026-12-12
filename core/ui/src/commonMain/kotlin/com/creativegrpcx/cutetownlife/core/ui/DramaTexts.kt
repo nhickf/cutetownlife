@@ -187,7 +187,14 @@ fun skimToast(pesos: Long): String = "${pesos(pesos)} is in your pocket."
 
 /** The facts of a scandal: the official's [name], the [project] and the [pesos] skimmed. */
 fun scandalFacts(name: String, project: TownProject?, pesos: Long): NewsFacts =
-    NewsFacts(name = name, project = project?.title?.lowercase() ?: "town project", pesos = pesos)
+    NewsFacts(name = name, project = project?.fundName ?: "town project", pesos = pesos)
+
+/**
+ * The project as a scandal names its fund ("the road repair fund"): the title in lower case, affordable housing's
+ * "housing" (CTL-1024), so the strong headline fits.
+ */
+internal val TownProject.fundName: String
+    get() = if (this == TownProject.AFFORDABLE_HOUSING) "housing" else title.lowercase()
 
 /** An evidence chip: "Ledger", "Witness", "Photo". */
 val Evidence.title: String
