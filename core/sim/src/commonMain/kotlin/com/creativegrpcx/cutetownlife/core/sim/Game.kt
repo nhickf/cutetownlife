@@ -3479,9 +3479,9 @@ private fun GameState.chooseWake(actor: String, choice: WakeChoice): Outcome {
     if (!player.mustChooseWake) return reject(Rejection.NoWakeChoicePending)
     val woken = when (choice) {
         // What cash can't cover becomes debt, as rent does.
-        WakeChoice.HEALER -> tunables.healerFee(netWorth(actor)).let { fee ->
+        WakeChoice.HEALER -> healerFeeFor(actor).let { fee ->
             player.charge(fee, unpaidRent = false)
-                .copy(stamina = minOf(tunables.healerWakeStamina, player.maxStamina(tunables)))
+                .copy(stamina = minOf(tunables.healerWake(player), player.maxStamina(tunables)))
                 .flow(MoneyFlow.HILOT, -fee)
         }
 

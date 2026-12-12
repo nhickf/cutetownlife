@@ -29,8 +29,8 @@ import com.creativegrpcx.cutetownlife.core.render.decodePng
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.ReaderPhoto
-import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.photo
+import com.creativegrpcx.cutetownlife.core.sim.readerPhotoPay
 import com.creativegrpcx.cutetownlife.core.ui.FRAME_ARRIVED
 import com.creativegrpcx.cutetownlife.core.ui.PHOTO_MISSING
 import com.creativegrpcx.cutetownlife.core.ui.READER_PHOTO
@@ -70,7 +70,7 @@ internal fun GameState.readerPhotoUi(viewer: Player, files: AlbumFiles = AlbumFi
         credit = readerPhotoCredit(
             photo,
             if (yours) READER_BY_YOU else owner.name,
-            inflated(tunables.photos.readerPhotoPesos),
+            readerPhotoPay(owner.id),
         ),
         yours = yours,
         png = if (yours) files[pick.photoId] else null,

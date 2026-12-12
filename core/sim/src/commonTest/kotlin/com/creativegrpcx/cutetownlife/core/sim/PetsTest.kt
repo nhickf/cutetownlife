@@ -341,7 +341,7 @@ class PetsTest {
 
     @Test
     fun aVersion34SaveLoadsWithNoPetAndGetsTheStray() {
-        assertEquals(91, SaveCodec.CURRENT_VERSION)
+        assertEquals(92, SaveCodec.CURRENT_VERSION)
         // A world on day 10 whose player never had a stray offered.
         val state = farmer().copy(date = GameDate(10))
         val text = SaveCodec.encode(state)

@@ -43,7 +43,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 91
+    const val CURRENT_VERSION = 92
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -137,7 +137,14 @@ object SaveCodec {
         88 to ::fairAnimalAndStall,
         89 to ::buildingUpkeep,
         90 to ::townServices,
+        91 to ::healthTechUnlocks,
     )
+
+    /**
+     * Version 91 → 92: Health and Tech level unlocks (CTL-1034). Nothing to migrate: [DramaTunables]' health numbers and
+     * [PhotoTunables]' tech numbers take their defaults, which the defaults give; saved XP and levels stay where they are.
+     */
+    internal fun healthTechUnlocks(state: JsonObject): JsonObject = state
 
     /**
      * Version 90 → 91: the Town's services (CTL-1032). A saved [TownTunables.townJobStarts] gets the barber shop's

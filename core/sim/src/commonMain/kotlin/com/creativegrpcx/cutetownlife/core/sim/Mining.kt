@@ -689,11 +689,11 @@ internal fun GameState.buyMiningGear(actor: String, itemId: String, count: Long)
     }
 }
 
-/** [Action.TreatInjury] at the healer: the healer's fee ([healerFee], [MoneyFlow.HILOT]); no day of rest after. */
+/** [Action.TreatInjury] at the healer: the healer's fee ([healerFeeFor], [MoneyFlow.HILOT]); no day of rest after. */
 internal fun GameState.treatInjury(actor: String): Outcome {
     val player = player(actor)
     if (!player.mining.injured) return reject(Rejection.NotInjured)
-    val fee = tunables.healerFee(netWorth(actor))
+    val fee = healerFeeFor(actor)
     return spend(tunables.errandCost, actor) {
         it.charge(fee, unpaidRent = false).copy(mining = it.mining.copy(injured = false)).flow(MoneyFlow.HILOT, -fee)
     }

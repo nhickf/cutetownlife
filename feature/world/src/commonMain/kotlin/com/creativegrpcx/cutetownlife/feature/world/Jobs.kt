@@ -128,7 +128,11 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
         row(it, pay, "$hours h · ${cost.stamina} stamina · paid tonight")
     }
     val post = player.post?.let {
-        row(it.job, postPayLine(postShiftPay()), "$hours h · ${cost.stamina} stamina · ${it.skill.xpTag()} XP")
+        row(
+            it.job,
+            postPayLine(postShiftPay(player, it)),
+            "$hours h · ${cost.stamina} stamina · ${it.skill.xpTag()} XP",
+        )
     }
     return JobsBoard(
         clock = "Now ${player.clock}",

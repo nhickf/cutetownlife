@@ -113,6 +113,18 @@ data class DramaTunables(
     /** [Action.RepairKitchen] at the Hardware Store: an errand of [fireRepairMinutes] for [fireRepairPesos] (CTL-965). */
     val fireRepairMinutes: Int = 30,
     val fireRepairPesos: Long = 500,
+    /** Health [healthFeeLevel] (CTL-1034): your healer fees ([healerFeeFor]) × [healthFeePercent], half up. */
+    val healthFeeLevel: Int = 2,
+    val healthFeePercent: Int = 80,
+    /** Health [healthColdLevel] (CTL-1034): your colds last [healthColdDaysLess] nights less, at least one. */
+    val healthColdLevel: Int = 3,
+    val healthColdDaysLess: Int = 1,
+    /** Health [healthDeskLevel] (CTL-1034): a Health desk shift pays × [healthDeskPayPercent], half up. */
+    val healthDeskLevel: Int = 5,
+    val healthDeskPayPercent: Int = 120,
+    /** Health [healthWakeLevel] (CTL-1034): the healer wakes you with [healthWakeBonus] more stamina, up to the most. */
+    val healthWakeLevel: Int = 7,
+    val healthWakeBonus: Int = 10,
 )
 
 /**
@@ -247,7 +259,7 @@ internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
             }
 
             roll < chances.theft + chances.sick -> {
-                val cold = Sickness(since = tonight.day + 1, until = tonight.day + tunables.drama.sickDays)
+                val cold = Sickness(since = tonight.day + 1, until = tonight.day + tunables.coldDays(current))
                 sicknesses[current.id] = cold
                 current = current.copy(sick = cold)
             }
@@ -295,13 +307,13 @@ internal fun GameState.setWorldDrama(actor: String, politics: Politics?, inciden
 /**
  * [Action.TreatSickness] at the healer, anywhere: [NotSick][Rejection.NotSick], then
  * [NotEnoughCash][Rejection.NotEnoughCash] (a cold is no emergency: no debt), then the errand of
- * [DramaTunables.sickTreatMinutes] (no stamina) that pays the healer's fee ([healerFee], [MoneyFlow.HILOT]) and
+ * [DramaTunables.sickTreatMinutes] (no stamina) that pays the healer's fee ([healerFeeFor], [MoneyFlow.HILOT]) and
  * clears the cold. The stamina isn't refilled.
  */
 internal fun GameState.treatSickness(actor: String): Outcome {
     val player = player(actor)
     if (player.sick == null) return reject(Rejection.NotSick)
-    val fee = tunables.healerFee(netWorth(actor))
+    val fee = healerFeeFor(actor)
     if (player.cash < fee) return reject(Rejection.NotEnoughCash(needed = fee, available = player.cash))
     return spend(Cost(tunables.drama.sickTreatMinutes, 0), actor) {
         it.copy(cash = it.cash - fee, sick = null).flow(MoneyFlow.HILOT, -fee)

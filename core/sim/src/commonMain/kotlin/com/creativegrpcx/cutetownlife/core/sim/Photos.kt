@@ -58,6 +58,18 @@ data class PhotoTunables(
     val readerPhotoXp: Long = 30,
     /** Tech XP for places 1..3 of the photo contest, plain. */
     val contestXp: List<Long> = listOf(30, 20, 10),
+    /** Tech [techPhotoXpLevel] (CTL-1034): photo XP for the first [techPhotoXpPerDay] photos a day. */
+    val techPhotoXpLevel: Int = 2,
+    val techPhotoXpPerDay: Int = 8,
+    /** Tech [techStickerLevel] (CTL-1034): [techStickerBonus] more stickers a photo. */
+    val techStickerLevel: Int = 3,
+    val techStickerBonus: Int = 2,
+    /** Tech [techReaderPhotoLevel] (CTL-1034): the Daily's reader photo pays you × [techReaderPhotoPercent], half up. */
+    val techReaderPhotoLevel: Int = 4,
+    val techReaderPhotoPercent: Int = 150,
+    /** Tech [techContestLevel] (CTL-1034): your photo contest entries score [techContestBonus] more. */
+    val techContestLevel: Int = 6,
+    val techContestBonus: Int = 5,
 ) {
     /** The framing price of [size] before inflation. */
     fun framePesos(size: FrameSize): Long = when (size) {
@@ -173,7 +185,7 @@ fun GameState.photoRefusal(
 
         map.isBlank() -> Rejection.InvalidPhoto(PhotoProblem.MAP)
 
-        stickers !in 0..tunables.photos.maxStickers -> Rejection.InvalidPhoto(PhotoProblem.STICKERS)
+        stickers !in 0..tunables.maxStickers(player) -> Rejection.InvalidPhoto(PhotoProblem.STICKERS)
 
         frame == PhotoFrame.FESTIVAL && photoFestivalDay() == null -> Rejection.InvalidPhoto(
             PhotoProblem.FESTIVAL_FRAME,
@@ -187,7 +199,7 @@ fun GameState.photoRefusal(
 
 /**
  * [Action.TakePhoto]: into the album as "photo-N"; no clock or stamina (photo mode stops the clock offline). The first
- * [PhotoTunables.photoXpPerDay] a day give [PhotoTunables.photoXp] Tech XP each, plain (CTL-1023).
+ * [PhotoTunables.photoXpPerDay] a day ([photoXpPerDay]: more from Tech 2, CTL-1034) give [PhotoTunables.photoXp] Tech XP each, plain (CTL-1023).
  */
 internal fun GameState.takePhoto(actor: String, action: Action.TakePhoto): Outcome {
     photoRefusal(actor, action.map, action.people, action.frame, action.stickers)?.let { return reject(it) }
@@ -208,7 +220,7 @@ internal fun GameState.takePhoto(actor: String, action: Action.TakePhoto): Outco
     return Outcome(
         updatePlayer(actor) { p ->
             val taken = p.copy(album = p.album + photo, photosTaken = p.photosTaken + 1)
-            if (p.photoXpToday < t.photoXpPerDay) {
+            if (p.photoXpToday < tunables.photoXpPerDay(p)) {
                 taken.copy(photoXpToday = p.photoXpToday + 1).gainPlainXp(Skill.TECH, t.photoXp)
             } else {
                 taken

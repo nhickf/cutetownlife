@@ -507,7 +507,7 @@ class WorldTest {
      * painsRunning and the night's pains; CTL-1025's franchise cap and trafficSince; CTL-1026's mined kg ring, clean-up
      * turns, cleanUntil, quarry quota and each player's minedGramsToday; CTL-1028's animals' fedYesterday; its fair
      * numbers go with withoutFair's; CTL-1030's upkeep numbers, closedBuildings and the night's closures; CTL-1032's
-     * barber shop starts and police and firefighter numbers).
+     * barber shop starts and police and firefighter numbers; CTL-1034's Health and Tech unlock numbers).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -597,8 +597,13 @@ class WorldTest {
         val furnitureTunables = JsonObject(furniture - "trades" + ("prices" to prices))
         // CTL-1023 added the photo XP numbers to the photo tunables (each player's photoXpToday above).
         val photoTunables = JsonObject(
-            tunables.getValue("photos").jsonObject - "photoXp" - "photoXpPerDay" - "readerPhotoXp" - "contestXp",
+            tunables.getValue("photos").jsonObject.filterKeys { !it.startsWith("tech") } - "photoXp" - "photoXpPerDay" -
+                "readerPhotoXp" - "contestXp",
         )
+        // CTL-1034 added the Health unlocks' numbers to the drama tunables (the Tech ones to the photo tunables above).
+        val dramaTunables = tunables["drama"]?.let { d ->
+            JsonObject(d.jsonObject.filterKeys { !it.startsWith("health") })
+        }
         val governmentBefore = JsonObject(
             government + ("town" to town) + ("projects" to cityProjects) + ("projectOrder" to cityOrder),
         )
@@ -611,7 +616,7 @@ class WorldTest {
                     "tunables" to JsonObject(
                         tunables + ("government" to governmentBefore) +
                             ("requests" to requestTunables) + ("furniture" to furnitureTunables) +
-                            ("photos" to photoTunables),
+                            ("photos" to photoTunables) + listOfNotNull(dramaTunables?.let { "drama" to it }),
                     )
                     )
         return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
@@ -2350,7 +2355,9 @@ class WorldTest {
         // is paid or closes, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
         // CTL-1032: save version 91, the barber shop's starts and the police and firefighter numbers; no brain works a
         // town job and solo stays a Village, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them).
-        const val SOLO_SEED_1_DAY_112 = "12d35366c9403987550d4a4a90e9100db2f87fa53ed1a52ba76fae7ff28d0d56"
+        // CTL-1034: save version 92, the Health and Tech unlock numbers; no brain earns Health or Tech XP, so the play is
+        // unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them).
+        const val SOLO_SEED_1_DAY_112 = "c3892ab991a212e4bd2c9ba7c6fe942610ede77f33f819f09d93ac17a7c86acd"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

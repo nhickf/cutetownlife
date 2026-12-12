@@ -21,6 +21,7 @@ import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.foodCartsToday
 import com.creativegrpcx.cutetownlife.core.sim.friendshipWith
 import com.creativegrpcx.cutetownlife.core.sim.healerFee
+import com.creativegrpcx.cutetownlife.core.sim.healerWake
 import com.creativegrpcx.cutetownlife.core.sim.maxStamina
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.sim.xp
@@ -343,8 +344,8 @@ private fun seasonRecap(summary: NightSummary, morning: RunningGame): SeasonReca
 /** The pass-out screen for [running]: the healer's fee as the engine charges it ([healerFee] on net worth). */
 internal fun wakeOf(running: RunningGame): WakeUi {
     val t = running.state.tunables
-    val fee = t.healerFee(running.state.netWorth(running.playerId))
-    return WakeUi(pesos(fee), t.healerWakeStamina, t.restStamina, canAfford = running.player.cash >= fee)
+    val fee = t.healerFee(running.player, running.state.netWorth(running.playerId))
+    return WakeUi(pesos(fee), t.healerWake(running.player), t.restStamina, canAfford = running.player.cash >= fee)
 }
 
 /** The early-sleep question (CTL-876): before 18:00 the rest of the day would be skipped. */

@@ -264,7 +264,7 @@ class DriversTest {
         val state = tricycleOwner.act(Action.HireDriver(VehicleKind.TRICYCLE))
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(state, again)
-        assertEquals(91, SaveCodec.CURRENT_VERSION)
+        assertEquals(92, SaveCodec.CURRENT_VERSION)
         // A version 77 save: no driver, no driver numbers; they load at their defaults.
         val plain = GameState.newFarmer(seed = 1)
         val text = SaveCodec.encode(plain)

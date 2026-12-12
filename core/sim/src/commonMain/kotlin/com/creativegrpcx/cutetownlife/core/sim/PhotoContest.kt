@@ -110,7 +110,7 @@ fun GameState.enterPhotoRefusal(actor: String, photoId: String): Rejection? {
 internal fun GameState.enterPhoto(actor: String, photoId: String): Outcome {
     enterPhotoRefusal(actor, photoId)?.let { return reject(it) }
     val player = player(actor)
-    val entry = PhotoEntry(actor, photoId, photoScore(actor, player.photo(photoId)!!), player.clock)
+    val entry = PhotoEntry(actor, photoId, photoEntryScore(actor, player.photo(photoId)!!), player.clock)
     return Outcome(copy(photoEntries = photoEntries + entry))
 }
 
@@ -203,7 +203,7 @@ internal fun GameState.photoContestResults(fundLeft: Long): Pair<GameState, Cont
 /**
  * Friday night's reader photo ([NightStep.CASH_FLOWS], CTL-951): the editor picks one of the week's entries, weighted
  * by [photoScore] + [PhotoTunables.readerWeightBonus], from its own stream (world seed, the week); the pick earns
- * [PhotoTunables.readerPhotoPesos] after inflation ([MoneyFlow.READER_PHOTO], debt first) and becomes
+ * [readerPhotoPay] ([PhotoTunables.readerPhotoPesos] after inflation, more from Tech 4; [MoneyFlow.READER_PHOTO], debt first) and becomes
  * [GameState.readerPhoto] for Saturday's paper, and [PhotoTunables.readerPhotoXp] Tech XP (CTL-1023). Entries clear after the pick. Returns the state and the pick (null:
  * not Friday, or no entries).
  */
@@ -220,7 +220,7 @@ internal fun GameState.readerPhotoPicked(): Pair<GameState, ReaderPhoto?> {
     var roll = SeededRandom(mix(mix(worldSeed, READER_STREAM), week)).nextInt(0, weights.sum())
     val index = weights.indexOfFirst { w -> (roll < w).also { roll -= w } }
     val pick = entries[index]
-    val pesos = inflated(tunables.photos.readerPhotoPesos)
+    val pesos = readerPhotoPay(pick.playerId)
     val photo = ReaderPhoto(pick.playerId, pick.photoId, date.day + 1)
     val paid = updatePlayer(pick.playerId) {
         it.earn(pesos).flow(MoneyFlow.READER_PHOTO, pesos).gainPlainXp(Skill.TECH, tunables.photos.readerPhotoXp)
