@@ -305,8 +305,9 @@ class RegionalFairViewModelTest {
         }
         game.act(Action.Sleep)
         val card = assertNotNull(world.ui.fairResults)
+        // CTL-1028: the engine judges four categories (the board's tab shows the item ones until CTL-1029).
         assertEquals(
-            listOf("Best crop", "Best dish"),
+            listOf("Best crop", "Best dish", "Prize animal", "Best stall"),
             card.categories.map { it.title },
         )
         assertTrue(card.categories.all { !it.won })

@@ -289,7 +289,7 @@ class RepairRequestsTest {
 
     @Test
     fun aRepairSurvivesTheSaveAndVersion81LoadsWithTheDefaults() {
-        assertEquals(88, SaveCodec.CURRENT_VERSION)
+        assertEquals(89, SaveCodec.CURRENT_VERSION)
         val state = farmerOn().withRepair(repair(takenBy = null))
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
         val json = Json.parseToJsonElement(SaveCodec.encode(state)).jsonObject

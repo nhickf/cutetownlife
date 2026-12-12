@@ -66,7 +66,8 @@ enum class AnimalKind {
 
 /**
  * One animal a player keeps. [fedDays] counts the days it was fed (growth only happens on fed days);
- * [fedToday] is set by [Action.FeedAnimals] and cleared at night. [happiness] runs 0..100. Animals never die.
+ * [fedToday] is set by [Action.FeedAnimals] and cleared at night, when it moves to [fedYesterday] (CTL-1028, for the
+ * regional fair's prize animal). [happiness] runs 0..100. Animals never die.
  */
 @Serializable
 data class Animal(
@@ -75,6 +76,7 @@ data class Animal(
     val fedDays: Int = 0,
     val fedToday: Boolean = false,
     val happiness: Int = Balance.DEFAULT.startingHappiness,
+    val fedYesterday: Boolean = false,
 ) {
     /** A chicken that lays, or a pig ready to butcher. */
     fun grown(tunables: Tunables): Boolean = fedDays >= when (kind) {
@@ -222,6 +224,7 @@ internal fun GameState.sellAnimal(actor: String, animalId: Int): Outcome {
     val animal = player.animals.firstOrNull { it.id == animalId } ?: return reject(Rejection.NoSuchAnimal(animalId))
     val needed = tunables.fedDaysNeeded(animal)
     if (needed > 0) return reject(Rejection.StillGrowing(animalId, needed))
+    if (animalAtTheFair(actor, animalId)) return reject(Rejection.AtTheFair(animalId))
     if (salesBlocked(actor, animal.kind.meat())) return reject(Rejection.SalesBlocked(animal.kind.meat()))
     val price = livePrice(animal.kind)
     return spend(tunables.liveSaleCost, actor) {
@@ -235,6 +238,7 @@ internal fun GameState.butcher(actor: String, animalId: Int): Outcome {
     val player = player(actor)
     val animal = player.animals.firstOrNull { it.id == animalId } ?: return reject(Rejection.NoSuchAnimal(animalId))
     if (!animal.grown(tunables)) return reject(Rejection.NotGrown(animalId))
+    if (animalAtTheFair(actor, animalId)) return reject(Rejection.AtTheFair(animalId))
     val (meat, units) = tunables.meatOf(animal.kind)
     return spend(tunables.butcherCost, actor) {
         it.copy(animals = it.animals - animal, inventory = it.inventory.add(meat, units, on = date))
@@ -258,10 +262,14 @@ internal fun Player.animalsOvernight(t: Tunables, night: GameDate, lay: Boolean 
             animal.copy(
                 fedDays = animal.fedDays + 1,
                 fedToday = false,
+                fedYesterday = true,
                 happiness = (animal.happiness + t.fedDayHappiness).coerceAtMost(Balance.MAX_HAPPINESS),
             )
         } else {
-            animal.copy(happiness = (animal.happiness + t.unfedDayHappiness).coerceAtLeast(0))
+            animal.copy(
+                fedYesterday = false,
+                happiness = (animal.happiness + t.unfedDayHappiness).coerceAtLeast(0),
+            )
         }
     }
     val inventory = if (eggs > 0) inventory.add(ItemIds.EGG, eggs, on = night) else inventory

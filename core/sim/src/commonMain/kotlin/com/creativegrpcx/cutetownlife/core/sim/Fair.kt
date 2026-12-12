@@ -7,13 +7,17 @@ import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import kotlinx.serialization.Serializable
 
 /**
- * A category of the regional fair (CTL-998, D-1504): best crop and best dish for now (the prize animal, best stall and
- * the basketball finals come later; DECISIONS 2026-12-11). [itemCategory] is the catalog category it takes.
+ * A category of the regional fair (CTL-998, D-1504): best crop, best dish, and (CTL-1028) the prize animal and best
+ * stall (the basketball finals come later; DECISIONS 2026-12-11). [itemCategory] is the catalog category it takes from
+ * the bag ([Action.EnterRegionalFair]); null for the two that take no item ([Action.EnterRegionalFairAnimal],
+ * [Action.EnterRegionalFairStall]).
  */
 @Serializable
-enum class FairCategory(val itemCategory: ItemCategory) {
+enum class FairCategory(val itemCategory: ItemCategory?) {
     CROP(ItemCategory.CROP),
     DISH(ItemCategory.DISH),
+    ANIMAL(null),
+    STALL(null),
 }
 
 /**
@@ -28,7 +32,9 @@ val AI_FAIR_VILLAGES: List<FairVillage> = FairVillage.entries.filter { it != Fai
 
 /**
  * One entry in this year's regional fair (CTL-998, [Action.EnterRegionalFair]): [playerId]'s [itemId] of [quality] in
- * [category], scored [score] by [judgedScore] when entered on [day] at [at] (the judges keep the unit).
+ * [category], scored [score] by [judgedScore] when entered on [day] at [at] (the judges keep the unit). CTL-1028: a
+ * prize animal's entry has [itemId] "" and its [animalId] and [animalKind] (scored by [animalFairScore]); a stall's
+ * [itemId] "" (scored by [stallFairScore]).
  */
 @Serializable
 data class FairEntry(
@@ -39,12 +45,14 @@ data class FairEntry(
     val score: Int,
     val day: Int,
     val at: Clock,
+    val animalId: Int? = null,
+    val animalKind: AnimalKind? = null,
 )
 
 /**
  * One village's place in a category (CTL-998): [village], its [score] and [place] (1 = first). For [FairVillage.HOME]
  * the entrant: [playerId] (null when the village sent a villager's entry, [villagerId]) and the entry's [itemId] and
- * [quality] (null for the villager's).
+ * [quality] (null for the villager's, and for an animal or a stall), and a prize animal's [animalKind] (CTL-1028).
  */
 @Serializable
 data class FairPlace(
@@ -55,6 +63,7 @@ data class FairPlace(
     val villagerId: String? = null,
     val itemId: String? = null,
     val quality: Quality? = null,
+    val animalKind: AnimalKind? = null,
 )
 
 /** A category's ranking (CTL-998), best first, and the prize the Village Fund took when the village won it. */
@@ -105,23 +114,38 @@ fun GameState.villageFairEntry(category: FairCategory): FairEntry? = fairEntries
     .firstOrNull()?.value
 
 /**
- * Why [actor] can't enter [itemId] of [quality] in [category] now, or null ([Action.EnterRegionalFair]'s refusals in
- * order): [Rejection.NotTown] below Town, [Rejection.NotHere] at the quarry, [Rejection.HallClosed] outside the Village
- * Hall's hours, [Rejection.FairClosed] outside Cool 1..19, [Rejection.NotAnEntry] for an item not of the category,
- * [Rejection.NotInBag], [Rejection.AlreadyEntered] (one a category a player).
+ * Why [actor] can't enter the fair now, whatever the entry, or null: [Rejection.NotTown] below Town,
+ * [Rejection.NotHere] at the quarry, [Rejection.HallClosed] outside the Village Hall's hours, [Rejection.FairClosed]
+ * outside Cool 1..19.
  */
-fun GameState.fairEntryRefusal(actor: String, category: FairCategory, itemId: String, quality: Quality): Rejection? {
+private fun GameState.fairDeskRefusal(actor: String): Rejection? {
     val player = player(actor)
     val g = tunables.government
-    val item = Catalog.all.firstOrNull { it.id == itemId }
     return when {
         townLevel < TownLevel.TOWN -> Rejection.NotTown
         player.mining.atQuarry -> Rejection.NotHere(VILLAGE_HALL_PLACE)
         !g.hallOpen(player.clock) -> Rejection.HallClosed(g.hallOpens, g.hallCloses)
         !fairEntriesOpen() -> Rejection.FairClosed
-        item == null || item.category != category.itemCategory -> Rejection.NotAnEntry(itemId)
+        else -> null
+    }
+}
+
+/**
+ * Why [actor] can't enter [itemId] of [quality] in [category] now, or null ([Action.EnterRegionalFair]'s refusals in
+ * order): [fairDeskRefusal]'s, then [Rejection.NotAnEntry] for an item not of the category (any item for the prize
+ * animal and best stall), [Rejection.NotInBag], [Rejection.AlreadyEntered] (one a category a player).
+ */
+fun GameState.fairEntryRefusal(actor: String, category: FairCategory, itemId: String, quality: Quality): Rejection? {
+    fairDeskRefusal(actor)?.let { return it }
+    val item = Catalog.all.firstOrNull { it.id == itemId }
+    return when {
+        item == null || category.itemCategory == null || item.category != category.itemCategory ->
+            Rejection.NotAnEntry(itemId)
+
         judgedScore(actor, itemId, quality) == null -> Rejection.NotInBag(itemId, quality)
+
         fairEntryOf(actor, category) != null -> Rejection.AlreadyEntered
+
         else -> null
     }
 }
@@ -144,6 +168,95 @@ internal fun GameState.enterRegionalFair(
         copy(fairEntries = fairEntries + entry)
             .updatePlayer(actor) { it.copy(inventory = it.inventory.takeFreshest(itemId, quality)) },
     )
+}
+
+/**
+ * [animal]'s prize-animal score (CTL-1028): [TownTunables.fairAnimalBase] + happiness (clamped 0..100) ×
+ * [TownTunables.fairHappinessPermille] ÷ 1,000 rounded down (30..90 at the defaults), + [TownTunables.fairFedBonus]
+ * when it ate yesterday and today.
+ */
+fun Tunables.animalFairScore(animal: Animal): Int {
+    val town = government.town
+    val happiness = animal.happiness.coerceIn(0, Balance.MAX_HAPPINESS)
+    val fed = if (animal.fedYesterday && animal.fedToday) town.fairFedBonus else 0
+    return town.fairAnimalBase + happiness * town.fairHappinessPermille / 1_000 + fed
+}
+
+/**
+ * [player]'s best-stall score (CTL-1028): [TownTunables.fairStallBase] + [TownTunables.fairRegularPoints] a regular +
+ * the units the stall sold yesterday ([Player.soldYesterday]) ÷ [TownTunables.fairUnitsPerPoint] rounded down, at most
+ * [TownTunables.fairStallMax].
+ */
+fun Tunables.stallFairScore(player: Player): Int {
+    val town = government.town
+    val units = player.soldYesterday.values.sum()
+    val score = town.fairStallBase.toLong() + town.fairRegularPoints.toLong() * player.regulars +
+        units / town.fairUnitsPerPoint
+    return score.coerceAtMost(town.fairStallMax.toLong()).toInt()
+}
+
+/** True while [playerId]'s animal [animalId] is entered in this year's fair (CTL-1028): no butchering or selling it. */
+fun GameState.animalAtTheFair(playerId: String, animalId: Int): Boolean =
+    fairEntries.any { it.playerId == playerId && it.category == FairCategory.ANIMAL && it.animalId == animalId }
+
+/**
+ * Why [actor] can't enter animal [animalId] as the prize animal now, or null ([Action.EnterRegionalFairAnimal]'s
+ * refusals in order): [fairDeskRefusal]'s, then [Rejection.NoSuchAnimal], [Rejection.NotGrown],
+ * [Rejection.AlreadyEntered].
+ */
+fun GameState.fairAnimalRefusal(actor: String, animalId: Int): Rejection? {
+    fairDeskRefusal(actor)?.let { return it }
+    val animal = player(actor).animals.firstOrNull { it.id == animalId }
+    return when {
+        animal == null -> Rejection.NoSuchAnimal(animalId)
+        !animal.grown(tunables) -> Rejection.NotGrown(animalId)
+        fairEntryOf(actor, FairCategory.ANIMAL) != null -> Rejection.AlreadyEntered
+        else -> null
+    }
+}
+
+/**
+ * [Action.EnterRegionalFairAnimal]: [animalId] is the player's prize animal, scored by [animalFairScore]; it stays home
+ * (fed and laying as ever) but [animalAtTheFair] until the fair's night. No clock or stamina.
+ */
+internal fun GameState.enterRegionalFairAnimal(actor: String, animalId: Int): Outcome {
+    fairAnimalRefusal(actor, animalId)?.let { return reject(it) }
+    val player = player(actor)
+    val animal = player.animals.first { it.id == animalId }
+    val entry = FairEntry(
+        actor, FairCategory.ANIMAL, "", Quality.NORMAL, tunables.animalFairScore(animal), date.day, player.clock,
+        animalId = animalId, animalKind = animal.kind,
+    )
+    return Outcome(copy(fairEntries = fairEntries + entry))
+}
+
+/**
+ * Why [actor] can't enter the best stall now, or null ([Action.EnterRegionalFairStall]'s refusals in order):
+ * [fairDeskRefusal]'s, then [Rejection.NoStall], [Rejection.AlreadyEntered].
+ */
+fun GameState.fairStallRefusal(actor: String): Rejection? {
+    fairDeskRefusal(actor)?.let { return it }
+    return when {
+        player(actor).stall == null -> Rejection.NoStall
+        fairEntryOf(actor, FairCategory.STALL) != null -> Rejection.AlreadyEntered
+        else -> null
+    }
+}
+
+/** [Action.EnterRegionalFairStall]: the player's stall, scored by [stallFairScore] now. No clock or stamina. */
+internal fun GameState.enterRegionalFairStall(actor: String): Outcome {
+    fairStallRefusal(actor)?.let { return reject(it) }
+    val player = player(actor)
+    val entry = FairEntry(
+        actor,
+        FairCategory.STALL,
+        "",
+        Quality.NORMAL,
+        tunables.stallFairScore(player),
+        date.day,
+        player.clock,
+    )
+    return Outcome(copy(fairEntries = fairEntries + entry))
 }
 
 /** AI village [village]'s score in [category] at this year's fair: world seed, year, village and category only. */
@@ -170,7 +283,17 @@ internal fun GameState.regionalFair(): Pair<GameState, FairResult?> {
     val categories = FairCategory.entries.map { category ->
         val entry = villageFairEntry(category)
         val home = if (entry != null) {
-            FairPlace(FairVillage.HOME, entry.score, 0, entry.playerId, null, entry.itemId, entry.quality)
+            val item = entry.itemId.takeIf { category.itemCategory != null }
+            FairPlace(
+                FairVillage.HOME,
+                entry.score,
+                0,
+                entry.playerId,
+                null,
+                item,
+                entry.quality.takeIf { item != null },
+                entry.animalKind,
+            )
         } else {
             FairPlace(FairVillage.HOME, town.fairVillagerScore, 0, villagerId = town.fairVillagers[category])
         }

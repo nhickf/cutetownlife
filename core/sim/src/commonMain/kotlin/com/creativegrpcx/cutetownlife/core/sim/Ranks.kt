@@ -52,6 +52,21 @@ data class TownTunables(
     /** A win adds this many percent to every day's demand (CTL-998: more visitors) for [fairDemandDays] days. */
     val fairDemandPercent: Int = 5,
     val fairDemandDays: Int = 112,
+    /**
+     * The prize animal's score (CTL-1028, [animalFairScore]): [fairAnimalBase] + happiness × [fairHappinessPermille] ÷
+     * 1,000 (30..90), + [fairFedBonus] when it ate yesterday and today.
+     */
+    val fairAnimalBase: Int = 30,
+    val fairHappinessPermille: Int = 600,
+    val fairFedBonus: Int = 10,
+    /**
+     * The best stall's score (CTL-1028, [stallFairScore]): [fairStallBase] + [fairRegularPoints] a regular + the units
+     * sold yesterday ÷ [fairUnitsPerPoint], at most [fairStallMax].
+     */
+    val fairStallBase: Int = 30,
+    val fairRegularPoints: Int = 2,
+    val fairUnitsPerPoint: Int = 5,
+    val fairStallMax: Int = 100,
     /** The places beyond the village and how to get there (CTL-1000, D-1501; [routeOpen]). */
     val routes: Map<Route, RouteSpec> = DEFAULT_ROUTES,
     /** The vehicles' numbers (CTL-1001, D-1502): the bicycle's price, wear, trip times and carry. */
@@ -87,10 +102,15 @@ data class TownTunables(
             GrowthPace.FAST to 150,
         )
 
-        /** Grandma Pilar brings a crop, Mel a dish, when no player entered (CTL-998). */
+        /**
+         * Grandma Pilar brings a crop, Mel a dish (CTL-998), Carmen an animal and Rudy his stall (CTL-1028) when no
+         * player entered.
+         */
         val DEFAULT_FAIR_VILLAGERS: Map<FairCategory, String> = mapOf(
             FairCategory.CROP to "pilar",
             FairCategory.DISH to "mel",
+            FairCategory.ANIMAL to "carmen",
+            FairCategory.STALL to "rudy",
         )
 
         /** The restaurant at 11:00 or 17:00, the repair shop at 08:00 or 13:00 (CTL-995). */

@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 88
+    const val CURRENT_VERSION = 89
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -132,7 +132,31 @@ object SaveCodec {
         85 to ::growingPains,
         86 to ::traffic,
         87 to ::pollution,
+        88 to ::fairAnimalAndStall,
     )
+
+    /**
+     * Version 88 → 89: the regional fair's prize animal and best stall (CTL-1028). A saved
+     * [TownTunables.fairVillagers] gets Carmen (ANIMAL) and Rudy (STALL) from [TownTunables.DEFAULT_FAIR_VILLAGERS]
+     * (saved entries kept); the new score numbers take their defaults, every animal's [Animal.fedYesterday] false.
+     */
+    internal fun fairAnimalAndStall(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val government = tunables["government"] as? JsonObject ?: return state
+        val town = government["town"] as? JsonObject ?: return state
+        val saved = town["fairVillagers"] as? JsonObject ?: return state
+        val more = TownTunables.DEFAULT_FAIR_VILLAGERS.filterKeys { it.name !in saved }
+            .map { (category, villager) -> category.name to JsonPrimitive(villager) }
+        if (more.isEmpty()) return state
+        val newTown = town + ("fairVillagers" to JsonObject(saved + more))
+        return JsonObject(
+            state + (
+                "tunables" to JsonObject(
+                    tunables + ("government" to JsonObject(government + ("town" to JsonObject(newTown)))),
+                )
+                ),
+        )
+    }
 
     /**
      * Version 87 → 88: pollution and the clean-up drive (CTL-1026). Nothing to migrate: an empty [GameState.minedKg]

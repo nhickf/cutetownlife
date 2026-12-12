@@ -352,7 +352,7 @@ class HaulingTest {
 
     @Test
     fun aVersion79SaveLoadsWithTheHaulDefaults() {
-        assertEquals(88, SaveCodec.CURRENT_VERSION)
+        assertEquals(89, SaveCodec.CURRENT_VERSION)
         val state = GameState.newFarmer(1).copy(
             requests = listOf(haul().copy(kind = RequestKind.BRING, place = null, to = null)),
             nextRequestId = 2,
