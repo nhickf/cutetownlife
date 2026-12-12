@@ -29,7 +29,7 @@ class CalendarSaveTest {
         assertEquals(13, result.fromVersion)
         assertEquals(played, result.state)
         assertEquals(CalendarTunables(), result.state.tunables.calendar)
-        assertEquals(91, SaveCodec.CURRENT_VERSION)
+        assertEquals(92, SaveCodec.CURRENT_VERSION)
         assertFalse("festivalDays" in SaveCodec.encode(result.state))
     }
 }

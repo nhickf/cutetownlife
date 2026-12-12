@@ -17,6 +17,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Photo
 import com.creativegrpcx.cutetownlife.core.sim.PhotoFilter
 import com.creativegrpcx.cutetownlife.core.sim.PhotoFrame
 import com.creativegrpcx.cutetownlife.core.sim.Player
+import com.creativegrpcx.cutetownlife.core.sim.maxStickers
 import com.creativegrpcx.cutetownlife.core.sim.noteEvidenceRefusal
 import com.creativegrpcx.cutetownlife.core.sim.photoFestivalDay
 import com.creativegrpcx.cutetownlife.core.ui.PhotoPose
@@ -102,7 +103,7 @@ internal fun photoModeFor(state: GameState, player: Player): PhotoModeUi {
         season = season,
         festival = festival?.name,
         chip = clockStoppedChip(player.clock),
-        stickerMax = state.tunables.photos.maxStickers,
+        stickerMax = state.tunables.maxStickers(player),
     )
 }
 

@@ -29,8 +29,8 @@ val Skill.title: String get() = name.lowercase().replace('_', ' ').replaceFirstC
  * rows and crab traps; Labor's stamina ([Tunables.laborStaminaLevel]) and foreman rate ([Tunables.foremanLaborLevel]);
  * Cooking's recipes by level ([com.creativegrpcx.cutetownlife.core.sim.CookingTunables.recipes], CTL-886); Trades' course,
  * the workbench's builds by level ([com.creativegrpcx.cutetownlife.core.sim.TradesTunables.builds]) and the repair
- * requests' things by level ([REPAIR_THINGS], CTL-1019). Mining and
- * the skills nothing levels yet have none.
+ * requests' things by level ([REPAIR_THINGS], CTL-1019); Health's and Tech's perks (CTL-1034). Mining and Public
+ * Service have none yet.
  */
 fun Tunables.skillUnlocks(skill: Skill): List<SkillUnlock> = when (skill) {
     Skill.FARMING -> Catalog.crops.mapNotNull { item ->
@@ -57,8 +57,41 @@ fun Tunables.skillUnlocks(skill: Skill): List<SkillUnlock> = when (skill) {
 
     Skill.TRADES -> tradesUnlocks()
 
-    Skill.MINING, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH -> emptyList()
+    Skill.HEALTH -> healthUnlocks()
+
+    Skill.TECH -> techUnlocks()
+
+    Skill.MINING, Skill.PUBLIC_SERVICE -> emptyList()
 }.sortedBy { it.level }
+
+/** Health (CTL-1034), from [com.creativegrpcx.cutetownlife.core.sim.DramaTunables]: fees, colds, the desk's pay, waking. */
+private fun Tunables.healthUnlocks(): List<SkillUnlock> {
+    val d = drama
+    return listOf(
+        SkillUnlock(d.healthFeeLevel, "Healer fees ${percentChange(d.healthFeePercent)}"),
+        SkillUnlock(d.healthColdLevel, "Colds last ${count(d.healthColdDaysLess, "night")} less"),
+        SkillUnlock(d.healthDeskLevel, "Health desk shifts pay ${percentChange(d.healthDeskPayPercent)}"),
+        SkillUnlock(d.healthWakeLevel, "The healer wakes you with +${d.healthWakeBonus} stamina"),
+    )
+}
+
+/** Tech (CTL-1034), from [com.creativegrpcx.cutetownlife.core.sim.PhotoTunables]: photo XP, stickers, the Daily, contests. */
+private fun Tunables.techUnlocks(): List<SkillUnlock> {
+    val p = photos
+    return listOf(
+        SkillUnlock(p.techPhotoXpLevel, "Photo XP for the first ${p.techPhotoXpPerDay} photos a day"),
+        SkillUnlock(p.techStickerLevel, "${count(p.techStickerBonus, "more sticker")} a photo"),
+        SkillUnlock(p.techReaderPhotoLevel, "Reader photos pay ${percentChange(p.techReaderPhotoPercent)}"),
+        SkillUnlock(p.techContestLevel, "Photo contest entries score +${p.techContestBonus}"),
+    )
+}
+
+/** A percent of the usual as a change: 80 -> "20% less", 120 -> "20% more". */
+private fun percentChange(percent: Int): String =
+    if (percent < 100) "${100 - percent}% less" else "${percent - 100}% more"
+
+/** "1 night", "2 nights", "2 more stickers". */
+private fun count(n: Int, what: String): String = "$n $what" + if (n == 1) "" else "s"
 
 /** Trades (CTL-1019): the course at level 1, each level's builds, each level's repair things. */
 private fun Tunables.tradesUnlocks(): List<SkillUnlock> {
@@ -186,7 +219,7 @@ private fun ordinal(n: Int): String = n.toString() + when {
     else -> "th"
 }
 
-/** A skill's detail when no level unlocks anything yet (CTL-1023: Mining, Tech, Public Service, Health). */
+/** A skill's detail when no level unlocks anything yet (Mining and Public Service; Health and Tech since CTL-1034). */
 const val UNLOCKS_LATER = "Unlocks come in a later update."
 
 /**

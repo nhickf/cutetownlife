@@ -242,7 +242,7 @@ class TransportTest {
             .let { s -> s.act(Action.PassRide(s.ridesFor(SOLO_PLAYER_ID).first().id)) }
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(state, again)
-        assertEquals(91, SaveCodec.CURRENT_VERSION)
+        assertEquals(92, SaveCodec.CURRENT_VERSION)
         // A version 74 save: no franchise, no terminal, no transport numbers; they load at their defaults.
         val plain = GameState.newFarmer(seed = 1)
         val text = SaveCodec.encode(plain)

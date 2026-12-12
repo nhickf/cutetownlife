@@ -212,11 +212,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v91.json is world-v90.json as version 91 writes it (CTL-1032: the barber shop's starts, the police and
+        // firefighter numbers).
+        val loaded = load("world-v91.json")
+        assertEquals(91, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(92, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v91 -> 92 migration (CTL-1034): the Health and Tech unlock numbers at their defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion90SaveLoads() {
         // world-v90.json is world-v89.json as version 90 writes it (CTL-1030: nothing new in the save).
         val loaded = load("world-v90.json")
         assertEquals(90, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(91, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v90 -> 91 migration (CTL-1032): the barber shop joins the saved town job starts, the police and
         // firefighter numbers at their defaults.

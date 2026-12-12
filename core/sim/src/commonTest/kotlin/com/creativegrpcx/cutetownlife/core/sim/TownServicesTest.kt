@@ -175,7 +175,7 @@ class TownServicesTest {
     fun aVersion90SaveGetsTheBarberShop() {
         val played = world(level = TownLevel.TOWN)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(91, SaveCodec.CURRENT_VERSION)
+        assertEquals(92, SaveCodec.CURRENT_VERSION)
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject

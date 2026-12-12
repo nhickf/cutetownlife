@@ -117,7 +117,7 @@ class HealthTechXpTest {
 
     @Test
     fun aVersion84SaveLoadsWithNoPhotoXpTodayAndItsXpKept() {
-        assertEquals(91, SaveCodec.CURRENT_VERSION)
+        assertEquals(92, SaveCodec.CURRENT_VERSION)
         val state = world(GameDate(5)).act(shot)
         val json = Json.parseToJsonElement(SaveCodec.encode(state)) as JsonObject
         val saved = json["state"] as JsonObject

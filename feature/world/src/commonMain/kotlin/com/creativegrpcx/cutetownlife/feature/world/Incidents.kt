@@ -21,7 +21,7 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Sickness
 import com.creativegrpcx.cutetownlife.core.sim.Theft
-import com.creativegrpcx.cutetownlife.core.sim.healerFee
+import com.creativegrpcx.cutetownlife.core.sim.healerFeeFor
 import com.creativegrpcx.cutetownlife.core.sim.kitchenRepairPrice
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.ui.FIRE_PREVENTION
@@ -91,7 +91,7 @@ data class SickCardUi(
 /** The sick card for [player], or null when they aren't sick. */
 internal fun GameState.sickCard(player: Player): SickCardUi? {
     val sick = player.sick ?: return null
-    val fee = tunables.healerFee(netWorth(player.id))
+    val fee = healerFeeFor(player.id)
     return SickCardUi(
         lines = listOf(sickMorningLine(sick.until, tunables.drama)),
         button = seeHealerButton(fee),
@@ -100,12 +100,11 @@ internal fun GameState.sickCard(player: Player): SickCardUi? {
 }
 
 /** Why the healer can't be seen now, from the engine's refusals computed before sending; null when they can. */
-internal fun GameState.treatBlocked(player: Player, fee: Long = tunables.healerFee(netWorth(player.id))): String? =
-    when {
-        player.cash < fee -> "Not enough cash"
-        player.clock.minutes + tunables.drama.sickTreatMinutes > Clock.DAY_LENGTH -> "Too late"
-        else -> null
-    }
+internal fun GameState.treatBlocked(player: Player, fee: Long = healerFeeFor(player.id)): String? = when {
+    player.cash < fee -> "Not enough cash"
+    player.clock.minutes + tunables.drama.sickTreatMinutes > Clock.DAY_LENGTH -> "Too late"
+    else -> null
+}
 
 /** Test tags of the sick card's parts. */
 const val SICK_CARD_TAG = "sick-card"

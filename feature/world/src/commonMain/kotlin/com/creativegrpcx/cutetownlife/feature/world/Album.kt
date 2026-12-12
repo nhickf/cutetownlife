@@ -10,11 +10,11 @@ import com.creativegrpcx.cutetownlife.core.sim.dailyEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.enterPhotoRefusal
 import com.creativegrpcx.cutetownlife.core.sim.framePrice
 import com.creativegrpcx.cutetownlife.core.sim.frameRefusal
-import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.photo
 import com.creativegrpcx.cutetownlife.core.sim.photoContestToday
 import com.creativegrpcx.cutetownlife.core.sim.photoEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.photoFestivalDay
+import com.creativegrpcx.cutetownlife.core.sim.readerPhotoPay
 import com.creativegrpcx.cutetownlife.core.sim.sendToDailyRefusal
 import com.creativegrpcx.cutetownlife.core.ui.ALREADY_ENTERED
 import com.creativegrpcx.cutetownlife.core.ui.CONTEST_CANCELLED
@@ -173,7 +173,7 @@ internal fun albumPhotoUi(state: GameState, player: Player, photo: Photo): Album
         frames = frames,
         daily = AlbumDailyUi(
             dailyRefusal(state, player, photo.id),
-            dailyRule(state.inflated(state.tunables.photos.readerPhotoPesos)),
+            dailyRule(state.readerPhotoPay(player.id)),
         ),
         contest = contestOf(state, player, photo),
     )

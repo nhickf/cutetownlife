@@ -226,7 +226,7 @@ fun GameState.injuryCard(before: Player, after: Player): InjuryCard {
         val lost = before.inventory.count(id) - after.inventory.count(id)
         if (lost > 0) "$lost ${itemName(id)}" else null
     }
-    val fee = tunables.healerFee(netWorth(after.id))
+    val fee = tunables.healerFee(after, netWorth(after.id))
     return InjuryCard(after.stamina, dropped, pesos(fee), canPay = after.cash >= fee)
 }
 

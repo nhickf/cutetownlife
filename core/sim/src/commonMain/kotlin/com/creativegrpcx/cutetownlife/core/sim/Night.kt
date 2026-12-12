@@ -589,6 +589,7 @@ private class Night(private val evening: GameState) {
                 closedTonight = shut
                 // The Village Daily pays the stories that run tomorrow (CTL-941).
                 // Friday night the Village Daily picks the week's reader photo (CTL-951).
+                val beforePick = state
                 val (picked, pick) = state.readerPhotoPicked()
                 state = picked
                 readerPhoto = pick
@@ -598,7 +599,7 @@ private class Night(private val evening: GameState) {
                         NoticeFrom.DAILY,
                         NoticeKind.READER_PHOTO_PICKED,
                         it.photoId,
-                        state.inflated(state.tunables.photos.readerPhotoPesos),
+                        beforePick.readerPhotoPay(it.playerId),
                     )
                 }
                 val (storied, ran) = state.storiesPaid()

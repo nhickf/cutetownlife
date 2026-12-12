@@ -84,7 +84,7 @@ internal fun Player.workedPostShift(state: GameState, post: Post): Player {
     val shifts = postShifts + 1
     val repute = if (g.postReputationShifts > 0 && shifts % g.postReputationShifts == 0) 1 else 0
     return copy(
-        postPayDue = postPayDue + state.postShiftPay(),
+        postPayDue = postPayDue + state.postShiftPay(this, post),
         postShifts = shifts,
         reputation = reputation + repute,
         sick = if (post == Post.HEALTH_WORKER) null else sick,

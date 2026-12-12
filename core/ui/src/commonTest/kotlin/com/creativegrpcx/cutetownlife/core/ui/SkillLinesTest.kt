@@ -95,7 +95,8 @@ class SkillLinesTest {
 
     @Test
     fun skillsNothingLevelsHaveNoUnlocksButXp() { // Trades has both since CTL-1019 (TradesTextsTest)
-        listOf(Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH, Skill.MINING).forEach { skill ->
+        listOf(Skill.PUBLIC_SERVICE, Skill.MINING).forEach { skill ->
+            // Health and Tech since CTL-1034
             assertEquals(emptyList(), t.skillUnlocks(skill), skill.name)
         }
         assertEquals("Unlocks come in a later update.", UNLOCKS_LATER)
@@ -123,6 +124,70 @@ class SkillLinesTest {
         assertEquals(
             "The photo contest: 40 / 25 / 15 / 5 XP for 1st to 4th",
             changed.xpSources(Skill.TECH, core = false).last(),
+        )
+    }
+
+    @Test
+    fun healthListsItsPerksFromTheTunables() { // CTL-1034
+        assertEquals(
+            listOf(
+                SkillUnlock(2, "Healer fees 20% less"),
+                SkillUnlock(3, "Colds last 1 night less"),
+                SkillUnlock(5, "Health desk shifts pay 20% more"),
+                SkillUnlock(7, "The healer wakes you with +10 stamina"),
+            ),
+            t.skillUnlocks(Skill.HEALTH),
+        )
+        val changed = t.copy(
+            drama = t.drama.copy(
+                healthFeeLevel = 4,
+                healthFeePercent = 75,
+                healthColdDaysLess = 2,
+                healthDeskPayPercent = 150,
+                healthWakeLevel = 9,
+                healthWakeBonus = 15,
+            ),
+        )
+        assertEquals(
+            listOf(
+                SkillUnlock(3, "Colds last 2 nights less"),
+                SkillUnlock(4, "Healer fees 25% less"),
+                SkillUnlock(5, "Health desk shifts pay 50% more"),
+                SkillUnlock(9, "The healer wakes you with +15 stamina"),
+            ),
+            changed.skillUnlocks(Skill.HEALTH),
+        )
+    }
+
+    @Test
+    fun techListsItsPerksFromTheTunables() { // CTL-1034
+        assertEquals(
+            listOf(
+                SkillUnlock(2, "Photo XP for the first 8 photos a day"),
+                SkillUnlock(3, "2 more stickers a photo"),
+                SkillUnlock(4, "Reader photos pay 50% more"),
+                SkillUnlock(6, "Photo contest entries score +5"),
+            ),
+            t.skillUnlocks(Skill.TECH),
+        )
+        val changed = t.copy(
+            photos = t.photos.copy(
+                techPhotoXpPerDay = 10,
+                techStickerLevel = 5,
+                techStickerBonus = 1,
+                techReaderPhotoPercent = 200,
+                techContestLevel = 7,
+                techContestBonus = 8,
+            ),
+        )
+        assertEquals(
+            listOf(
+                SkillUnlock(2, "Photo XP for the first 10 photos a day"),
+                SkillUnlock(4, "Reader photos pay 100% more"),
+                SkillUnlock(5, "1 more sticker a photo"),
+                SkillUnlock(7, "Photo contest entries score +8"),
+            ),
+            changed.skillUnlocks(Skill.TECH),
         )
     }
 

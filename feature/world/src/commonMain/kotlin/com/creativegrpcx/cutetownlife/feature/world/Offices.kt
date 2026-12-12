@@ -174,7 +174,7 @@ internal fun GameState.postRows(player: Player): List<PostRowUi> = Post.entries.
     PostRowUi(
         post = post,
         title = post.title,
-        line = postLine(post, postShiftPay()),
+        line = postLine(post, postShiftPay(player, post)),
         need = postNeedLine(tunables.government.postMinReputation),
         holders = postHoldersLine(names),
         apply = if (holds) null else OfficeButton(APPLY_BUTTON, why == null, why?.officeWhy()),
