@@ -12,12 +12,16 @@ import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.animalAtTheFair
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import com.creativegrpcx.cutetownlife.core.sim.eventsToday
 import com.creativegrpcx.cutetownlife.core.sim.fedDaysNeeded
 import com.creativegrpcx.cutetownlife.core.sim.livePrice
 import com.creativegrpcx.cutetownlife.core.sim.meat
 import com.creativegrpcx.cutetownlife.core.sim.salesBlocked
+import com.creativegrpcx.cutetownlife.core.ui.AT_THE_FAIR
+import com.creativegrpcx.cutetownlife.core.ui.atTheFairDetail
+import com.creativegrpcx.cutetownlife.core.ui.atTheFairLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -66,6 +70,8 @@ data class AnimalRowUi(
     val readyIn: String? = null,
     val butcher: AnimalDeal? = null,
     val sellLive: AnimalDeal? = null,
+    /** CTL-1029: "At the fair on Cool 20" while entered as the prize animal (Butcher and Sell live Disabled). */
+    val atFair: String? = null,
 )
 
 /**
@@ -115,6 +121,9 @@ private fun GameState.rowOf(player: Player, animal: Animal): AnimalRowUi {
         animal.kind == AnimalKind.CHICKEN -> "Lays an egg each fed day"
         else -> "Ready to butcher"
     }
+    val fairDay = tunables.government.town.regionalFairDay
+    val atFair = animalAtTheFair(player.id, animal.id)
+    val fairBlock = Blocked(AT_THE_FAIR, atTheFairDetail("$name ${animal.id}", fairDay)).takeIf { atFair }
     return AnimalRowUi(
         id = animal.id,
         name = "$name ${animal.id}",
@@ -125,8 +134,9 @@ private fun GameState.rowOf(player: Player, animal: Animal): AnimalRowUi {
         heartsText = "♥".repeat(hearts) + "♡".repeat(MAX_HEARTS - hearts),
         readyIn = tunables.fedDaysNeeded(animal).takeIf { it > 0 }
             ?.let { "Ready in $it fed ${if (it == 1) "day" else "days"}" },
-        butcher = if (grown) butcherDeal(player, animal) else null,
-        sellLive = if (grown) sellLiveDeal(player, animal) else null,
+        butcher = if (grown) butcherDeal(player, animal).let { it.copy(blocked = fairBlock ?: it.blocked) } else null,
+        sellLive = if (grown) sellLiveDeal(player, animal).let { it.copy(blocked = fairBlock ?: it.blocked) } else null,
+        atFair = atTheFairLine(fairDay).takeIf { atFair },
     )
 }
 

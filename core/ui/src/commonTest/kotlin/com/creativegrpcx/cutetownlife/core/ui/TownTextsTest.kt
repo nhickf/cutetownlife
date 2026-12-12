@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
 import com.creativegrpcx.cutetownlife.core.sim.GrowingPain
@@ -162,9 +163,22 @@ class FairScreenTextsTest {
             fairTomorrowLine("17:00"),
             FAIR_CALENDAR_DETAIL,
             fairVillagerEntryLine("Grandma Pilar"),
+            fairBestAnimalLine(fairAnimalName(AnimalKind.CHICKEN), 100),
+            fairYourStallLine(100),
+            fairStallPartsLine(35, 70, 1_000, 200),
+            fairAnimalPartsLine(100, 10),
+            FAIR_ANIMAL_NOTE,
+            atTheFairLine(20),
+            atTheFairDetail("Hen 12", 20),
         )
         lines.forEach { assertTrue(it.length <= TOWN_MAX_LINE, "${it.length}: $it") }
         assertEquals("Best crop", FairCategory.CROP.heading())
+        assertEquals("Your best hen · 78", fairBestAnimalLine("Hen", 78))
+        assertEquals("Your stall · 64", fairYourStallLine(64))
+        assertEquals("1 regular +2 · 40 sold yesterday +8", fairStallPartsLine(1, 2, 40, 8))
+        assertEquals("Happiness 80", fairAnimalPartsLine(80, null))
+        assertEquals("Happiness 80 · fed two days +10", fairAnimalPartsLine(80, 10))
+        assertEquals("At the fair on Cool 20", atTheFairLine(20))
         assertEquals("Gold tomato", fairItemLine("Gold", "Tomato"))
         assertEquals("Tomato", fairItemLine(null, "Tomato"))
         assertEquals("Cool 20 · in the City · against 3 villages", fairWhenLine(20, 3))

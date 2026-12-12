@@ -68,6 +68,9 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
                 }
                 PixelText(row.age, color = colors.textSecondary)
                 row.readyIn?.let { PixelText(it, color = colors.textSecondary) }
+                row.atFair?.let {
+                    PixelText(it, Modifier.testTag("$AT_FAIR_TAG-${row.id}"), color = colors.statusPositive)
+                }
                 PixelText(
                     row.fedLine,
                     color = if (row.fed) colors.statusPositive else colors.statusWarning,
@@ -92,7 +95,7 @@ internal fun AnimalsSheetView(sheet: AnimalsSheet, onAction: (WorldAction) -> Un
 
 /** Five hearts, [filled] of them lit: small squares from the theme's colours (no heart glyph in the pixel fonts). */
 @Composable
-private fun Hearts(filled: Int) {
+internal fun Hearts(filled: Int) {
     val scale = CuteTown.scale
     val colors = CuteTown.colors
     Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(1))) {
@@ -154,6 +157,9 @@ const val FEED_ALL_TAG = "feed-all"
 
 /** A row's Butcher button, `butcher-<animal id>` (UI tests). */
 const val BUTCHER_TAG = "butcher"
+
+/** A row's "At the fair on Cool 20" line, `at-fair-<animal id>` (UI tests, CTL-1029). */
+const val AT_FAIR_TAG = "at-fair"
 
 /** A row's Sell live button, `sell-live-<animal id>` (UI tests). */
 const val SELL_LIVE_TAG = "sell-live"

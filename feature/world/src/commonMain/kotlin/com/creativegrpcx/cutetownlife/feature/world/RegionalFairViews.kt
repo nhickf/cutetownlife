@@ -17,12 +17,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelButton
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelPanel
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 
 /** The town board's Regional fair row (CTL-999): when and where, the entries' status, a category each with Enter. */
 @Composable
@@ -51,11 +56,25 @@ internal fun ColumnScope.FairRowView(fair: FairRowUi, onAction: (WorldAction) ->
                     PixelText(row.title)
                     PixelText(row.entry, color = colors.textSecondary)
                     row.yours?.let { PixelText(it, color = colors.textSecondary) }
+                    row.preview?.let { PixelText(it, Modifier.testTag(fairPreviewTag(row.category.name))) }
+                    row.parts?.let { PixelText(it, color = colors.textSecondary) }
+                    row.blocked?.let {
+                        PixelText(it, Modifier.testTag(fairBlockedTag(row.category.name)), color = colors.statusWarning)
+                    }
                 }
                 PixelButton(
                     row.enter,
-                    { onAction(WorldAction.OpenFairEntry(row.category)) },
+                    {
+                        // CTL-1029: the best stall enters at once; the other categories open their sheet.
+                        val action = if (row.category == FairCategory.STALL) {
+                            WorldAction.EnterFairStall
+                        } else {
+                            WorldAction.OpenFairEntry(row.category)
+                        }
+                        onAction(action)
+                    },
                     Modifier.testTag(fairEnterTag(row.category.name)),
+                    enabled = row.canEnter,
                 )
             }
         }
@@ -81,6 +100,11 @@ internal fun ColumnScope.FairEntryView(sheet: FairEntrySheetUi, onAction: (World
                     onAction(WorldAction.SelectFairEntry(row.itemId, row.quality))
                 }
             }
+            sheet.animals.forEach { row ->
+                FairAnimalRowView(row, enabled = sheet.status == null) {
+                    onAction(WorldAction.SelectFairAnimal(row.id))
+                }
+            }
         }
         sheet.status?.let { PixelText(it, Modifier.testTag(FAIR_ENTRY_STATUS_TAG), color = colors.statusWarning) }
         PixelButton(
@@ -94,6 +118,35 @@ internal fun ColumnScope.FairEntryView(sheet: FairEntrySheetUi, onAction: (World
             { onAction(WorldAction.CloseTownBoard) },
             Modifier.fillMaxWidth().testTag(FAIR_ENTRY_BACK_TAG),
         )
+    }
+}
+
+/** A grown animal on the prize animal's picker (CTL-1029): name, hearts, the score's parts and the score. */
+@Composable
+private fun FairAnimalRowView(row: FairAnimalRowUi, enabled: Boolean, onSelect: () -> Unit) {
+    val scale = CuteTown.scale
+    val colors = CuteTown.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (row.selected) colors.selectedFill else colors.insetFill)
+            .border(scale.dp(1), if (row.selected) colors.selectedBorder else colors.insetBorder)
+            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${row.name}, ${row.parts}, score ${row.score}"
+                this.selected = row.selected
+            }
+            .padding(scale.dp(Spacing.Space1))
+            .testTag(fairAnimalTag(row.id)),
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            PixelText(row.name)
+            PixelText(row.parts, color = colors.textSecondary)
+        }
+        Hearts(row.hearts)
+        PixelText("Score ${row.score}", color = colors.textSecondary)
     }
 }
 
@@ -173,3 +226,9 @@ fun fairCategoryTag(category: String) = "fair-category-$category"
 fun fairEnterTag(category: String) = "fair-enter-$category"
 
 fun fairResultTag(category: String) = "fair-result-$category"
+
+fun fairPreviewTag(category: String) = "fair-preview-$category"
+
+fun fairBlockedTag(category: String) = "fair-blocked-$category"
+
+fun fairAnimalTag(id: Int) = "fair-animal-$id"
