@@ -8,7 +8,7 @@ release files).
 ## Round of 2026-12-12 (third): sprint 30 (M5 growth, part 6: upkeep and closures, the Town's services, Health and Tech unlocks)
 
 Sprint 29 is done to CTL-1027; CTL-1028 is in review (PR #431) and CTL-1029 remains (2 todo, so the queue needed a
-batch). CTL-993 still waits for CTL-983 (Nhick). No playtest ticket is open. Simulation 48952389624 read: unchanged
+batch). CTL-993 still waits for CTL-983 (Nhick). No playtest ticket is open. Simulation 48961788290 read: unchanged (as 48952389624)
 (same checks table as 48949241044).
 
 The gap check against D-1504 (Town growth) and the Skills section found building upkeep and closures, the Town's
