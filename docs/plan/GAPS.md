@@ -27,6 +27,9 @@ that one save can hold every late-game system; sprint 31 adds it. Everything els
 | City, coast and island maps, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
 | The Ktor server (CTL-983 → 993); device network pieces; sound packs; device pass | earlier rounds | — | Nhick | Nhick |
 
+Check-in later on 2026-12-12: Simulation 48978594157 read, every check as in 48961788290; with CTL-1037 in review and
+1035, 1036 todo the gap list is unchanged, so no new batch: sprint 31 is the last before PLAYTEST.md.
+
 After sprint 31 the PO writes docs/plan/PLAYTEST.md and tells Nhick, unless a sprint 31 test finds more to build.
 
 ## Earlier rounds
