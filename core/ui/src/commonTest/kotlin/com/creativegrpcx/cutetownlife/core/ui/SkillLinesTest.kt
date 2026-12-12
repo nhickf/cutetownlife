@@ -94,8 +94,8 @@ class SkillLinesTest {
     }
 
     @Test
-    fun skillsNothingLevelsHaveNoUnlocksNorXp() {
-        listOf(Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH).forEach { skill ->
+    fun skillsNothingLevelsHaveNoUnlocksNorXp() { // Trades has both since CTL-1019 (TradesTextsTest)
+        listOf(Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH).forEach { skill ->
             assertEquals(emptyList(), t.skillUnlocks(skill), skill.name)
             assertEquals(emptyList(), t.xpSources(skill, core = false), skill.name)
         }

@@ -176,6 +176,7 @@ internal val WorldUiState.holdsWalking: Boolean
         contest?.play != null || heartScene != null || stray != null || startFamily != null || childArrival != null ||
         futureChoice != null || retire != null || lookSheet != null || newGeneration != null ||
         photo != null || sickCard != null || scorchedCard != null || licenseTest != null || breakdown != null ||
+        tradesCourse != null ||
         franchiseCard != null || passengerCard != null || routeFranchiseCard != null || jeepneyTrip != null ||
         sleeping != null ||
         connectionLost != null ||
@@ -607,6 +608,19 @@ fun WorldScreen(
                                     ),
                             )
                         }
+                        // CTL-1019: Trades course tops the desk's stack, above Route franchise when that shows.
+                        if (state.tradesButton) {
+                            val below = 4 + (if (state.chiefDeskButton) 1 else 0) +
+                                (if (state.licenseButton) 1 else 0) + (if (state.franchiseButton) 1 else 0) +
+                                (if (state.routeFranchiseButton) 1 else 0)
+                            TradesButton(
+                                onAction,
+                                Modifier.align(actionCorner)
+                                    .padding(
+                                        bottom = scale.dp(CONTEXT_BUTTON + Spacing.Space2 + below * FUND_BOARD_ABOVE),
+                                    ),
+                            )
+                        }
                         // CTL-917: at your bed with your spouse moved in, Family sits above the context button.
                         if (state.familyButton) {
                             FamilyButton(
@@ -746,6 +760,9 @@ fun WorldScreen(
                 state.routeFranchiseCard != null && hud != null ->
                     FranchiseCardPanel(state.routeFranchiseCard, onAction, Modifier.align(Alignment.Center))
 
+                state.tradesCourse != null && hud != null ->
+                    TradesCoursePanel(state.tradesCourse, onAction, Modifier.align(Alignment.Center))
+
                 // CTL-1015: the jeepney's trip card (the bar, then the trip).
                 state.jeepneyTrip != null && hud != null ->
                     JeepneyTripCardPanel(state.jeepneyTrip, onAction, Modifier.align(Alignment.Center))
@@ -805,6 +822,7 @@ fun WorldScreen(
             state.stall?.let { StallSheetView(it, onAction) }
             state.eatery?.let { EaterySheetView(it, onAction) }
             state.cook?.let { CookSheetView(it, atlas, onAction) }
+            state.workbench?.let { WorkbenchSheetView(it, atlas, onAction) }
             state.storage?.let { StorageSheetView(it, onAction) }
             state.foodCart?.let { FoodCartSheetView(it, atlas, onAction) }
             state.jeweler?.let { JewelerSheetView(it, atlas, onAction) }

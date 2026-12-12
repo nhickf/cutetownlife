@@ -2408,6 +2408,18 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            WithdrawLease); "Leased to Kai · ₱300 a day" (StoreItem.LeasedTo). The night: "Deliveries" out of REQUEST_PAY
                            (the VM's haulPayByDay) and "Boundary from Kai" / "Boundary to Mara" a lease (boundaryParts from the evening
                            state, boundaryByDay) when they add up to the BOUNDARY flow
+                           The Trades on screen (CTL-1019, Trades.kt, TradesViews.kt, core:ui TradesTexts.kt): the Hardware Store's Tools
+                           tab ends with Materials (StoreItem.Material: lumber `interior/chair-wood` (LUMBER_SPRITE; `Icon/Support beam` isn't
+                           in the lists), spare parts `Icon/Repair`; StoreRow.amount stepper SetMaterialAmount, Buy · ₱N -> BuyMaterial); the
+                           Furniture tab lists the workbench and, for built pieces in the box, "Built by you" Sell · ₱N (StoreItem.SellBuilt ->
+                           SellFurniture). At the chief desk **Trades course** tops the stack until certified (WorldUiState.tradesButton) ->
+                           OpenTradesCourse -> tradesCourse (TradesCourseUi: intro and Enrol · ₱1,500 Disabled with enrolRefusal, or "Classes 1
+                           of 3 · next: today 18:00" and "Finish by"; EnrolTradesCourse -> EnrolCourse). From 18:00 to 18:30, enrolled with no
+                           class today, the desk's verb is Verb.Class (classVerb) -> AttendClass, classDoneToast / CERTIFIED_TOAST; Today's
+                           "Trades class at 18:00" (tradesClassLine). A placed workbench's `use: workbench` is Verb.Build (Disabled "Not
+                           certified") -> WorldUiState.workbench (WorkbenchUi: header, a WorkbenchRow a BuildSpec with have lines, locked
+                           "Trades 3", Build · 1 h -> BuildPiece -> BuildFurniture, builtToast; Repair tools: RepairRow -> RepairAtBench ->
+                           RepairTool(atWorkbench = true)). core:ui skillUnlocks / xpSources(TRADES): the course, builds and repair things
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute
                            (opened from the title's Settings and the pause menu); tabs Display and Saves; phones:
                            Text and buttons Normal / Large, Left-handed, Language, the version; desktop: the right side

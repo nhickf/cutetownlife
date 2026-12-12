@@ -31,6 +31,8 @@ private const val MAX_VILLAGE_LINES = 5
 internal fun GameState.villageToday(player: Player): List<String> {
     val lines = buildList {
         weddingToday(player.id)?.let { add(weddingLine(it.villagerId, it.place, today = true)) }
+        // CTL-1019: the evening Trades class while one is left today.
+        tradesClassLine(player)?.let(::add)
         // CTL-968: the post's shift while it is unworked today.
         postShiftToday(player)?.let(::add)
         val open = openRequests().shown().size

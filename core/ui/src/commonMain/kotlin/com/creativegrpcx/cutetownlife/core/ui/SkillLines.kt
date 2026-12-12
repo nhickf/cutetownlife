@@ -1,8 +1,10 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.FishingSpot
 import com.creativegrpcx.cutetownlife.core.sim.Haggling
+import com.creativegrpcx.cutetownlife.core.sim.REPAIR_THINGS
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.XpAction
@@ -25,7 +27,9 @@ val Skill.title: String get() = name.lowercase().replace('_', ' ').replaceFirstC
  * Livestock's piglets ([com.creativegrpcx.cutetownlife.core.sim.LivestockTunables.pigletLivestockLevel]); Business's
  * wholesale discount ([Tunables.haggleBusinessLevel]) and the haggle counter's chance a level; Fishing's spots, catch
  * rows and crab traps; Labor's stamina ([Tunables.laborStaminaLevel]) and foreman rate ([Tunables.foremanLaborLevel]);
- * Cooking's recipes by level ([com.creativegrpcx.cutetownlife.core.sim.CookingTunables.recipes], CTL-886). Mining and
+ * Cooking's recipes by level ([com.creativegrpcx.cutetownlife.core.sim.CookingTunables.recipes], CTL-886); Trades' course,
+ * the workbench's builds by level ([com.creativegrpcx.cutetownlife.core.sim.TradesTunables.builds]) and the repair
+ * requests' things by level ([REPAIR_THINGS], CTL-1019). Mining and
  * the skills nothing levels yet have none.
  */
 fun Tunables.skillUnlocks(skill: Skill): List<SkillUnlock> = when (skill) {
@@ -51,8 +55,26 @@ fun Tunables.skillUnlocks(skill: Skill): List<SkillUnlock> = when (skill) {
     Skill.COOKING -> cooking.recipes.values.groupBy { it.level }
         .map { (level, recipes) -> SkillUnlock(level, "Recipes: ${andList(recipes.map { itemName(it.dish) })}") }
 
-    Skill.MINING, Skill.TRADES, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH -> emptyList()
+    Skill.TRADES -> tradesUnlocks()
+
+    Skill.MINING, Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH -> emptyList()
 }.sortedBy { it.level }
+
+/** Trades (CTL-1019): the course at level 1, each level's builds, each level's repair things. */
+private fun Tunables.tradesUnlocks(): List<SkillUnlock> {
+    val t = furniture.trades
+    val builds = t.builds.entries.groupBy({ it.value.level }, { it.key.label() })
+        .map { (level, names) -> SkillUnlock(level, buildUnlock(names)) }
+    val repairs = REPAIR_THINGS.groupBy({ it.level }, { repairThingName(it.id) })
+        .map { (level, names) -> SkillUnlock(level, repairUnlock(names)) }
+    return listOf(SkillUnlock(1, courseUnlock(t.courseLaborLevel))) + builds + repairs
+}
+
+/** A furniture kind's name in the Trades lines: "Pet bed", "Child's bed". */
+private fun FurnitureKind.label(): String = when (this) {
+    FurnitureKind.CHILD_BED -> "Child's bed"
+    else -> name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
 
 /** The haggle counter's chance at each level where it rises (level 1 included), up to its cap. */
 private fun Tunables.counterLadder(): List<SkillUnlock> = (1..Balance.XP_FOR_LEVEL.size).mapNotNull { level ->
@@ -122,7 +144,21 @@ fun Tunables.xpSources(skill: Skill, core: Boolean): List<String> = XpAction.ent
     .map { action ->
         val bonus = if (core) ", +$coreSkillXpBonusPercent% as your core skill" else ""
         "${action.title}: ${xpFor(action)} XP$bonus"
-    }
+    } + if (skill == Skill.TRADES) tradesXpSources() else emptyList()
+
+/**
+ * Trades' XP (CTL-1019), plain (no core-skill bonus, no repeats rule): classes, builds, workbench tool repairs and
+ * repair requests.
+ */
+private fun Tunables.tradesXpSources(): List<String> {
+    val t = furniture.trades
+    return listOf(
+        "An evening class: ${t.classXp} XP",
+        "Building furniture: ${t.buildXpPerLumber} XP a lumber",
+        "A tool repaired at the workbench: ${t.workbenchRepairXp} XP",
+        "A repair request: ${requests.repairXp} XP",
+    )
+}
 
 /** The repeats rule under the XP lines: "Past 30 of the same in a day: 50% XP". */
 val Tunables.repeatXpLine: String get() = "Past $fullXpRepeatsADay of the same in a day: $repeatXpPercent% XP"

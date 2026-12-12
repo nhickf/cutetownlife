@@ -115,6 +115,7 @@ import com.creativegrpcx.cutetownlife.core.sim.houseLevel
 import com.creativegrpcx.cutetownlife.core.sim.inFirstSeason
 import com.creativegrpcx.cutetownlife.core.sim.isNeighbor
 import com.creativegrpcx.cutetownlife.core.sim.isRiding
+import com.creativegrpcx.cutetownlife.core.sim.isTradesCertified
 import com.creativegrpcx.cutetownlife.core.sim.jeepneyTripAt
 import com.creativegrpcx.cutetownlife.core.sim.jewelerRefusal
 import com.creativegrpcx.cutetownlife.core.sim.leasePrice
@@ -135,7 +136,11 @@ import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.sim.xpFor
 import com.creativegrpcx.cutetownlife.core.ui.ALBUM_FULL
+import com.creativegrpcx.cutetownlife.core.ui.ALREADY_CERTIFIED_LINE
+import com.creativegrpcx.cutetownlife.core.ui.ALREADY_ENROLLED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.ASK_OUT_YES
+import com.creativegrpcx.cutetownlife.core.ui.CERTIFIED_TOAST
+import com.creativegrpcx.cutetownlife.core.ui.CLASS_TODAY_LINE
 import com.creativegrpcx.cutetownlife.core.ui.DELETE_PHOTO_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.FEELING_BETTER
 import com.creativegrpcx.cutetownlife.core.ui.FRAMED_OVERNIGHT
@@ -147,6 +152,9 @@ import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
 import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
 import com.creativegrpcx.cutetownlife.core.ui.NORA_TAKEN
+import com.creativegrpcx.cutetownlife.core.ui.NOT_CERTIFIED_LINE
+import com.creativegrpcx.cutetownlife.core.ui.NOT_ENROLLED_LINE
+import com.creativegrpcx.cutetownlife.core.ui.NO_WORKBENCH_LINE
 import com.creativegrpcx.cutetownlife.core.ui.PHOTO_ENTERED
 import com.creativegrpcx.cutetownlife.core.ui.PHOTO_MISSING
 import com.creativegrpcx.cutetownlife.core.ui.PHOTO_NOT_SAVED
@@ -161,10 +169,16 @@ import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SENT_TO_DAILY
 import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
+import com.creativegrpcx.cutetownlife.core.ui.benchRepairedToast
+import com.creativegrpcx.cutetownlife.core.ui.boughtMaterialToast
+import com.creativegrpcx.cutetownlife.core.ui.builtToast
+import com.creativegrpcx.cutetownlife.core.ui.cantSellLine
+import com.creativegrpcx.cutetownlife.core.ui.classDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.craftedToast
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.driverGoneToast
 import com.creativegrpcx.cutetownlife.core.ui.driverHiredToast
+import com.creativegrpcx.cutetownlife.core.ui.enrolledToast
 import com.creativegrpcx.cutetownlife.core.ui.fairEnteredToast
 import com.creativegrpcx.cutetownlife.core.ui.findDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.firstFindCard
@@ -182,6 +196,7 @@ import com.creativegrpcx.cutetownlife.core.ui.leasedToast
 import com.creativegrpcx.cutetownlife.core.ui.leftToast
 import com.creativegrpcx.cutetownlife.core.ui.licenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.mechanicDoneToast
+import com.creativegrpcx.cutetownlife.core.ui.noClassLine
 import com.creativegrpcx.cutetownlife.core.ui.noraFiledLine
 import com.creativegrpcx.cutetownlife.core.ui.orderedToast
 import com.creativegrpcx.cutetownlife.core.ui.ownLifeChosenToast
@@ -196,6 +211,7 @@ import com.creativegrpcx.cutetownlife.core.ui.rideDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.ridingChip
 import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
 import com.creativegrpcx.cutetownlife.core.ui.skimToast
+import com.creativegrpcx.cutetownlife.core.ui.soldFurnitureToast
 import com.creativegrpcx.cutetownlife.core.ui.stickerLimitLine
 import com.creativegrpcx.cutetownlife.core.ui.title
 import com.creativegrpcx.cutetownlife.core.ui.youVotedLine
@@ -423,6 +439,17 @@ data class WorldUiState(
     val licenseProfessional: Boolean = false,
     val licenseView: LicenseView? = null,
     val licenseTest: LicenseTestUi? = null,
+    /**
+     * The Trades course and the workbench (CTL-1019): [tradesButton] **Trades course** at the chief desk until certified,
+     * [tradesOpen] its card (VM memory) and [tradesCourse] what it shows; [workbenchOpen] the workbench sheet (VM memory)
+     * and [workbench] what it shows; [materialAmounts] the Hardware Store's stepper for each material (missing: 1).
+     */
+    val tradesButton: Boolean = false,
+    val tradesOpen: Boolean = false,
+    val tradesCourse: TradesCourseUi? = null,
+    val workbenchOpen: Boolean = false,
+    val workbench: WorkbenchUi? = null,
+    val materialAmounts: Map<String, Int> = emptyMap(),
     /**
      * The vehicles that broke down last night (CTL-1007; VM memory, not saved) and [breakdown], the card for the first
      * still broken once the cards are away.
@@ -689,7 +716,7 @@ data class WorldUiState(
             fund != null || projects != null || animals != null || jobs != null || board != null || contest != null ||
             fundBoard != null || townBoard != null || offices != null || chiefDesk != null || casting != null ||
             catchCard != null || cook != null || storage != null || foodCart != null || petCare != null ||
-            festivalStall != null || jeweler != null || hallOfFame != null || hallPhotoCard != null
+            festivalStall != null || jeweler != null || hallOfFame != null || hallPhotoCard != null || workbench != null
 }
 
 sealed interface WorldAction {
@@ -1566,6 +1593,23 @@ sealed interface WorldAction {
     /** Closes the license card (Back, Esc, **Close**): nothing is sent. */
     data object CloseLicenseTest : WorldAction
 
+    /** **Trades course** at the chief desk (CTL-1019): the card. */
+    data object OpenTradesCourse : WorldAction
+
+    data object CloseTradesCourse : WorldAction
+
+    /** **Enrol** on the course card: [Action.EnrolCourse]. */
+    data object EnrolTradesCourse : WorldAction
+
+    /** One piece at the workbench (CTL-1019): [Action.BuildFurniture]; the sheet stays open. */
+    data class BuildPiece(val kind: FurnitureKind) : WorldAction
+
+    /** **Repair** on the workbench sheet (CTL-1019): [Action.RepairTool] at the bench. */
+    data class RepairAtBench(val tool: Tool) : WorldAction
+
+    /** The Hardware Store's stepper for a material (CTL-1019). */
+    data class SetMaterialAmount(val itemId: String, val amount: Int) : WorldAction
+
     /** **Walk it home** on the breakdown card (CTL-1007): the card closes, the vehicle stays broken. */
     data object WalkItHome : WorldAction
 
@@ -2086,7 +2130,7 @@ class WorldViewModel(
         val atChiefDesk = cardsAway && stray == null && arrival == null && future == null && ui.lateSleep == null &&
             ui.shift == null && visit == null && decor == null && !ui.projectsOpen && ui.fundBoardView == null &&
             !ui.townBoardOpen && ui.licenseView == null && !ui.franchiseOpen && !ui.routeFranchiseOpen &&
-            ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
+            !ui.tradesOpen && ui.officesView == null && ui.chiefDeskView == null && ui.quarrySheet == null &&
             reach?.interactable?.kind == CHIEF_DESK
         val server = running.server
         val sleeping = if (server != null && ui.night == null && !player.mustChooseWake &&
@@ -2141,6 +2185,9 @@ class WorldViewModel(
             licenseButton = atChiefDesk && world.licenseTestOffered(player) != null,
             licenseProfessional = world.licenseTestOffered(player) == true,
             licenseTest = ui.licenseView?.let { world.licenseTestUi(player, it) },
+            tradesButton = atChiefDesk && !player.isTradesCertified,
+            tradesCourse = if (ui.tradesOpen) world.tradesCourseUi(player) else null,
+            workbench = if (ui.workbenchOpen) world.workbenchUi(player) else null,
             franchiseButton = atChiefDesk && player.franchise == null,
             franchiseCard = if (ui.franchiseOpen) world.franchiseCard(player) else null,
             routeFranchiseButton = atChiefDesk && world.routeFranchiseOffered(player),
@@ -2212,7 +2259,7 @@ class WorldViewModel(
             market = visit?.takeIf { !it.talking && it.counter == Counter.WHOLESALE_MARKET }
                 ?.let { world.marketSheet(player, it.marketTab, it.selected, it.quantity) },
             store = visit?.takeIf { !it.talking && it.counter == Counter.HARDWARE_STORE }
-                ?.let { world.storeSheet(player, it.storeTab, it.endingLease, it.leaseBoundary) },
+                ?.let { world.storeSheet(player, it.storeTab, it.endingLease, it.leaseBoundary, ui.materialAmounts) },
             stall = atStall?.let { world.stallSheet(player, it.selected, it.quantity, it.tier) },
             haggle = player.haggle?.let { world.haggleUi(player, it) },
             eatery = visit?.takeIf { !it.talking && it.counter == Counter.EATERY }
@@ -2373,7 +2420,8 @@ class WorldViewModel(
             decorate = decor?.let { decorateView(player.furniture, it.held) },
             canDecorate = decor == null && ui.map?.id == player.furniture.room.map && ui.night == null &&
                 ui.wake == null && ui.landfall == null && ui.shift == null && ui.talk == null && talkingTo == null &&
-                visit == null && ui.cookBatches == null && ui.storageView == null && ui.foodCartView == null &&
+                visit == null && ui.cookBatches == null && !ui.workbenchOpen && ui.storageView == null &&
+                ui.foodCartView == null &&
                 ui.festivalStallView == null && ui.jewelerView == null && ui.hallOfFameView == null &&
                 ui.petCareView == null && !ui.startFamilyOpen &&
                 atStall == null && bag == null && phoneAt == null && picker == null && menu == null &&
@@ -2854,6 +2902,7 @@ class WorldViewModel(
                         officesView = null,
                         chiefDeskView = null,
                         cookBatches = null,
+                        workbenchOpen = false,
                         storageView = null,
                         foodCartView = null,
                         festivalStallView = null,
@@ -3078,6 +3127,22 @@ class WorldViewModel(
             is WorldAction.SubmitLicenseTest -> submitLicenseTest(action.answers)
 
             WorldAction.CloseLicenseTest -> local.update { it.copy(licenseView = null) }
+
+            WorldAction.OpenTradesCourse -> if (state.value.tradesButton) {
+                local.update { it.copy(tradesOpen = true) }
+            }
+
+            WorldAction.CloseTradesCourse -> local.update { it.copy(tradesOpen = false) }
+
+            WorldAction.EnrolTradesCourse -> enrolTradesCourse()
+
+            is WorldAction.BuildPiece -> buildPiece(action.kind)
+
+            is WorldAction.RepairAtBench -> repairAtBench(action.tool)
+
+            is WorldAction.SetMaterialAmount -> local.update {
+                it.copy(materialAmounts = it.materialAmounts + (action.itemId to action.amount))
+            }
 
             WorldAction.OpenFranchise -> if (state.value.franchiseButton) {
                 local.update { it.copy(franchiseOpen = true) }
@@ -4440,6 +4505,8 @@ class WorldViewModel(
 
             ui.licenseTest != null -> onAction(WorldAction.CloseLicenseTest)
 
+            ui.tradesCourse != null -> onAction(WorldAction.CloseTradesCourse)
+
             ui.franchiseCard != null -> onAction(WorldAction.CloseFranchise)
 
             ui.routeFranchiseCard != null -> onAction(WorldAction.CloseRouteFranchise)
@@ -4768,7 +4835,10 @@ class WorldViewModel(
 
                 Verb.Cart -> return running.state.cartVerb(player).copy(interactable = thing)
 
-                Verb.Pass -> return passDeskVerb().copy(interactable = thing)
+                // CTL-1019: from 18:00 to 18:30 on the Trades course the desk's button is the evening class.
+                Verb.Pass -> return (running.state.classVerb(player) ?: passDeskVerb()).copy(interactable = thing)
+
+                Verb.Build -> return running.state.buildVerb(player).copy(interactable = thing)
 
                 Verb.Cave -> return running.state.caveMouthVerb(player).copy(interactable = thing)
 
@@ -4882,6 +4952,10 @@ class WorldViewModel(
             Verb.Board -> local.update { it.copy(boardView = BoardView()) }
 
             Verb.Cook -> local.update { it.copy(cookBatches = emptyMap()) }
+
+            Verb.Build -> local.update { it.copy(workbenchOpen = true) }
+
+            Verb.Class -> attendClass()
 
             Verb.Open -> local.update { it.copy(storageView = StorageView()) }
 
@@ -5806,6 +5880,43 @@ class WorldViewModel(
         }
     }
 
+    /** **Enrol** on the course card (CTL-1019): EnrolCourse; the card stays and shows the classes. */
+    private fun enrolTradesCourse() {
+        if (!local.value.tradesOpen) return
+        val start = game.game.value?.state?.tunables?.furniture?.trades?.classStart?.hour ?: return
+        shopAct(Action.EnrolCourse) { _, _ -> enrolledToast(start) }
+    }
+
+    /**
+     * The evening class (CTL-1019): AttendClass at the chief desk; "Class done · +40 Trades XP", or, on the third,
+     * the certified toast.
+     */
+    private fun attendClass() {
+        shopAct(Action.AttendClass) { before, after ->
+            if (after.player.isTradesCertified) {
+                CERTIFIED_TOAST
+            } else {
+                classDoneToast(after.player.xp(Skill.TRADES) - before.player.xp(Skill.TRADES))
+            }
+        }
+    }
+
+    /** **Build** at the workbench (CTL-1019): BuildFurniture; "Built a table · +60 Trades XP. It's in your furniture box." */
+    private fun buildPiece(kind: FurnitureKind) {
+        val row = state.value.workbench?.rows?.firstOrNull { it.kind == kind } ?: return
+        shopAct(Action.BuildFurniture(kind)) { before, after ->
+            builtToast(row.name, after.player.xp(Skill.TRADES) - before.player.xp(Skill.TRADES))
+        }
+    }
+
+    /** **Repair** at the workbench (CTL-1019): RepairTool(atWorkbench = true). */
+    private fun repairAtBench(tool: Tool) {
+        val row = state.value.workbench?.repairs?.firstOrNull { it.tool == tool } ?: return
+        shopAct(Action.RepairTool(tool, atWorkbench = true)) { before, after ->
+            benchRepairedToast(row.name, after.player.xp(Skill.TRADES) - before.player.xp(Skill.TRADES))
+        }
+    }
+
     /** **Get it** (CTL-1009): BuyFranchise; accepted, the card closes and a toast says where to drive. */
     private fun buyFranchise() {
         if (!local.value.franchiseOpen) return
@@ -6298,12 +6409,29 @@ class WorldViewModel(
             is StoreItem.LeasedTo -> return
 
             StoreItem.Mansion -> return
+
+            // CTL-1019: materials by the row's stepper; a built piece back to Teddy.
+            is StoreItem.Material -> Action.BuyMaterial(
+                item.itemId,
+                (state.value.store?.rows?.firstOrNull { it.item == item }?.amount?.value ?: 1).toLong(),
+            )
+
+            is StoreItem.SellBuilt -> Action.SellFurniture(item.kind)
         }
         val name = state.value.store?.rows?.firstOrNull { it.item == item }?.name ?: return
         shopAct(action) { before, after ->
             val paid = pesos(before.player.cash - after.player.cash)
             when (item) {
                 is StoreItem.Furniture -> "$name: $paid. It's in your furniture box."
+
+                is StoreItem.Material -> boughtMaterialToast(
+                    (action as Action.BuyMaterial).amount,
+                    itemName(item.itemId),
+                    before.player.cash - after.player.cash,
+                )
+
+                is StoreItem.SellBuilt ->
+                    soldFurnitureToast(item.kind.label, after.player.cash - before.player.cash)
 
                 // CTL-966: the kitchen is good as new.
                 StoreItem.RepairKitchen -> REPAIRED_TOAST
@@ -7104,6 +7232,8 @@ class WorldViewModel(
                 officesView = null,
                 chiefDeskView = null,
                 cookBatches = null,
+                workbenchOpen = false,
+                tradesOpen = false,
                 storageView = null,
                 foodCartView = null,
                 festivalStallView = null,
@@ -8477,6 +8607,23 @@ internal fun Rejection.message(): String = when (this) {
     Rejection.TestedToday -> "One try a day: test again tomorrow."
 
     is Rejection.InvalidAnswers -> "Answer all $questions questions first."
+
+    // CTL-1019: the Trades course, the workbench and selling furniture.
+    Rejection.NotCertified -> NOT_CERTIFIED_LINE
+
+    Rejection.NoWorkbench -> NO_WORKBENCH_LINE
+
+    Rejection.NotEnrolled -> NOT_ENROLLED_LINE
+
+    Rejection.AlreadyEnrolled -> ALREADY_ENROLLED_LINE
+
+    Rejection.AlreadyCertified -> ALREADY_CERTIFIED_LINE
+
+    Rejection.ClassToday -> CLASS_TODAY_LINE
+
+    is Rejection.NoClassNow -> noClassLine(next.hour, tomorrow)
+
+    is Rejection.CantSell -> cantSellLine(kind.label)
 
     else -> "You can't do that now."
 }
