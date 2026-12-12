@@ -5,32 +5,34 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-12: sprint 28 (M5 growth, part 4: Trades, rain on the road, the last dead skills)
+## Round of 2026-12-12 (second): sprint 29 (M5 growth, part 5: growing pains, the fair's other categories)
 
-Sprint 27 is done to CTL-1014; CTL-1015 and CTL-1016 (screens) remain. CTL-993 still waits for CTL-983 (Nhick).
-Simulation 48861630964 (develop 822a2ca) read 2026-12-12: the same checks as 48847359465 (Tycoon pace, Things to spend
-on, Inputs from players, Something to look forward to, Steady progress warn as before; known, tracked), no balance ticket.
+Sprint 28 is done to CTL-1021; CTL-1022 and CTL-1023 remain (2 todo, so the queue needed a batch). CTL-993 still waits
+for CTL-983 (Nhick). No playtest ticket is open. Simulation 48911428841 read: unchanged; 48931057839 was still running.
 
-The gap check against the design doc's v1 list ("6 core roles, sub-roles, jobs, school, 11 skills"; "farming, animals,
-fishing, cooking, trades, …") found three skills with no XP source at all: Trades, Tech and Health.
+The gap check against the design doc's Town levels ("Regional fair and growing pains") found growing pains (traffic,
+pollution, rising costs, the host's switch) with no code, and the fair with two of its five categories.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Trades: the vocational course, lumber, a workbench, building and selling furniture, tool repair | design doc Trades, Jobs, Tool wear | M | yes | CTL-1017, CTL-1019 |
-| Trades: repair requests from villagers (wiring, plumbing, carpentry), more after storms | design doc Trades, Storms | M | yes | CTL-1018, CTL-1020 |
-| Player mechanics for players' broken vehicles | design doc Vehicles, D-1502 | M | yes | CTL-1021 |
-| Rain slows bicycles and karitons | design doc Vehicles, D-1502 | S | yes | CTL-1022 |
-| Health and Tech have no XP source | design doc Skills, Jobs | S | yes | CTL-1023 |
-| Other vocational and online courses (Tech, Health jobs), professions beyond side jobs | design doc Jobs, Training | L | yes | later (after a design pass) |
-| Building upkeep and closures, growing pains, the fair's other categories | D-1504 | M | yes | later (built projects have few effects yet) |
+| Growing pains: the switch, City projects, rising costs | design doc Growing pains, D-1504 | S/M | yes | CTL-1024 |
+| Traffic and the franchise cap | design doc Growing pains, D-1503 | M | yes | CTL-1025 |
+| Pollution, the clean-up drive, the quarry quota | design doc Growing pains | M | yes | CTL-1026 |
+| Growing pains on screen | D-1504 | M | yes | CTL-1027 |
+| The fair's prize animal and best stall | design doc Regional fair, D-1504 | M | yes | CTL-1028, CTL-1029 |
+| The fair against friends (signed entry codes) | design doc Regional fair | M | yes | later |
+| The basketball finals | design doc Regional fair | M | needs the court map | Nhick (map), then a ticket |
+| Health and Tech level unlocks; other courses and professions | design doc Jobs, Training | L | yes | later (after a design pass) |
+| Building upkeep and closures | D-1504 | M | yes | later |
 | Players delivering supply contracts by vehicle | D-1503 | S | yes | later |
 | Boat trips and the motor bangka | D-1503 | M | needs the coast map | Nhick (coast map), then a ticket |
 | Cosmetic shop, rewarded ads, starter bundle | Build order v1 | L | store SDK pins and licences | Nhick |
-| City, coast and island maps, the covered terminal, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
+| City, coast and island maps, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
 | The Ktor server; device network pieces; museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
 
 ## Earlier rounds
 
+- 2026-12-12 (first): sprint 28, CTL-1017 to CTL-1023 (Trades, repair requests, player mechanics, rain, Health and Tech XP); 1017–1021 done.
 - 2026-12-11 (fourth): sprint 27, CTL-1010 to CTL-1016 (Town vehicles, the jeepney, drivers, leasing out, hauling); 1010–1014 done.
 - 2026-12-11 (third): sprint 26, CTL-1002 to CTL-1009 (vehicles, the license, the tricycle); 1002–1006 done.
 - 2026-12-11 (second): sprint 25, CTL-994 to CTL-1001 (ranks, town levels, legacy projects, the regional fair, the region map, the bicycle); 994–998 done.
