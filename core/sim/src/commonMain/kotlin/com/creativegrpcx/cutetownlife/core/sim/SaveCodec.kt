@@ -1,9 +1,11 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -41,7 +43,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 90
+    const val CURRENT_VERSION = 91
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -134,7 +136,31 @@ object SaveCodec {
         87 to ::pollution,
         88 to ::fairAnimalAndStall,
         89 to ::buildingUpkeep,
+        90 to ::townServices,
     )
+
+    /**
+     * Version 90 → 91: the Town's services (CTL-1032). A saved [TownTunables.townJobStarts] gets the barber shop's
+     * starts from [TownTunables.DEFAULT_TOWN_JOB_STARTS] (saved rows kept); [TownTunables.policeTheftPercent] and
+     * [TownTunables.firefighterFirePercent] take their defaults.
+     */
+    internal fun townServices(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val government = tunables["government"] as? JsonObject ?: return state
+        val town = government["town"] as? JsonObject ?: return state
+        val saved = town["townJobStarts"] as? JsonObject ?: return state
+        val more = TownTunables.DEFAULT_TOWN_JOB_STARTS.filterKeys { it == Job.BARBER_SHOP && it.name !in saved }
+            .map { (job, starts) -> job.name to json.encodeToJsonElement(ListSerializer(Clock.serializer()), starts) }
+        if (more.isEmpty()) return state
+        val newTown = town + ("townJobStarts" to JsonObject(saved + more))
+        return JsonObject(
+            state + (
+                "tunables" to JsonObject(
+                    tunables + ("government" to JsonObject(government + ("town" to JsonObject(newTown)))),
+                )
+                ),
+        )
+    }
 
     /**
      * Version 89 → 90: building upkeep and closures (CTL-1030). Nothing to migrate: [TownTunables.upkeep] takes its

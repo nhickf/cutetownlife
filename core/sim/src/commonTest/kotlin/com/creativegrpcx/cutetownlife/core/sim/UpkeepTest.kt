@@ -340,7 +340,7 @@ class UpkeepTest {
     fun saveVersion90RoundTripsAndMigrates() {
         val s = world().copy(closedBuildings = mapOf(TownProject.HEALTH_CENTER to ClosedBuilding(42, 1_000)))
         assertEquals(DecodeResult.Ok(s, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(s)))
-        assertEquals(90, SaveCodec.CURRENT_VERSION)
+        assertEquals(91, SaveCodec.CURRENT_VERSION)
         // A version 89 save: no upkeep tunables, nothing closed.
         val root = Json.parseToJsonElement(SaveCodec.encode(world())).jsonObject
         val saved = root.getValue("state").jsonObject

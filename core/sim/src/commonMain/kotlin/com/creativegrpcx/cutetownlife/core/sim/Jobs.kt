@@ -31,12 +31,15 @@ enum class Job {
 
     /** The town's repair shop, at 08:00 or 13:00 (CTL-995): opens at [TownLevel.TOWN]. */
     REPAIR_SHOP,
+
+    /** The town's barber shop, at 09:00 or 14:00 (CTL-1032): opens at [TownLevel.TOWN]. */
+    BARBER_SHOP,
 }
 
 /** The level a town job opens at (CTL-995), or null for a job the village has from the start. */
 val Job.townLevel: TownLevel?
     get() = when (this) {
-        Job.RESTAURANT, Job.REPAIR_SHOP -> TownLevel.TOWN
+        Job.RESTAURANT, Job.REPAIR_SHOP, Job.BARBER_SHOP -> TownLevel.TOWN
         else -> null
     }
 

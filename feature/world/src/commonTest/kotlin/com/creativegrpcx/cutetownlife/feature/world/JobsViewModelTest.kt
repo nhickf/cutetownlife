@@ -13,6 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.shiftCost
 import com.creativegrpcx.cutetownlife.core.sim.shiftPay
+import com.creativegrpcx.cutetownlife.core.sim.townLevel
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -148,7 +149,7 @@ class JobsViewModelTest {
         val board = assertNotNull(vm.ui.jobs)
         assertEquals("Both shifts done today", board.shifts)
         // The town jobs are still locked at Village (CTL-996): the lock reads before the day's limit.
-        val (town, side) = board.rows.partition { it.job == Job.RESTAURANT || it.job == Job.REPAIR_SHOP }
+        val (town, side) = board.rows.partition { it.job.townLevel != null }
         assertTrue(side.all { !it.enabled && it.button == "Worked today" }, "$side")
         assertTrue(town.all { !it.enabled && it.button == "Opens at Town level" }, "$town")
 

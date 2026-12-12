@@ -281,7 +281,7 @@ class FairAnimalStallTest {
     fun entriesSurviveASave() {
         val state = world().act(animal).act(stall)
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(90, SaveCodec.CURRENT_VERSION)
+        assertEquals(91, SaveCodec.CURRENT_VERSION)
     }
 
     /** [state]'s save as version 88 wrote it, its town's fair villagers [villagers]. */

@@ -647,6 +647,7 @@ private fun Job?.shiftName(): String = when (this) {
     Job.HEALTH_DESK -> "health desk"
     Job.RESTAURANT -> "restaurant"
     Job.REPAIR_SHOP -> "repair shop"
+    Job.BARBER_SHOP -> "barber shop"
     null -> "side-job"
 }
 

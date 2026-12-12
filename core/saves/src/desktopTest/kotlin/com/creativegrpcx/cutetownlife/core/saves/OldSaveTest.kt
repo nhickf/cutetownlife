@@ -212,11 +212,24 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v90.json is world-v89.json as version 90 writes it (CTL-1030: nothing new in the save).
+        val loaded = load("world-v90.json")
+        assertEquals(90, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(91, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v90 -> 91 migration (CTL-1032): the barber shop joins the saved town job starts, the police and
+        // firefighter numbers at their defaults.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion89SaveLoads() {
         // world-v89.json is world-v88.json as version 89 writes it (CTL-1028: Carmen and Rudy, the fair's scores).
         val loaded = load("world-v89.json")
         assertEquals(89, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(90, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v89 -> 90 migration (CTL-1030): upkeep at its defaults, nothing closed.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
