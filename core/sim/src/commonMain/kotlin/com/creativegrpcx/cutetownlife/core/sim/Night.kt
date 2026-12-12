@@ -476,12 +476,14 @@ private class Night(private val evening: GameState) {
                         is Change.NextProject -> "project"
                         is Change.FiestaBudget -> "fiesta"
                         is Change.Treasurer -> "treasurer"
+                        is Change.CapFranchises -> "franchiseCap"
                     }
                     val what = when (val change = vote.change) {
                         is Change.Rate -> change.rate.name
                         is Change.NextProject -> change.project.name
                         is Change.FiestaBudget -> change.pesos.toString()
                         is Change.Treasurer -> change.holder.id
+                        is Change.CapFranchises -> if (change.on) "on" else "off"
                     }
                     val percent = (vote.change as? Change.Rate)?.percent?.toString().orEmpty()
                     state.players.filter { it.human }.forEach { player ->
@@ -905,7 +907,8 @@ private class Night(private val evening: GameState) {
                 // Growing pains (CTL-1024), after the town level (SEASON_END) and tonight's project: a City's rising
                 // costs end the night affordable housing is built.
                 val (pained, painsTonight) = state.painsOvernight()
-                state = pained
+                // Traffic that has run a week: the AI Chief asks a council with a player for the cap (CTL-1025).
+                state = pained.aiChiefCapProposal()
                 pains = painsTonight
                 painsTonight?.let { night ->
                     val changes = night.started.map { it to "started" } + night.ended.map { it to "ended" }

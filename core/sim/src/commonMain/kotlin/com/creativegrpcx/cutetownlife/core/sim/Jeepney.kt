@@ -101,7 +101,8 @@ val GameState.jeepneyStormDay: Boolean
 /**
  * Why [Action.BuyRouteFranchise] would be refused for [playerId], or null (CTL-1011): [Rejection.NotHere] at the quarry,
  * [Rejection.HallClosed] outside the Village Hall's hours, [Rejection.NotTown] below Town, [Rejection.NoVehicle]
- * without a jeepney (one on order doesn't count yet), [Rejection.AlreadyRouteFranchised], not enough cash.
+ * without a jeepney (one on order doesn't count yet), [Rejection.AlreadyRouteFranchised], [Rejection.FranchisesCapped]
+ * while the council's cap is full (CTL-1025), not enough cash.
  */
 fun GameState.routeFranchiseRefusal(playerId: String): Rejection? {
     val player = player(playerId)
@@ -113,6 +114,7 @@ fun GameState.routeFranchiseRefusal(playerId: String): Rejection? {
         townLevel < TownLevel.TOWN -> Rejection.NotTown
         VehicleKind.JEEPNEY !in player.vehicles -> Rejection.NoVehicle
         player.routeFranchise != null -> Rejection.AlreadyRouteFranchised
+        franchisesCapped() -> Rejection.FranchisesCapped(g.town.pains.franchiseCap)
         player.cash < price -> Rejection.NotEnoughCash(needed = price, available = player.cash)
         else -> null
     }
@@ -176,7 +178,7 @@ internal fun GameState.driveJeepneyTrip(actor: String, at: String): Outcome {
     val back = jeepneyRiders(hour, JeepneyLeg.BACK)
     val pesos = (out + back) * jeepneyFare()
     val t = tunables
-    val outcome = spend(Cost(t.jeepney.jeepneyTripMinutes, 0), actor) {
+    val outcome = spend(Cost(jeepneyTripMinutes(), 0), actor) {
         it.copy(cash = it.cash + pesos, tripsToday = it.tripsToday + hour)
             .flow(MoneyFlow.FARES_EARNED, pesos)
             .gainBonusXp(t, XpAction.DRIVE.skill, t.jeepney.jeepneyTripXp)

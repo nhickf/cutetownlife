@@ -183,6 +183,13 @@ data class GameState(
     val leaseOffers: List<LeaseOffer> = emptyList(),
     /** The growing pains running after last night (CTL-1024, [painsOvernight]), so each starts and ends once. */
     val painsRunning: Set<GrowingPain> = emptySet(),
+    /**
+     * The council's franchise cap (CTL-1025, [Change.CapFranchises]): while on, traffic doesn't run and no franchise is
+     * sold past [GrowingPainsTunables.franchiseCap] in a City with growing pains on.
+     */
+    val franchiseCap: Boolean = false,
+    /** The day ([GameDate.day]) whose night traffic started (CTL-1025), null while it doesn't run; the AI Chief's clock. */
+    val trafficSince: Int? = null,
 ) {
     companion object {
         /**
@@ -2769,6 +2776,21 @@ sealed interface Rejection {
     /** The regional fair takes entries only from Town level (CTL-998); a Town vehicle and its license too (CTL-1010). */
     @Serializable
     data object NotTown : Rejection
+
+    /**
+     * The council capped franchises (CTL-1025, [GameState.franchiseCap]): [cap] franchises are held in the village
+     * already, so none is sold.
+     */
+    @Serializable
+    data class FranchisesCapped(val cap: Int) : Rejection
+
+    /** Growing pains' changes go to the council only in a City with growing pains on (CTL-1025). */
+    @Serializable
+    data object NoGrowingPains : Rejection
+
+    /** The franchise cap is already [on] (CTL-1025): the proposal would change nothing. */
+    @Serializable
+    data class CapUnchanged(val on: Boolean) : Rejection
 
     /** The regional fair takes entries on Cool 1..19 only (CTL-998). */
     @Serializable

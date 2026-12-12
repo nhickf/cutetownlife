@@ -150,7 +150,7 @@ class LicenseTest {
 
     @Test
     fun aLicenseSurvivesASaveAndAVersion71SaveHasNobodyLicensed() {
-        assertEquals(86, SaveCodec.CURRENT_VERSION)
+        assertEquals(87, SaveCodec.CURRENT_VERSION)
         val played = atHall.act(Action.TakeLicenseTest(atHall.answers(5))).state
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
         // A version 71 save: no license fields on the players, no license numbers in the vehicle tunables.

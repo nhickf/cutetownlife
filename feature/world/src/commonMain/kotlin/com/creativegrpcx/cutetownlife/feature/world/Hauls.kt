@@ -13,7 +13,7 @@ import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.deliverRefusal
 import com.creativegrpcx.cutetownlife.core.sim.haulCargoRefusal
-import com.creativegrpcx.cutetownlife.core.sim.haulMinutes
+import com.creativegrpcx.cutetownlife.core.sim.haulTripMinutes
 import com.creativegrpcx.cutetownlife.core.sim.pickUpRefusal
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
 import com.creativegrpcx.cutetownlife.core.sim.ridden
@@ -73,7 +73,7 @@ internal fun GameState.haulVerb(player: Player, place: String): InReach? {
     if (haulStop(player) != place) return null
     val t = tunables
     val loading = !request.pickedUp
-    val refusal = if (loading) t.pickUpRefusal(player, request, place) else t.deliverRefusal(player, request, place)
+    val refusal = if (loading) t.pickUpRefusal(player, request, place) else deliverRefusal(player, request, place)
     val blocked = when (refusal) {
         null -> null
 
@@ -91,7 +91,7 @@ internal fun GameState.haulVerb(player: Player, place: String): InReach? {
 
         else -> Blocked("Not now", refusal.message())
     }
-    val minutes = if (loading) t.requests.haulLoadMinutes else t.haulMinutes(player)
+    val minutes = if (loading) t.requests.haulLoadMinutes else haulTripMinutes(player)
     return InReach(
         if (loading) Verb.Load else Verb.Deliver,
         blocked = blocked,

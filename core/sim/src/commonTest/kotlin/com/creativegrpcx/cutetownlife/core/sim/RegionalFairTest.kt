@@ -249,7 +249,7 @@ class RegionalFairTest {
         val state = world().holding("p1", "tomato", Quality.GOLD).act(enter(FairCategory.CROP, "tomato"))
             .copy(fairWonOn = 12)
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(86, SaveCodec.CURRENT_VERSION)
+        assertEquals(87, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

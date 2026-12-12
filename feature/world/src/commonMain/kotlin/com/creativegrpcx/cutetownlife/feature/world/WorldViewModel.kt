@@ -8346,6 +8346,13 @@ internal fun Rejection.message(): String = when (this) {
     // CTL-1015: the Town vehicles, the professional test and the route franchise.
     Rejection.NotTown -> "Only once the village is a Town."
 
+    // CTL-1025: the council's franchise cap.
+    is Rejection.FranchisesCapped -> "The council capped franchises at $cap. None is left."
+
+    Rejection.NoGrowingPains -> "Only in a City with growing pains on."
+
+    is Rejection.CapUnchanged -> if (on) "Franchises are capped already." else "Franchises aren't capped."
+
     is Rejection.Leasing -> "You lease a ${vehicleName(kind).lowercase()} already."
 
     is Rejection.LeasedVehicle -> "Raf keeps the leased tricycle up."

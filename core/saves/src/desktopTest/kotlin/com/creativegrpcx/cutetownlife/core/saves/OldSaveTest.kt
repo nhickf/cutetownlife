@@ -212,11 +212,25 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v86.json is world-v85.json as version 86 writes it (CTL-1024: the City projects, pains on, none running).
+        val loaded = load("world-v86.json")
+        assertEquals(86, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(87, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v86 -> 87 migration (CTL-1025): no franchise cap, no traffic running, trafficCapNights at its default.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertFalse(loaded.state.franchiseCap)
+        assertNull(loaded.state.trafficSince)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion85SaveLoads() {
         // world-v85.json is world-v84.json as version 85 writes it (CTL-1023: the photo XP numbers, no photo XP today).
         val loaded = load("world-v85.json")
         assertEquals(85, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(86, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v85 -> 86 migration (CTL-1024): the City projects join the projects and the order, pains on, none running.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

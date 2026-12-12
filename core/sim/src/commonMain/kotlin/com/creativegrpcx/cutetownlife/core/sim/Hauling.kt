@@ -107,12 +107,31 @@ fun Tunables.haulMinutes(player: Player): Int {
 }
 
 /**
+ * A haul's delivery minutes today (CTL-1025): [haulMinutes], × the traffic ([trafficMinutes]) on a motor vehicle that
+ * isn't worn; a bicycle, a kariton or a worn vehicle (walking pace) goes around it.
+ */
+fun GameState.haulTripMinutes(player: Player): Int {
+    val minutes = tunables.haulMinutes(player)
+    val vehicle = player.ridden ?: return minutes
+    return if (tunables.isMotor(vehicle.kind) && !tunables.vehicleWorn(vehicle)) trafficMinutes(minutes) else minutes
+}
+
+/** [Tunables.deliverRefusal] at today's [haulTripMinutes] (CTL-1025). */
+fun GameState.deliverRefusal(player: Player, request: Request, spot: String?): Rejection? =
+    tunables.deliverRefusal(player, request, spot, haulTripMinutes(player))
+
+/**
  * Why [player] can't deliver the haul [request] at [spot] now (CTL-1014), or null: [Rejection.HaulNotLoaded],
  * [Rejection.NotHere] (its [Request.to]; never from the quarry), [haulCargoRefusal], [Rejection.TooLate].
  */
-fun Tunables.deliverRefusal(player: Player, request: Request, spot: String?): Rejection? {
+fun Tunables.deliverRefusal(
+    player: Player,
+    request: Request,
+    spot: String?,
+    minutes: Int = haulMinutes(player),
+): Rejection? {
     val to = request.to.orEmpty()
-    val endsAt = player.clock.minutes + haulMinutes(player)
+    val endsAt = player.clock.minutes + minutes
     return when {
         !request.pickedUp -> Rejection.HaulNotLoaded(request.id)
         !atHaulPlace(player, to, spot) -> Rejection.NotHere(to)
@@ -140,9 +159,10 @@ internal fun GameState.pickUpHaul(actor: String, requestId: Int, spot: String?):
 internal fun GameState.finishHaul(actor: String, request: Request, spot: String?): Outcome {
     val t = tunables
     val player = player(actor)
-    t.deliverRefusal(player, request, spot)?.let { return reject(it) }
+    deliverRefusal(player, request, spot)?.let { return reject(it) }
+    val minutes = haulTripMinutes(player)
     val left = copy(requests = requests.filter { it.id != request.id })
-    return left.spend(Cost(t.haulMinutes(player), 0), actor) {
+    return left.spend(Cost(minutes, 0), actor) {
         it.rewarded(t, request).gainBonusXp(t, Skill.LABOR, t.requests.haulXp)
     }
 }

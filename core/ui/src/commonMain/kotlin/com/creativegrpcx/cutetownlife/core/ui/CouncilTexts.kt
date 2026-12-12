@@ -20,6 +20,7 @@ fun Change.subject(treasurer: String? = null): String = when (this) {
     is Change.NextProject -> "the ${project.title.lowercase()}"
     is Change.FiestaBudget -> "a ${pesos(pesos)} fiesta budget"
     is Change.Treasurer -> "${treasurer ?: holderName(holder)} as Treasurer"
+    is Change.CapFranchises -> if (on) "a franchise cap" else "lifting the franchise cap"
 }
 
 /** A holder's name for the council's words: a villager's name, or "a neighbour" for a player (CTL-947). */
@@ -49,7 +50,8 @@ fun proposalLine(
         level,
     )} $chief proposes ${change.subject()}: ${pesos(cost ?: 0)} from the Fund."
 
-    is Change.FiestaBudget, is Change.Treasurer -> "${chiefTitle(level)} $chief proposes ${change.subject(treasurer)}."
+    is Change.FiestaBudget, is Change.Treasurer, is Change.CapFranchises ->
+        "${chiefTitle(level)} $chief proposes ${change.subject(treasurer)}."
 }
 
 /** "Votes close tonight; 1 of 3 has voted." */

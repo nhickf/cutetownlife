@@ -12,6 +12,7 @@ import com.creativegrpcx.cutetownlife.core.sim.franchiseSeasonPrice
 import com.creativegrpcx.cutetownlife.core.sim.joinTerminalRefusal
 import com.creativegrpcx.cutetownlife.core.sim.passengersToday
 import com.creativegrpcx.cutetownlife.core.sim.placeInLine
+import com.creativegrpcx.cutetownlife.core.sim.rideMinutes
 import com.creativegrpcx.cutetownlife.core.sim.ridesFor
 import com.creativegrpcx.cutetownlife.core.sim.transport
 import com.creativegrpcx.cutetownlife.core.ui.DRIVE_BUTTON
@@ -102,7 +103,7 @@ internal fun GameState.passengerCard(player: Player, driving: String?): Passenge
         passButton = PASS_RIDE,
         takeButton = takeRideButton(objective),
         drive = if (passenger.id == driving) {
-            DriveCardUi(driveTitle(passenger.to, tunables.transport.rideMinutes))
+            DriveCardUi(driveTitle(passenger.to, rideMinutes()))
         } else {
             null
         },
