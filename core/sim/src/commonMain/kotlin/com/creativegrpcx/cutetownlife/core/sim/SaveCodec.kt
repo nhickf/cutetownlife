@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 81
+    const val CURRENT_VERSION = 82
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -125,7 +125,14 @@ object SaveCodec {
         78 to ::leasingOut,
         79 to ::hauling,
         80 to ::trades,
+        81 to ::repairs,
     )
+
+    /**
+     * Version 81 → 82: repair requests (CTL-1018). Nothing to migrate: the repair numbers in [RequestTunables] take their
+     * defaults, and saved requests keep their kinds.
+     */
+    internal fun repairs(state: JsonObject): JsonObject = state
 
     /**
      * Version 80 → 81: lumber, the Trades course and the workbench (CTL-1017). Nobody enrolled ([Player.trades] null),

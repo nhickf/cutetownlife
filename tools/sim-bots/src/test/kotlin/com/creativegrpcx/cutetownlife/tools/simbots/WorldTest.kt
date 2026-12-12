@@ -465,7 +465,8 @@ class WorldTest {
      * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1014's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
      * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp;
-     * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture).
+     * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture; CTL-1018's
+     * repair numbers).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -508,7 +509,10 @@ class WorldTest {
         // CTL-1013 added the lease offers (each player's fleet and leasedOut above, the night's boundary).
         // CTL-1014 added the haul numbers to the request tunables and to / pickedUp to each request (worlds play hauls
         // off, so none is on the board).
-        val requestTunables = JsonObject(tunables.getValue("requests").jsonObject.filterKeys { !it.startsWith("haul") })
+        // CTL-1018 added the repair numbers to the request tunables.
+        val requestTunables = JsonObject(
+            tunables.getValue("requests").jsonObject.filterKeys { !it.startsWith("haul") && !it.startsWith("repair") },
+        )
         val requests = JsonArray(
             state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "to" - "pickedUp") },
         )
@@ -2237,7 +2241,9 @@ class WorldTest {
         // trades numbers and the workbench's price; no brain buys materials, enrols, builds or sells furniture, so the
         // play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to
         // BEFORE_CTL_1001).
-        const val SOLO_SEED_1_DAY_112 = "c149d9ec06586a0dbc6ec9c835a4ecdd6394000e70d3f4209bb8441f15a90060"
+        // CTL-1018: save version 82, the request tunables' repair numbers; no REPAIR is rolled without a Trades-certified
+        // human and no brain enrols, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "b06024f5289ab1747ecacb90420e9cb9a6cdba5a21154696db6e54ac3ffe6b0f"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

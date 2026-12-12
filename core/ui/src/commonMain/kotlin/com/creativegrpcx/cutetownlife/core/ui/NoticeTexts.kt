@@ -14,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.repairThing
 
 /** A thread's name in the Messages app (CTL-858): "Village Hall", "Cooperative". */
 val NoticeFrom.title: String
@@ -289,6 +290,10 @@ private fun requestExpired(args: List<String>): String {
     // A FIND (CTL-957): the lost thing second, the place third. "Mika found her camera herself."
     if (args.arg(1) in LOST_THINGS) return findExpired(id, args.arg(1))
     val their = villagerLines(id)?.possessive?.lowercase() ?: "their"
+    // A repair (CTL-1018): the thing second, the place third. "Mel found someone else to fix her radio."
+    if (repairThing(args.arg(1)) != null) {
+        return "$name found someone else to fix $their ${args.arg(1).replace('_', ' ')}."
+    }
     // A haul (CTL-1014): the good second, from and to third and fourth. "Rosa found someone else to haul her rice."
     if (args.size >= 4) return "$name found someone else to haul $their ${itemName(args.arg(1)).lowercase()}."
     return "$name found $their ${itemName(args.arg(1)).lowercase()} elsewhere."

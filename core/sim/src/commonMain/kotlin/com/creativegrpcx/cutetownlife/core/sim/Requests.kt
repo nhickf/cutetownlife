@@ -21,6 +21,11 @@ import kotlinx.serialization.Serializable
  * kg in 10s; pay [haulCentavosPerKg] a kg inside the village, [haulAreaCentavosPerKg] a kg from the quarry (centavos:
  * 150 is ₱1.50), at least [haulMinPesos], rounded half up to ₱10; due in [haulDueDaysMin]..[haulDueDaysMax] days.
  * Loading takes [haulLoadMinutes]; the delivery gives [haulXp] Labor XP (the core-skill bonus as for a BRING).
+ *
+ * Repairs (CTL-1018): one at [repairChancePercent] a morning, [repairAfterLandfall] more after a typhoon landfall, only
+ * while a human holds the Trades certificate; pay [repairPayMin]..[repairPayMax] (whole ₱10) + [repairPayPerLevel] a
+ * Trades level past 1, due in [repairDueDaysMin]..[repairDueDaysMax] days; [repairMinutes], [repairStamina] and a spare
+ * part at the place for [repairXp] Trades XP (plain).
  */
 @Serializable
 data class RequestTunables(
@@ -55,6 +60,16 @@ data class RequestTunables(
     val haulDueDaysMax: Int = 2,
     val haulLoadMinutes: Int = 10,
     val haulXp: Long = 10,
+    val repairChancePercent: Int = 35,
+    val repairAfterLandfall: Int = 1,
+    val repairPayMin: Long = 300,
+    val repairPayMax: Long = 700,
+    val repairPayPerLevel: Long = 100,
+    val repairDueDaysMin: Int = 2,
+    val repairDueDaysMax: Int = 4,
+    val repairMinutes: Int = 60,
+    val repairStamina: Int = 10,
+    val repairXp: Long = 30,
 )
 
 /** What a [Request] asks for (D-903). Cater comes later. */
@@ -78,6 +93,13 @@ enum class RequestKind {
      * The goods are the villager's: they never enter the bag.
      */
     HAUL,
+
+    /**
+     * Repair the villager's thing (CTL-1018, the design doc's Trades): [Request.itemId] is a [RepairThing.id] of
+     * [REPAIR_THINGS] (not a catalog item), [Request.place] one of [RIDE_PLACES]; certified, the thing's Trades level and
+     * a spare part at the place ([repairRefusal]). Anyone may take it.
+     */
+    REPAIR,
 }
 
 /** What a villager can lose (CTL-957): a [RequestKind.FIND]'s [Request.itemId]. Not catalog items; core:ui names them. */
@@ -98,6 +120,7 @@ val FIND_PLACES: List<String> = listOf("Plaza", "Playground", "River", "Fishing 
  * A [RequestKind.FIND] (CTL-957) names the lost thing in [itemId] ([LOST_THINGS], [count] 0) and the place to look in
  * [place] ([FIND_PLACES]). A [RequestKind.HAUL] (CTL-1014) names the good in [itemId], its kg in [count], where it
  * waits in [place] ([HAUL_FROM]) and where it goes in [to] ([HAUL_TO]); [pickedUp] once loaded on the player's vehicle.
+ * A [RequestKind.REPAIR] (CTL-1018) names the [RepairThing] in [itemId] ([count] 0) and the village place in [place].
  */
 @Serializable
 data class Request(
@@ -144,14 +167,15 @@ private const val FIND_STREAM = 0x0F1D_7057
 /**
  * This morning's new requests (CTL-865), rolled from [requestSeed] of today: first the fix requests
  * ([withFixRequestsRolled]; [typhoonLanded]: a typhoon or super typhoon landed yesterday), then a lost thing
- * ([withFindRequestRolled], CTL-957), then a haul ([withHaulRequestRolled], CTL-1014), then
- * [RequestTunables.perDayMin]..[RequestTunables.perDayMax] BRINGs, [RequestTunables.afterLandfall] more when
+ * ([withFindRequestRolled], CTL-957), then repairs ([withRepairRequestsRolled], CTL-1018), then a haul
+ * ([withHaulRequestRolled], CTL-1014), then [RequestTunables.perDayMin]..[RequestTunables.perDayMax] BRINGs, [RequestTunables.afterLandfall] more when
  * [afterLandfall], up to [RequestTunables.maxOpen] on the board. Each BRING: a present villager, a good the wholesale
  * market trades, a count, the due day, the pay at today's middle. None in a world without a human player.
  */
 internal fun GameState.withRequestsRolled(afterLandfall: Boolean, typhoonLanded: Boolean = false): GameState {
     if (players.none { it.human }) return this
-    return withFixRequestsRolled(typhoonLanded).withFindRequestRolled().withHaulRequestRolled()
+    return withFixRequestsRolled(typhoonLanded).withFindRequestRolled().withRepairRequestsRolled(typhoonLanded)
+        .withHaulRequestRolled()
         .withBringRequestsRolled(afterLandfall)
 }
 
@@ -329,7 +353,8 @@ fun Tunables.placeCost(request: Request): Cost = if (request.kind == RequestKind
  * [RequestTunables.fixStamina], the same pay, points and reputation, and [RequestTunables.fixXp] Labor XP. A FIND
  * (CTL-957) at its place ([spot] the place's name): [DramaTunables.findMinutes] and [DramaTunables.findStamina], the
  * same pay, points and reputation, [DramaTunables.findXp] XP in the core skill, and a TIP lead about the requester for
- * every reporter ([tipLeadsWritten]). A HAUL (CTL-1014) is delivered at its [Request.to] ([finishHaul]).
+ * every reporter ([tipLeadsWritten]). A HAUL (CTL-1014) is delivered at its [Request.to] ([finishHaul]). A REPAIR
+ * (CTL-1018) is done at its place ([finishRepair]).
  */
 internal fun GameState.finishRequest(actor: String, requestId: Int, spot: String? = null): Outcome {
     val request = requests.firstOrNull { it.id == requestId } ?: return reject(Rejection.RequestGone(requestId))
@@ -337,6 +362,7 @@ internal fun GameState.finishRequest(actor: String, requestId: Int, spot: String
     if (request.kind == RequestKind.FIX) return finishFix(actor, request, spot)
     if (request.kind == RequestKind.FIND) return finishFind(actor, request, spot)
     if (request.kind == RequestKind.HAUL) return finishHaul(actor, request, spot)
+    if (request.kind == RequestKind.REPAIR) return finishRepair(actor, request, spot)
     val held = player(actor).inventory.count(request.itemId)
     if (held < request.count) return reject(Rejection.NeedItems(request.itemId, request.count, held))
     val t = tunables
