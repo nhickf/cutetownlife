@@ -432,7 +432,7 @@ class DatingTest {
 
     @Test
     fun aVersion30SaveLoadsWithNobodyDating() {
-        assertEquals(83, SaveCodec.CURRENT_VERSION)
+        assertEquals(84, SaveCodec.CURRENT_VERSION)
         val state = farmer()
         val text = SaveCodec.encode(state).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":30")
         val result = assertIs<DecodeResult.Ok>(SaveCodec.decode(text))

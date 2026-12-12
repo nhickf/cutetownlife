@@ -122,7 +122,8 @@ class BicycleViewModelTest {
         val sheet = fake.game.value!!.state.storeSheet(player, StoreTab.Vehicles)
         val row = sheet.rows.single { it.item == StoreItem.Vehicle(VehicleKind.BICYCLE) }
         assertFalse(row.enabled)
-        assertEquals("That costs ₱1,200; you have ₱500.", row.note)
+        // CTL-1022: the bicycle row says it is slower in the rain first.
+        assertEquals("Slower in the rain · That costs ₱1,200; you have ₱500.", row.note)
     }
 
     @Test

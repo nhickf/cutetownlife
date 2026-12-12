@@ -138,7 +138,7 @@ class VehiclesViewModelTest {
         assertEquals("60 kg · 20 min across the village · no fuel", kariton.line)
         assertEquals("Buy · ₱600", kariton.action)
         assertTrue(kariton.enabled)
-        assertNull(kariton.note)
+        assertEquals("Slower in the rain", kariton.note, "CTL-1022")
 
         val motorcycle = sheet.row(StoreItem.Vehicle(VehicleKind.MOTORCYCLE))
         assertEquals("40 kg · 7 min · ₱20 fuel a day ridden", motorcycle.line)

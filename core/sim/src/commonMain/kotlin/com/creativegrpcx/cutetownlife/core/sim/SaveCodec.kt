@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 83
+    const val CURRENT_VERSION = 84
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -127,7 +127,33 @@ object SaveCodec {
         80 to ::trades,
         81 to ::repairs,
         82 to ::playerMechanics,
+        83 to ::rainSlowed,
     )
+
+    /**
+     * Version 83 → 84: rain slows bicycles and karitons (CTL-1022). A saved [VehicleTunables.table]'s KARITON and BICYCLE
+     * rows get [VehicleSpec.rainSlowed] true (their other saved values kept); [VehicleTunables.rainSlowPercent] takes its
+     * default (150), which the default gives.
+     */
+    internal fun rainSlowed(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val government = tunables["government"] as? JsonObject ?: return state
+        val town = government["town"] as? JsonObject ?: return state
+        val vehicles = town["vehicles"] as? JsonObject ?: return state
+        val table = vehicles["table"] as? JsonObject ?: return state
+        val slowed = listOf(VehicleKind.KARITON, VehicleKind.BICYCLE).mapNotNull { kind ->
+            val row = table[kind.name] as? JsonObject ?: return@mapNotNull null
+            kind.name to JsonObject(row + ("rainSlowed" to JsonPrimitive(true)))
+        }
+        if (slowed.isEmpty()) return state
+        val newTown = town + ("vehicles" to JsonObject(vehicles + ("table" to JsonObject(table + slowed))))
+        return JsonObject(
+            state + (
+                "tunables" to
+                    JsonObject(tunables + ("government" to JsonObject(government + ("town" to JsonObject(newTown)))))
+                ),
+        )
+    }
 
     /**
      * Version 82 → 83: player mechanics (CTL-1021). Nothing to migrate: saved requests have no [Request.fromPlayer]

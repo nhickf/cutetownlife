@@ -15,10 +15,12 @@ import com.creativegrpcx.cutetownlife.core.sim.deliveryPrice
 import com.creativegrpcx.cutetownlife.core.sim.fuelPrice
 import com.creativegrpcx.cutetownlife.core.sim.inflated
 import com.creativegrpcx.cutetownlife.core.sim.quarryPassPrice
+import com.creativegrpcx.cutetownlife.core.sim.quarryTripMinutes
 import com.creativegrpcx.cutetownlife.core.sim.ridden
 import com.creativegrpcx.cutetownlife.core.sim.swingCost
 import com.creativegrpcx.cutetownlife.core.sim.vehicleSpec
 import com.creativegrpcx.cutetownlife.core.sim.vehicleWorn
+import com.creativegrpcx.cutetownlife.core.sim.wetToday
 import com.creativegrpcx.cutetownlife.core.ui.itemName
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.tripVehicleLine
@@ -179,8 +181,10 @@ fun GameState.travelSheet(player: Player): TravelSheet {
         canJeep = player.cash >= fare,
         vehicle = tripVehicle(player)?.let { v ->
             val worn = tunables.vehicleWorn(v)
-            val minutes = if (worn) m.walkMinutes else tunables.vehicleSpec(v.kind)?.quarryMinutes ?: m.walkMinutes
-            tripVehicleLine(v.kind, minutes, fuelPrice(v.kind), worn)
+            // CTL-1022: a rain-slowed vehicle's minutes on a wet day.
+            val minutes = if (worn) m.walkMinutes else tunables.quarryTripMinutes(v.kind, wetToday) ?: m.walkMinutes
+            val rain = !worn && wetToday && tunables.vehicleSpec(v.kind)?.rainSlowed == true
+            tripVehicleLine(v.kind, minutes, fuelPrice(v.kind), worn, rain)
         },
         vehicleKind = tripVehicle(player)?.kind,
     )

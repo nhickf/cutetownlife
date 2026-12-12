@@ -148,7 +148,7 @@ class RanksTest {
 
     @Test
     fun theRankIsSavedAndAVersion64SaveMigratesThenTheNextNightLiftsIt() {
-        assertEquals(83, SaveCodec.CURRENT_VERSION)
+        assertEquals(84, SaveCodec.CURRENT_VERSION)
         val ranked = world(cash = 60_000).night()
         assertEquals(DecodeResult.Ok(ranked, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(ranked)))
         // A version 64 save: no rank on any player, no town numbers.

@@ -190,7 +190,7 @@ class VehiclesTest {
     fun aVehicleSurvivesASaveAndAVersion69SaveHasDefaultVehicleTunables() {
         val played = shopping.withBike(condition = 80, riddenOn = 1, riding = true)
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(83, SaveCodec.CURRENT_VERSION)
+        assertEquals(84, SaveCodec.CURRENT_VERSION)
         val root = Json.parseToJsonElement(SaveCodec.encode(shopping)).jsonObject
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
@@ -224,11 +224,25 @@ class VehiclesTest {
     fun theTableHasTheKaritonAndTheBicycleWithoutFuelOrLicense() {
         val table = VehicleTunables().table
         assertEquals(
-            VehicleSpec(pricePesos = 600, minutesAcross = 20, cargoKg = 60, wearPerDay = 1, quarryMinutes = 60),
+            VehicleSpec(
+                pricePesos = 600,
+                minutesAcross = 20,
+                cargoKg = 60,
+                wearPerDay = 1,
+                quarryMinutes = 60,
+                rainSlowed = true,
+            ),
             table[VehicleKind.KARITON],
         )
         assertEquals(
-            VehicleSpec(pricePesos = 1_200, minutesAcross = 12, cargoKg = 30, wearPerDay = 2, quarryMinutes = 25),
+            VehicleSpec(
+                pricePesos = 1_200,
+                minutesAcross = 12,
+                cargoKg = 30,
+                wearPerDay = 2,
+                quarryMinutes = 25,
+                rainSlowed = true,
+            ),
             table[VehicleKind.BICYCLE],
         )
         listOf(VehicleKind.KARITON, VehicleKind.BICYCLE).map(table::getValue).forEach {
@@ -390,8 +404,16 @@ class VehiclesTest {
         assertEquals(VehicleKind.BICYCLE, loaded.state.player.riding)
         assertNull(loaded.state.player.mining.tripCargoKg)
         val vehicles = loaded.state.tunables.government.town.vehicles
+        // CTL-1022's version 84 marks the bicycle's row rain-slowed on the way up.
         assertEquals(
-            VehicleSpec(pricePesos = 1_500, minutesAcross = 10, cargoKg = 35, wearPerDay = 3, quarryMinutes = 20),
+            VehicleSpec(
+                pricePesos = 1_500,
+                minutesAcross = 10,
+                cargoKg = 35,
+                wearPerDay = 3,
+                quarryMinutes = 20,
+                rainSlowed = true,
+            ),
             vehicles.table[VehicleKind.BICYCLE],
         )
         assertEquals(VehicleTunables().table[VehicleKind.KARITON], vehicles.table[VehicleKind.KARITON])

@@ -38,6 +38,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Terminal
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.Tunables
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import com.creativegrpcx.cutetownlife.core.sim.Wholesale
 import com.creativegrpcx.cutetownlife.core.sim.XpAction
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
@@ -211,12 +212,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v83.json is world-v82.json as version 83 writes it (CTL-1021: no request from a player).
+        val loaded = load("world-v83.json")
+        assertEquals(83, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(84, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v83 -> 84 migration (CTL-1022): the kariton's and the bicycle's rows rain-slowed, 150%.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val vehicles = loaded.state.tunables.government.town.vehicles
+        assertTrue(vehicles.table.getValue(VehicleKind.BICYCLE).rainSlowed)
+        assertTrue(vehicles.table.getValue(VehicleKind.KARITON).rainSlowed)
+        assertEquals(150, vehicles.rainSlowPercent)
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion82SaveLoads() {
         // world-v82.json is world-v81.json as version 82 writes it (CTL-1018: the repair numbers in the request
         // tunables, no repair on the board).
         val loaded = load("world-v82.json")
         assertEquals(82, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(83, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v82 -> 83 migration (CTL-1021): no request from a player.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)
