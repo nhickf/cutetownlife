@@ -200,6 +200,9 @@ private fun councilResult(args: List<String>): String {
         // CTL-1025: the franchise cap ("on" | "off").
         "franchiseCap" -> if (args.arg(1) == "on") "a franchise cap" else "lifting the franchise cap"
 
+        // CTL-1026: the quarry quota ("on" | "off").
+        "quarryQuota" -> if (args.arg(1) == "on") "a quarry quota" else "lifting the quarry quota"
+
         else -> "the ${projectName(args.drop(1))}"
     }
     return councilResultLine(what, args.arg(6) == "passed", args.number(3).toInt(), args.number(4).toInt())

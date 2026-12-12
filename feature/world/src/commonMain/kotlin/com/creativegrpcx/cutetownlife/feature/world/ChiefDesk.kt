@@ -335,6 +335,7 @@ internal fun GameState.changeLabel(change: Change): String = when (change) {
     is Change.FiestaBudget -> "$FIESTA_BUDGET ${pesos(change.pesos)}"
     is Change.Treasurer -> "$TREASURER: ${treasurerName(change.holder)}"
     is Change.CapFranchises -> if (change.on) "Franchise cap on" else "Franchise cap off"
+    is Change.QuarryQuota -> if (change.on) "Quarry quota on" else "Quarry quota off"
 }
 
 /** "Sent: Stall rent 110%. Votes close tonight." for the Chief's own proposal, else "Council vote: …". */
@@ -561,6 +562,7 @@ internal fun councilResultToast(result: CouncilResult, night: GameDate, treasure
                 is Change.FiestaBudget -> "fiesta"
                 is Change.Treasurer -> "treasurer"
                 is Change.CapFranchises -> "franchiseCap"
+                is Change.QuarryQuota -> "quarryQuota"
             },
             when (val c = result.change) {
                 is Change.Rate -> c.rate.name
@@ -568,6 +570,7 @@ internal fun councilResultToast(result: CouncilResult, night: GameDate, treasure
                 is Change.FiestaBudget -> c.pesos.toString()
                 is Change.Treasurer -> c.holder.id
                 is Change.CapFranchises -> if (c.on) "on" else "off"
+                is Change.QuarryQuota -> if (c.on) "on" else "off"
             },
             (result.change as? Change.Rate)?.percent?.toString().orEmpty(),
             result.yes.toString(),

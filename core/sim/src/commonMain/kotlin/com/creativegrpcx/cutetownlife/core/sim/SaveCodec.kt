@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 87
+    const val CURRENT_VERSION = 88
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -131,7 +131,16 @@ object SaveCodec {
         84 to ::healthTechXp,
         85 to ::growingPains,
         86 to ::traffic,
+        87 to ::pollution,
     )
+
+    /**
+     * Version 87 → 88: pollution and the clean-up drive (CTL-1026). Nothing to migrate: an empty [GameState.minedKg]
+     * ring, no clean-up turns or [GameState.cleanUntil], no quarry quota, nothing mined today, and the clean-up hours
+     * and [GrowingPainsTunables.pollutionLegacyProjects] at their defaults; a City's pollution starts (with its notice)
+     * on the first night it is met after loading.
+     */
+    internal fun pollution(state: JsonObject): JsonObject = state
 
     /**
      * Version 86 → 87: traffic and the franchise cap (CTL-1025). Nothing to migrate: [GameState.franchiseCap] off,

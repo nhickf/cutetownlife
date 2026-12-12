@@ -271,7 +271,7 @@ class NextGenerationTest {
     fun aSavedWorldKeepsTheGenerationAndAnOlderOneStartsAtTheFirst() {
         val played = home().act(Action.Retire("child-3"))
         assertEquals(DecodeResult.Ok(played, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(played)))
-        assertEquals(87, SaveCodec.CURRENT_VERSION)
+        assertEquals(88, SaveCodec.CURRENT_VERSION)
         // A version 59 save: no generation or elders, family tunables without the new numbers.
         val root = Json.parseToJsonElement(SaveCodec.encode(home())).jsonObject
         val state = root.getValue("state").jsonObject

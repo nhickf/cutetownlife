@@ -212,11 +212,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v87.json is world-v86.json as version 87 writes it (CTL-1025: no franchise cap, no traffic running).
+        val loaded = load("world-v87.json")
+        assertEquals(87, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(88, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v87 -> 88 migration (CTL-1026): an empty ring, no clean-up, no quota, nothing mined today.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.minedKg.isEmpty())
+        assertTrue(loaded.state.cleanUpJoins.isEmpty())
+        assertNull(loaded.state.cleanUntil)
+        assertFalse(loaded.state.quarryQuota)
+        assertTrue(loaded.state.players.all { it.mining.minedGramsToday == 0L })
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion86SaveLoads() {
         // world-v86.json is world-v85.json as version 86 writes it (CTL-1024: the City projects, pains on, none running).
         val loaded = load("world-v86.json")
         assertEquals(86, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(87, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v86 -> 87 migration (CTL-1025): no franchise cap, no traffic running, trafficCapNights at its default.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

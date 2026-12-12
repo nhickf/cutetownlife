@@ -190,6 +190,17 @@ data class GameState(
     val franchiseCap: Boolean = false,
     /** The day ([GameDate.day]) whose night traffic started (CTL-1025), null while it doesn't run; the AI Chief's clock. */
     val trafficSince: Int? = null,
+    /**
+     * The kg mined by every player on each of the last [GrowingPainsTunables.pollutionDays] days (CTL-1026), oldest
+     * first, today's appended at night ([withMinedKgLogged]); pollution reads their sum.
+     */
+    val minedKg: List<Long> = emptyList(),
+    /** This season's clean-up drive turns (CTL-1026, [Action.JoinCleanUp]): who joined on which day; cleared at the goal. */
+    val cleanUpJoins: List<CleanUpJoin> = emptyList(),
+    /** The day ([GameDate.day]) pollution may return from (CTL-1026): the clean-up drive held it off until then. */
+    val cleanUntil: Int? = null,
+    /** The council's quarry quota (CTL-1026, [Change.QuarryQuota]): each player's kg mined a day is capped while on. */
+    val quarryQuota: Boolean = false,
 ) {
     companion object {
         /**
@@ -1193,6 +1204,13 @@ sealed interface Action {
      */
     @Serializable
     data class SetGrowingPains(val on: Boolean) : Action
+
+    /**
+     * Joins the clean-up drive at the river (CTL-1026, [joinCleanUp]): [place] is where the player stands (the village
+     * `places` name, "River" for the drive), while polluted, in its hours, once a player a day.
+     */
+    @Serializable
+    data class JoinCleanUp(val place: String) : Action
 
     /**
      * Enters [itemId] of [quality] from the bag in the regional fair's [category] (CTL-998, [enterRegionalFair]): at
@@ -2792,6 +2810,26 @@ sealed interface Rejection {
     @Serializable
     data class CapUnchanged(val on: Boolean) : Rejection
 
+    /** The quarry quota is already [on] (CTL-1026): the proposal would change nothing. */
+    @Serializable
+    data class QuotaUnchanged(val on: Boolean) : Rejection
+
+    /** The council's quarry quota (CTL-1026): [kg] mined today already, so no more mining until tomorrow. */
+    @Serializable
+    data class QuotaReached(val kg: Int) : Rejection
+
+    /** The clean-up drive runs only while the river is polluted (CTL-1026). */
+    @Serializable
+    data object NotPolluted : Rejection
+
+    /** The player joined the clean-up drive today already (CTL-1026): once a player a day. */
+    @Serializable
+    data object CleanedToday : Rejection
+
+    /** The clean-up drive meets from [opens] and ends by [closes] (CTL-1026). */
+    @Serializable
+    data class CleanUpClosed(val opens: Clock, val closes: Clock) : Rejection
+
     /** The regional fair takes entries on Cool 1..19 only (CTL-998). */
     @Serializable
     data object FairClosed : Rejection
@@ -3213,6 +3251,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetGrowthPace -> state.setGrowthPace(actor, action.pace)
 
         is Action.SetGrowingPains -> state.setGrowingPains(actor, action.on)
+
+        is Action.JoinCleanUp -> state.joinCleanUp(actor, action.place)
 
         is Action.EnterRegionalFair -> state.enterRegionalFair(actor, action.category, action.itemId, action.quality)
 

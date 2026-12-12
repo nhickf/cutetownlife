@@ -486,7 +486,8 @@ class WorldTest {
      * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture; CTL-1018's
      * repair numbers; CTL-1021's player mechanics' numbers and each request's fromPlayer; CTL-1023's photo XP numbers and
      * each player's photoXpToday; CTL-1024's growing pains numbers, the City projects' rows, order and townLevel,
-     * painsRunning and the night's pains; CTL-1025's franchise cap and trafficSince).
+     * painsRunning and the night's pains; CTL-1025's franchise cap and trafficSince; CTL-1026's mined kg ring, clean-up
+     * turns, cleanUntil, quarry quota and each player's minedGramsToday).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -510,7 +511,7 @@ class WorldTest {
             state.getValue("players").jsonArray.map {
                 // CTL-1002 renamed the field to vehicles (with riding) and added the trip's cargo to mining.
                 val player = it.jsonObject
-                val mining = JsonObject(player.getValue("mining").jsonObject - "tripCargoKg")
+                val mining = JsonObject(player.getValue("mining").jsonObject - "tripCargoKg" - "minedGramsToday")
                 // CTL-1003 added the license and the day of the last test; CTL-1004 the lease and leaseEnded.
                 JsonObject(
                     player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" - "lease" -
@@ -564,7 +565,8 @@ class WorldTest {
             government + ("town" to town) + ("projects" to cityProjects) + ("projectOrder" to cityOrder),
         )
         val stripped =
-            state - "terminal" - "leaseOffers" - "painsRunning" - "franchiseCap" - "trafficSince" +
+            state - "terminal" - "leaseOffers" - "painsRunning" - "franchiseCap" - "trafficSince" - "minedKg" -
+                "cleanUpJoins" - "cleanUntil" - "quarryQuota" +
                 ("players" to players) + ("requests" to requests) +
                 listOfNotNull(lastNight?.let { "lastNight" to it }) +
                 (
@@ -2300,7 +2302,10 @@ class WorldTest {
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
         // CTL-1025: save version 87, the franchise cap, trafficSince and trafficCapNights; pains are played off, so
         // the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "e56b3c1413a8835b9b47ff41f25818c14412ba9a0421035c2199c0b67c73540c"
+        // CTL-1026: save version 88, the mined kg ring (the miners' days logged), clean-up turns, cleanUntil, the quarry
+        // quota and each player's minedGramsToday; pains are played off, so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "bf7c16786ce3c2f8ef40d7a71445de364146d2f73edf38cfbe628ed9563dc9dd"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
