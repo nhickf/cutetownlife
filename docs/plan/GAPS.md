@@ -8,7 +8,7 @@ release files).
 ## Round of 2026-12-12 (second): sprint 29 (M5 growth, part 5: growing pains, the fair's other categories)
 
 Sprint 28 is done to CTL-1021; CTL-1022 and CTL-1023 remain (2 todo, so the queue needed a batch). CTL-993 still waits
-for CTL-983 (Nhick). No playtest ticket is open. Simulation 48911428841 read: unchanged; 48931057839 was still running.
+for CTL-983 (Nhick). No playtest ticket is open. Simulation 48931057839 read: unchanged; 48936396536 was still running.
 
 The gap check against the design doc's Town levels ("Regional fair and growing pains") found growing pains (traffic,
 pollution, rising costs, the host's switch) with no code, and the fair with two of its five categories.
