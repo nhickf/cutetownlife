@@ -33,24 +33,27 @@ class NoticeTextsTest {
     @Test
     fun stormWarning() {
         assertEquals(
-            "Storm warning · level 2. Lands on Rainy 11. Crops in the field could lose about 40%. " +
-                "Harvest before then.",
+            "Storm warning · level 2. Lands on Rainy 11. Crops could lose 40%.",
             text(NoticeKind.STORM_WARNING, "TYPHOON", "39", "40"),
+        )
+        assertEquals(
+            "Storm warning · level 1. Lands on Rainy 11. Harvest before then.",
+            text(NoticeKind.STORM_WARNING, "STORM", "39", "0"),
         )
     }
 
     @Test
     fun festivalTomorrow() {
         assertEquals(
-            "Harvest Fair is tomorrow: the Best crop contest at the plaza from 12:00.",
+            "Harvest Fair is tomorrow: Best crop at the plaza, 12:00.",
             text(NoticeKind.FESTIVAL_TOMORROW, "Harvest Fair"),
         )
         assertEquals(
-            "Planting Festival is tomorrow: the Rice-planting race at the plaza from 12:00.",
+            "Planting Festival is tomorrow: Rice-planting race at the plaza, 12:00.",
             text(NoticeKind.FESTIVAL_TOMORROW, "Planting Festival"),
         )
         assertEquals(
-            "Rainy Day Bazaar is tomorrow: the Best catch contest at the cooperative from 12:00.",
+            "Rainy Day Bazaar is tomorrow: Best catch at the cooperative, 12:00.",
             text(NoticeKind.FESTIVAL_TOMORROW, "Rainy Day Bazaar"),
         )
         assertEquals("Moon Fair is tomorrow.", text(NoticeKind.FESTIVAL_TOMORROW, "Moon Fair"))
@@ -91,7 +94,7 @@ class NoticeTextsTest {
 
     @Test
     fun landTaxDue() {
-        assertTrue(text(NoticeKind.LAND_TAX_DUE, "1250").startsWith("Land tax of ₱1,250 is charged tomorrow night"))
+        assertTrue(text(NoticeKind.LAND_TAX_DUE, "1250").startsWith("Land tax of ₱1,250 is due tomorrow night"))
     }
 
     @Test
@@ -121,11 +124,11 @@ class NoticeTextsTest {
     @Test
     fun orderEnded() {
         assertEquals(
-            "Your sell order for tomato ended. 5 kg tomato came back to your bag.",
+            "Your sell order ended: 5 kg tomato back in your bag.",
             text(NoticeKind.ORDER_ENDED, "SELL", "tomato", "5", "0"),
         )
         assertEquals(
-            "Your buy order for tomato ended with 3 kg tomato unfilled. ₱90 came back.",
+            "Your buy order ended: 3 kg tomato unfilled, ₱90 back.",
             text(NoticeKind.ORDER_ENDED, "BUY", "tomato", "3", "90"),
         )
     }

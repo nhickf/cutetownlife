@@ -196,7 +196,7 @@ class StormsViewModelTest {
         game.act(Action.Sleep)
         val sheet = assertNotNull(world.ui.night)
         assertTrue(sheet.storms.isNotEmpty())
-        assertEquals("Harvest ripe crops, or pick early (half grown or more) for 60% of the yield.", sheet.stormAdvice)
+        assertEquals("Harvest ripe crops; pick early from half grown for 60% of the yield.", sheet.stormAdvice)
         assertNull(world.ui.landfall, "no landfall yet")
 
         // The advice follows the Tunables.
@@ -205,7 +205,7 @@ class StormsViewModelTest {
         }
         game.act(Action.Sleep)
         assertEquals(
-            "Harvest ripe crops, or pick early (40% grown or more) for 55% of the yield.",
+            "Harvest ripe crops; pick early from 40% grown for 55% of the yield.",
             world.ui.night?.stormAdvice,
         )
     }
@@ -217,7 +217,7 @@ class StormsViewModelTest {
         stormIn(StormStrength.SUPER_TYPHOON, lossPercent = 70, inDays = 3)
         game.act(Action.Sleep)
         assertEquals(
-            "Harvest ripe crops, or pick early (25% grown or more) for 60% of the yield.",
+            "Harvest ripe crops; pick early from 25% grown for 60% of the yield.",
             world.ui.night?.stormAdvice,
         )
     }

@@ -210,7 +210,7 @@ internal fun GameState.calendarEntries(player: Player, date: GameDate): List<Cal
             CalendarEntryUi(
                 CalendarEntryKind.Festival,
                 it.name,
-                "${festivalContestLine(it)} · more shoppers at the stalls\n$FESTIVAL_STALL_LINE",
+                "${festivalContestLine(it)} · more shoppers\n$FESTIVAL_STALL_LINE",
             ),
         )
     }

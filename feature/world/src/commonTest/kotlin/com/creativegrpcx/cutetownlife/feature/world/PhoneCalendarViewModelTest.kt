@@ -130,7 +130,7 @@ class PhoneCalendarViewModelTest {
                 CalendarEntryUi(
                     CalendarEntryKind.Festival,
                     "Rainy Day Bazaar",
-                    "Best catch at the cooperative, 12:00 to 18:00 · more shoppers at the stalls\n" +
+                    "Best catch at the cooperative, 12:00 to 18:00 · more shoppers\n" +
                         "Rent a festival stall from 12:00",
                 ),
             ),

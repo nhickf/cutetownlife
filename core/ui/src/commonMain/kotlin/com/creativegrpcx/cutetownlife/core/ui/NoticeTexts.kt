@@ -278,15 +278,19 @@ private fun stormWarning(args: List<String>): String {
     }
     val lands = GameDate(args.number(1).toInt()).dayLabel
     val loss = args.number(2)
-    val risk = if (loss > 0) " Crops in the field could lose about $loss%." else ""
-    return "Storm warning · level $level. Lands on $lands.$risk Harvest before then."
+    // CTL-1036: at most 70 characters; with a loss the loss is the advice (was 104 with both).
+    val then = if (loss > 0) "Crops could lose $loss%." else "Harvest before then."
+    return "Storm warning · level $level. Lands on $lands. $then"
 }
 
-/** "Planting Festival is tomorrow: the Rice-planting race at the plaza from 12:00." (CTL-868); unknown names: the plain line. */
+/**
+ * "Planting Festival is tomorrow: Rice-planting race at the plaza, 12:00." (CTL-868; CTL-1036: at most 70 characters);
+ * unknown names: the plain line.
+ */
 private fun festivalTomorrow(args: List<String>): String {
     val name = args.arg(0)
     val festival = festivalNamed(name) ?: return "$name is tomorrow."
-    return "$name is tomorrow: ${festivalContestPhrase(festival)} at ${festivalVenue(festival)} from 12:00."
+    return "$name is tomorrow: ${festival.contest.name} at ${festivalVenue(festival)}, 12:00."
 }
 
 /** "Your wedding with Ivy is tomorrow at 10:00, at the plaza." (CTL-902, words CTL-903). */
@@ -347,7 +351,7 @@ private fun ordinal(n: Long): String = n.toString() + when {
 }
 
 private fun landTaxDue(args: List<String>) =
-    "Land tax of ${pesos(args.number(0))} is charged tomorrow night, the season's last. Keep the cash."
+    "Land tax of ${pesos(args.number(0))} is due tomorrow night, the season's last."
 
 private fun contractDelivered(args: List<String>): String {
     val verb = if (args.arg(3) == "buyer") "received" else "delivered"
@@ -359,6 +363,7 @@ private fun contractShort(args: List<String>): String {
     return "Contract: short ${units(args.arg(0), args.number(2))} · $whose ${pesos(args.number(3))}"
 }
 
+/** CTL-1036: at most 70 characters (the unfilled buy order's line was 73 with pork). */
 private fun orderEnded(args: List<String>): String {
     val sell = args.arg(0) == "SELL"
     val good = itemName(args.arg(1)).lowercase()
@@ -366,13 +371,13 @@ private fun orderEnded(args: List<String>): String {
     val back = args.number(3)
     return if (sell) {
         if (left > 0) {
-            "Your sell order for $good ended. ${units(args.arg(1), left)} came back to your bag."
+            "Your sell order ended: ${units(args.arg(1), left)} back in your bag."
         } else {
             "Your sell order for $good ended. All of it sold."
         }
     } else {
         if (left > 0) {
-            "Your buy order for $good ended with ${units(args.arg(1), left)} unfilled. ${pesos(back)} came back."
+            "Your buy order ended: ${units(args.arg(1), left)} unfilled, ${pesos(back)} back."
         } else {
             "Your buy order for $good ended. All of it filled."
         }
