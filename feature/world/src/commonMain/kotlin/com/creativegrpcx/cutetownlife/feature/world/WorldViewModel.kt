@@ -177,6 +177,7 @@ import com.creativegrpcx.cutetownlife.core.ui.appliedToast
 import com.creativegrpcx.cutetownlife.core.ui.askOutNo
 import com.creativegrpcx.cutetownlife.core.ui.benchRepairedToast
 import com.creativegrpcx.cutetownlife.core.ui.boughtMaterialToast
+import com.creativegrpcx.cutetownlife.core.ui.buildingClosedShort
 import com.creativegrpcx.cutetownlife.core.ui.builtToast
 import com.creativegrpcx.cutetownlife.core.ui.cantSellLine
 import com.creativegrpcx.cutetownlife.core.ui.classDoneToast
@@ -490,6 +491,9 @@ data class WorldUiState(
 
     /** "Hearing tonight at the Hall." (CTL-961): toasted after [councilToast], when the cards are away. */
     val hearingToast: ToastMessage? = null,
+
+    /** "The health center is closed until the Fund pays ₱500. ..." (CTL-1031): a warning after [hearingToast]. */
+    val closureToast: ToastMessage? = null,
 
     /**
      * The hearing of a scandal whose official is you (CTL-961): pending until the night summary, the results and the
@@ -2575,6 +2579,9 @@ class WorldViewModel(
                         } else {
                             null
                         },
+                        // A building closed overnight for want of upkeep (CTL-1031): a warning once the cards are away.
+                        closureToast = morning.state.closureToastLine(night)?.takeIf { morning.player.human }
+                            ?.let { ToastMessage(it, ToastType.Warning) },
                         // The council's vote (CTL-939): its toast waits for the cards to go.
                         // CTL-948: a recall's result the same way, when no council vote took the slot.
                         councilToast = night.councilVote?.takeIf { morning.player.human }?.let { vote ->
@@ -2684,8 +2691,14 @@ class WorldViewModel(
                     return@collect
                 }
                 // CTL-961: "Hearing tonight at the Hall." comes after the council's toast was shown and gone.
-                val later = ui.hearingToast ?: return@collect
-                if (ui.toast == null) local.update { it.copy(hearingToast = null, toast = later) }
+                val later = ui.hearingToast
+                if (later != null) {
+                    if (ui.toast == null) local.update { it.copy(hearingToast = null, toast = later) }
+                    return@collect
+                }
+                // CTL-1031: the closure's warning after those.
+                val closure = ui.closureToast ?: return@collect
+                if (ui.toast == null) local.update { it.copy(closureToast = null, toast = closure) }
             }
         }
         viewModelScope.launch {
@@ -8728,6 +8741,9 @@ internal fun Rejection.message(): String = when (this) {
     Rejection.NoPost -> "You hold no post."
 
     is Rejection.NotYourPost -> "That shift is for the ${post.title}."
+
+    // CTL-1031: a building closed for want of upkeep.
+    is Rejection.BuildingClosed -> "${buildingClosedShort(project)}: its jobs pause until the Fund pays its upkeep."
 
     Rejection.AlreadyLicensed -> "You already have your driver's license."
 

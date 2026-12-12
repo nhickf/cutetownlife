@@ -2403,6 +2403,15 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            Fix sends FinishRequest(id, spot), plays `FX/Hammer` on the spot, floats the pay and XP and toasts "Request
                            done: Rudy paid ₱450." The Map app marks the spots you took (PhoneMap.fixMarks: `Mark/Request`, or a
                            statusWarning dot without it)
+                           Upkeep and closures on screen (CTL-1031, D-1504; Upkeep.kt, core:ui TownTexts' upkeep words): the town
+                           board's Town tab from Town has the Upkeep section (TownBoardUi.upkeep, upkeepSection: "Every Sunday from the
+                           Fund: ₱1,000", a row a built upkeep building "₱500 a week" or "Closed · owes ₱1,000" in statusDanger); the
+                           Fund board's Out line "Upkeep" lists "Rainy 7 · health center · ₱500" (the village named nobody); the Chief's
+                           desk home ChiefDeskUi.upkeep "Upkeep this Sunday: ₱N" (upkeepDue); the jobs board's Health desk card from Town
+                           while the health center is closed: Disabled "Health center closed" (healthDeskClosed); the Daily's and the away
+                           card's upkeepNews (buildingClosedLine now, buildingReopenedLine last night), the BUILDING_CLOSED / _REOPENED
+                           notices in the same words; the night's village lines nightUpkeepLines ("Upkeep: ₱N from the Fund" from the
+                           night's FundLine.UPKEEP entries, closures); WorldUiState.closureToast, a Warning after the hearing toast
                            The regional fair on screen (CTL-999, D-1504; RegionalFair.kt, RegionalFairViews.kt, core:ui TownTexts' fair
                            words): the town board's third tab Fair from Town (TownBoardTab.Fair, TownBoardUi.fair: FairRowUi "Cool 20 · in the
                            City · against 3 villages", the entries' status, a category each with the village's entry "Gold tomato · Mara · 86"

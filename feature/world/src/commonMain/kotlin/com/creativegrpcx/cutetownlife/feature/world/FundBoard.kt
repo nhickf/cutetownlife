@@ -9,6 +9,7 @@ import com.creativegrpcx.cutetownlife.core.sim.FundSeason
 import com.creativegrpcx.cutetownlife.core.sim.GameState
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.ui.NO_RECEIPT
+import com.creativegrpcx.cutetownlife.core.ui.UPKEEP_TITLE
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.label
 import com.creativegrpcx.cutetownlife.core.ui.pesos
@@ -91,7 +92,7 @@ val FundLine.label: String
         FundLine.SALARIES -> "Salaries"
         FundLine.FINES -> "Fines"
         FundLine.FAIR_PRIZE -> "Regional fair prizes"
-        FundLine.UPKEEP -> "Building upkeep"
+        FundLine.UPKEEP -> UPKEEP_TITLE
     }
 
 /** "Dry · Year 1" for the season opening on [FundSeason.firstDay]. */
@@ -127,7 +128,8 @@ internal fun GameState.fundEntryText(entry: FundEntry, viewer: Player): String =
     GameDate(entry.day).dayLabel,
     entry.project?.title?.lowercase(),
     pesos(entry.pesos),
-    fundWho(entry, viewer),
+    // CTL-1031: the village's own upkeep reads "Rainy 7 · health center · ₱500", nobody named.
+    fundWho(entry, viewer).takeUnless { entry.line == FundLine.UPKEEP && entry.who == FundBook.VILLAGE },
     entry.approvedBy?.takeIf { it != entry.who }?.let { "approved by ${fundName(it, viewer)}" },
     NO_RECEIPT.takeUnless { entry.receipt },
 ).joinToString(" · ")

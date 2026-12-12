@@ -126,7 +126,7 @@ class FundBoardViewModelTest {
                 "Honoraria",
                 "Fiesta budget",
                 "Salaries",
-                "Building upkeep",
+                "Upkeep",
             ),
             board.outLines.map { it.label },
         )

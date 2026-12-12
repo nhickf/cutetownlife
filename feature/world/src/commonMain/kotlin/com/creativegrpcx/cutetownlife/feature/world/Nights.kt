@@ -254,7 +254,9 @@ internal fun nightSheet(
             // CTL-968: the posts' guards tonight.
             SummaryLine(WATCH_ON_DUTY_LINE).takeIf { summary.watchOnDuty },
             SummaryLine(HEALTH_DESK_OPEN_LINE).takeIf { summary.healthDeskOpen },
-        ) + nightPainLines(summary.pains?.started.orEmpty(), summary.pains?.ended.orEmpty()),
+        ) + nightPainLines(summary.pains?.started.orEmpty(), summary.pains?.ended.orEmpty()) +
+            // CTL-1031: the upkeep the Fund paid tonight and the buildings that closed or reopened.
+            morning.state.nightUpkeepLines(summary),
     )
 }
 

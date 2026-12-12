@@ -26,6 +26,7 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelTabs
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.ui.OPEN_JOBS_BOARD
 import com.creativegrpcx.cutetownlife.core.ui.SEE_WHAT_OPENED
 import com.creativegrpcx.cutetownlife.core.ui.TOWN_BOARD_BUTTON
@@ -90,6 +91,7 @@ internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null,
                 }
             }
         }
+        board.upkeep?.let { UpkeepSectionView(it) }
         PixelText(board.pace, Modifier.testTag(TOWN_BOARD_PACE_TAG), color = colors.textSecondary)
         board.opens?.let { PixelParagraph(it, Modifier.testTag(TOWN_BOARD_OPENS_TAG)) }
         Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space1))) {
@@ -103,6 +105,32 @@ internal fun TownBoardSheetView(board: TownBoardUi, layout: SheetLayout? = null,
                 { onAction(WorldAction.TownBoardProjects) },
                 Modifier.weight(1f).testTag(TOWN_BOARD_PROJECTS_TAG),
             )
+        }
+    }
+}
+
+/** The Town tab's Upkeep section (CTL-1031): the week line and a row a building; a closed one in statusDanger. */
+@Composable
+private fun UpkeepSectionView(upkeep: UpkeepSectionUi) {
+    val colors = CuteTown.colors
+    val scale = CuteTown.scale
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag(TOWN_BOARD_UPKEEP_TAG)
+            .background(colors.insetFill)
+            .border(scale.dp(1), colors.insetBorder)
+            .padding(scale.dp(Spacing.Space1)),
+        verticalArrangement = Arrangement.spacedBy(scale.dp(1)),
+    ) {
+        PixelText(upkeep.title, color = colors.textPrimary)
+        PixelText(upkeep.week, Modifier.testTag(TOWN_BOARD_UPKEEP_WEEK_TAG), color = colors.textSecondary)
+        upkeep.none?.let { PixelText(it, color = colors.textSecondary) }
+        upkeep.rows.forEach { row ->
+            Row(Modifier.fillMaxWidth().testTag(upkeepRowTag(row.project))) {
+                PixelText(row.name, Modifier.weight(1f))
+                PixelText(row.status, color = if (row.closed) colors.statusDanger else colors.textSecondary)
+            }
         }
     }
 }
@@ -254,5 +282,10 @@ const val TOWN_LEVEL_UP_JOBS_TAG = "town-level-up-jobs"
 const val TOWN_LEVEL_UP_OK_TAG = "town-level-up-ok"
 
 fun townBoardRowTag(name: String) = "town-board-row-$name"
+
+const val TOWN_BOARD_UPKEEP_TAG = "town-board-upkeep"
+const val TOWN_BOARD_UPKEEP_WEEK_TAG = "town-board-upkeep-week"
+
+fun upkeepRowTag(project: TownProject) = "town-board-upkeep-${project.name}"
 
 fun townJobTag(name: String) = "town-level-up-job-$name"

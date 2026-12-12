@@ -52,13 +52,26 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
         PixelText(desk.fund, Modifier.testTag(CHIEF_DESK_FUND_TAG))
         desk.open?.let { PixelParagraph(it, Modifier.testTag(CHIEF_DESK_OPEN_TAG), color = colors.statusWarning) }
         when (desk.page) {
-            DeskPage.Home -> desk.rows.forEach { DeskRow(it, onAction) }
+            DeskPage.Home -> {
+                // CTL-1031: what the Fund owes for upkeep this Sunday.
+                desk.upkeep?.let {
+                    PixelText(it, Modifier.testTag(CHIEF_DESK_UPKEEP_TAG), color = colors.textSecondary)
+                }
+                desk.rows.forEach { DeskRow(it, onAction) }
+            }
+
             DeskPage.Rate -> desk.rate?.let { RatePage(it, onAction) }
+
             DeskPage.Project -> desk.project?.let { ProjectPage(it, onAction) }
+
             DeskPage.Fiesta -> desk.fiesta?.let { FiestaPage(it, onAction) }
+
             DeskPage.Treasurer -> desk.treasurer?.let { TreasurerPage(it, onAction) }
+
             DeskPage.Skim -> desk.skim?.let { SkimPage(it, onAction) }
+
             DeskPage.Franchise -> desk.franchise?.let { PainSwitchPage(it, CHIEF_DESK_FRANCHISE_TAG, onAction) }
+
             DeskPage.Quota -> desk.quota?.let { PainSwitchPage(it, CHIEF_DESK_QUOTA_TAG, onAction) }
         }
     }
@@ -300,6 +313,7 @@ internal fun ChiefDeskButton(
 const val CHIEF_DESK_TAG = "chief-desk"
 const val CHIEF_DESK_BUTTON_TAG = "chief-desk-button"
 const val CHIEF_DESK_FUND_TAG = "chief-desk-fund"
+const val CHIEF_DESK_UPKEEP_TAG = "chief-desk-upkeep"
 const val CHIEF_DESK_OPEN_TAG = "chief-desk-open"
 const val CHIEF_DESK_ROW_TAG = "chief-desk-row"
 const val CHIEF_DESK_PERCENTS_TAG = "chief-desk-percents"

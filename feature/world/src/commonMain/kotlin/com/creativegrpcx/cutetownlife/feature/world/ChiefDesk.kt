@@ -228,6 +228,8 @@ data class ChiefDeskUi(
     val quota: PainSwitchSheetUi? = null,
     /** CTL-996: the desk's name, "Chief's desk" or "Mayor's desk" from Town. */
     val title: String = CHIEF_DESK_TITLE,
+    /** CTL-1031: "Upkeep this Sunday: ₱1,000" while the Fund owes upkeep (upkeepDue). */
+    val upkeep: String? = null,
 )
 
 /** Whether [player] holds the Chief's seat: only then the desk shows **Chief's desk**. */
@@ -403,6 +405,7 @@ fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
         franchise = franchiseSheet(player).takeIf { view.page == DeskPage.Franchise && townLevel == TownLevel.CITY },
         quota = quotaSheet(player).takeIf { view.page == DeskPage.Quota && townLevel == TownLevel.CITY },
         title = chiefDeskTitle(townLevel),
+        upkeep = upkeepDueDeskLine(),
     )
 }
 
