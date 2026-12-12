@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.tools.simbots
 
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.model.Villagers
 import com.creativegrpcx.cutetownlife.core.sim.Action
@@ -463,7 +464,8 @@ class WorldTest {
     /**
      * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1014's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
-     * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp).
+     * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp;
+     * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -481,8 +483,10 @@ class WorldTest {
                     player - "vehicle" - "vehicles" - "riding" - "license" - "licenseTestedOn" - "lease" -
                         "leaseEnded" - "franchise" - "vehicleOrder" - "routeFranchise" - "tripsToday" - "driver" -
                         "fleet" -
-                        "leasedOut" +
-                        ("mining" to mining),
+                        "leasedOut" - "trades" +
+                        ("mining" to mining) +
+                        // CTL-1017 added the pieces built at a workbench to the furniture.
+                        ("furniture" to JsonObject(player.getValue("furniture").jsonObject - "built")),
                 )
             },
         )
@@ -508,12 +512,16 @@ class WorldTest {
         val requests = JsonArray(
             state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "to" - "pickedUp") },
         )
+        // CTL-1017 added the Trades numbers and the workbench's price to the furniture tunables.
+        val furniture = tunables.getValue("furniture").jsonObject
+        val prices = JsonObject(furniture.getValue("prices").jsonObject - FurnitureKind.WORKBENCH.name)
+        val furnitureTunables = JsonObject(furniture - "trades" + ("prices" to prices))
         val stripped = state - "terminal" - "leaseOffers" + ("players" to players) + ("requests" to requests) +
             listOfNotNull(lastNight?.let { "lastNight" to it }) +
             (
                 "tunables" to JsonObject(
                     tunables + ("government" to JsonObject(government + ("town" to town))) +
-                        ("requests" to requestTunables),
+                        ("requests" to requestTunables) + ("furniture" to furnitureTunables),
                 )
                 )
         return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
@@ -2225,7 +2233,11 @@ class WorldTest {
         // request's to (null) and pickedUp (false); no brain hauls, so the play is unchanged
         // (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to BEFORE_CTL_1001;
         // haulsLeaveTheBrainsPlayAsItWas plays them on).
-        const val SOLO_SEED_1_DAY_112 = "99709e8fdd5e2fcfaf2767300a70260afb0de0e6c1fd63183bfa34b1b7b7d18e"
+        // CTL-1017: save version 81, each player's trades (null) and furniture built (empty), the furniture tunables'
+        // trades numbers and the workbench's price; no brain buys materials, enrols, builds or sells furniture, so the
+        // play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too: the save still hashes to
+        // BEFORE_CTL_1001).
+        const val SOLO_SEED_1_DAY_112 = "c149d9ec06586a0dbc6ec9c835a4ecdd6394000e70d3f4209bb8441f15a90060"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"
