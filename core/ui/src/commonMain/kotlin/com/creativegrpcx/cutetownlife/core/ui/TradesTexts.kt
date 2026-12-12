@@ -257,9 +257,12 @@ const val JEEP_STOP_NAME: String = "jeep stop"
 fun vehicleFixedNotice(kind: VehicleKind?, mechanic: String?, pay: Long): String =
     "${mechanic ?: "A player"} fixed your ${kind?.noun() ?: "vehicle"} at the $JEEP_STOP_NAME for ${pesos(pay)}."
 
-/** The REQUEST_EXPIRED notice for your own ask: "Nobody fixed your tricycle at the jeep stop." */
+/**
+ * The REQUEST_EXPIRED notice for a player's vehicle repair. It goes to the request's taker (the mechanic), never the
+ * owner: "The tricycle repair at the jeep stop ran out of days."
+ */
 fun mechanicAskExpired(kind: VehicleKind?): String =
-    "Nobody fixed your ${kind?.noun() ?: "vehicle"} at the $JEEP_STOP_NAME."
+    "The ${kind?.noun() ?: "vehicle"} repair at the $JEEP_STOP_NAME ran out of days."
 
 private fun article(name: String): String = if (name.first().lowercaseChar() in "aeiou") "an" else "a"
 

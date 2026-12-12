@@ -1,6 +1,9 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.sim.Balance
+import com.creativegrpcx.cutetownlife.core.sim.Notice
+import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
+import com.creativegrpcx.cutetownlife.core.sim.NoticeKind
 import com.creativegrpcx.cutetownlife.core.sim.Skill
 import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import kotlin.test.Test
@@ -85,6 +88,15 @@ class TradesTextsTest {
         assertEquals("Fixed Mara's tricycle: +₱250.", playerRepairDoneToast("Mara", VehicleKind.TRICYCLE, 250))
         assertEquals("Fix a player's tricycle", repairTitle("p9", "vehicle:TRICYCLE"))
         assertEquals("Tricycle", repairThingName("vehicle:TRICYCLE"))
+        // REQUEST_EXPIRED goes to the taker (the mechanic): worded for them, not as the owner's vehicle.
+        val expired = "The tricycle repair at the jeep stop ran out of days."
+        assertEquals(expired, mechanicAskExpired(VehicleKind.TRICYCLE))
+        assertEquals(
+            expired,
+            Notice(7, NoticeFrom.VILLAGE_HALL, NoticeKind.REQUEST_EXPIRED, listOf("p1", "vehicle:TRICYCLE", "stop"))
+                .text(),
+        )
+        assertTrue("your" !in expired)
         val lines = listOf(ASKED_PLAYER_BUTTON, MECHANIC_ASKED_TOAST) + kinds.flatMap {
             listOf(
                 playerRepairTitle("Abcdefghijklmnop", it),

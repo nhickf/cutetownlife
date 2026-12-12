@@ -237,6 +237,17 @@ class PlayerMechanicsTest {
     }
 
     @Test
+    fun aTakenRequestThatExpiresTellsTheTakerOnly() {
+        val night1 = taken.act("p1", Action.Sleep).act("p2", Action.Sleep)
+        val night2 = night1.act("p1", Action.Sleep).act("p2", Action.Sleep)
+        assertNull(night2.mechanicAsked("p1", tri), "down the night of day 6")
+        val notice = night2.p("p2").inbox.single { it.kind == NoticeKind.REQUEST_EXPIRED }
+        assertEquals(NoticeFrom.VILLAGE_HALL, notice.from)
+        assertEquals(listOf("p1", vehicleRepairId(tri)), notice.args.take(2))
+        assertTrue(night2.p("p1").inbox.none { it.kind == NoticeKind.REQUEST_EXPIRED }, "the owner gets none")
+    }
+
+    @Test
     fun villagersRepairsAreUnchanged() {
         val radio = Request(1, RequestKind.REPAIR, "mel", "radio", 0, 450, 5, 6, place = "Eatery")
         assertNull(radio.fromPlayer)

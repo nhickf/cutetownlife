@@ -289,7 +289,7 @@ private fun birthdayTomorrow(args: List<String>): String {
 /** "Mel found her tomatoes elsewhere." (CTL-865; CTL-866 puts it on screen). */
 private fun requestExpired(args: List<String>): String {
     val id = args.arg(0)
-    // CTL-1021: nobody fixed your vehicle (the second arg is "vehicle:<KIND>").
+    // CTL-1021: a player's vehicle repair the taker didn't finish (the second arg is "vehicle:<KIND>").
     vehicleOfRepair(args.arg(1))?.let { return mechanicAskExpired(it) }
     val name = Villagers.byId(id)?.name ?: id
     // A fix request (CTL-891): no item, the fix spot third. "Rudy found someone else to fix the market roof."
