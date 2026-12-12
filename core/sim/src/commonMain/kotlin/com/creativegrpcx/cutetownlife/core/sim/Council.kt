@@ -54,6 +54,14 @@ sealed interface Change {
     @Serializable
     @SerialName("treasurer")
     data class Treasurer(val holder: Holder) : Change
+
+    /**
+     * The franchise cap [on] or off the night it passes (CTL-1025, [GameState.franchiseCap]): with it on, traffic ends
+     * and no franchise is sold past [GrowingPainsTunables.franchiseCap].
+     */
+    @Serializable
+    @SerialName("franchiseCap")
+    data class CapFranchises(val on: Boolean) : Change
 }
 
 /**
@@ -154,6 +162,10 @@ fun GameState.proposeRefusal(player: Player, change: Change): Rejection? {
         change is Change.Treasurer && !treasurerEligible(change.holder) ->
             Rejection.NotEligible(change.holder, g.treasurerMinReputation)
 
+        change is Change.CapFranchises && !painsActive() -> Rejection.NoGrowingPains
+
+        change is Change.CapFranchises && change.on == franchiseCap -> Rejection.CapUnchanged(change.on)
+
         else -> null
     }
 }
@@ -199,10 +211,12 @@ internal fun GameState.councilVote(actor: String, proposalId: Int, yes: Boolean)
  * the village's mood: a project yes while [GameState.prosperity] is at least [GovernmentTunables.aiYesProsperity], a
  * raise yes while the Village Fund holds less than [GovernmentTunables.aiRaiseBelowFund], a cut yes while it holds at
  * least that; a fiesta budget raise yes while the fund holds at least [GovernmentTunables.aiRaiseBelowFund], a cut yes
- * while it holds less (CTL-947); a Treasurer always yes (the Chief's pick). Yes at least no passes. A passed rate
+ * while it holds less (CTL-947); a Treasurer always yes (the Chief's pick); the franchise cap yes while [traffic] runs,
+ * lifting it yes while traffic wouldn't come back ([trafficWithoutCap] false) (CTL-1025). Yes at least no passes. A passed rate
  * becomes [GameState.pendingRates] and the proposing player's reputation moves [GovernmentTunables.rateReputationPerStep] a step (down for a raise, up for a cut, never below 0); a
  * passed project becomes [GameState.chosenProject], a rejected one is added to [GameState.skippedOnce]; a passed fiesta
- * budget becomes [GameState.fiestaBudget] and a passed Treasurer takes [Offices.treasurer] at once (CTL-947). Null
+ * budget becomes [GameState.fiestaBudget] and a passed Treasurer takes [Offices.treasurer] at once (CTL-947); a passed
+ * cap sets [GameState.franchiseCap] at once, so tonight's growing pains see it (CTL-1025). Null
  * result when nothing closes.
  */
 internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
@@ -233,6 +247,9 @@ internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
                 }
 
                 is Change.Treasurer -> true
+
+                // CTL-1025: the cap yes while traffic runs; lifting it yes once it isn't needed.
+                is Change.CapFranchises -> if (change.on) traffic() else !trafficWithoutCap()
             }
         }
         when (vote) {
@@ -264,6 +281,8 @@ internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
         is Change.FiestaBudget -> if (passed) state = state.copy(fiestaBudget = change.pesos)
 
         is Change.Treasurer -> if (passed) state = state.copy(offices = state.offices.copy(treasurer = change.holder))
+
+        is Change.CapFranchises -> if (passed) state = state.copy(franchiseCap = change.on)
     }
     return state to result
 }

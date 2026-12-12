@@ -246,7 +246,7 @@ class TownLevelsTest {
     fun levelsAndThePaceSurviveASave() {
         val state = world(population = 300, projects = townThree).act(Action.SetGrowthPace(GrowthPace.SLOW)).night()
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(86, SaveCodec.CURRENT_VERSION)
+        assertEquals(87, SaveCodec.CURRENT_VERSION)
     }
 
     @Test

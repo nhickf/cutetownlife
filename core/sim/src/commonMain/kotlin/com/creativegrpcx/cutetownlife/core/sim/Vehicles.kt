@@ -558,7 +558,8 @@ internal fun GameState.rideVehicle(actor: String, kind: VehicleKind?): Outcome {
 /**
  * A quarry trip's way ([Action.GoToQuarry], [Action.LeaveQuarry]) by [kind]: the minutes (its row's
  * [VehicleSpec.quarryMinutes], × [VehicleTunables.rainSlowPercent] for a rain-slowed one on a wet day (CTL-1022), or
- * walking pace when it is worn); or [Rejection.NoVehicle] without that kind, or
+ * walking pace when it is worn; × [GrowingPainsTunables.trafficPercent] for a motor vehicle in traffic, CTL-1025); or
+ * [Rejection.NoVehicle] without that kind, or
  * [Rejection.NeedsLicense] for a motor vehicle without a driver's license (CTL-1004), or [Rejection.Broken] for a
  * broken-down one (CTL-1005).
  */
@@ -572,7 +573,9 @@ internal fun GameState.tripBy(player: Player, kind: VehicleKind): Pair<Int, Reje
     val minutes = if (tunables.vehicleWorn(vehicle)) {
         tunables.mining.walkMinutes
     } else {
-        tunables.rainMinutes(kind, spec.quarryMinutes, wetToday)
+        // Traffic (CTL-1025) slows a motor vehicle; rain slows a bicycle or a kariton (CTL-1022).
+        val minutes = tunables.rainMinutes(kind, spec.quarryMinutes, wetToday)
+        if (tunables.isMotor(kind)) trafficMinutes(minutes) else minutes
     }
     return minutes to null
 }

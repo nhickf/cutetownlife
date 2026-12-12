@@ -41,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 86
+    const val CURRENT_VERSION = 87
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -130,7 +130,15 @@ object SaveCodec {
         83 to ::rainSlowed,
         84 to ::healthTechXp,
         85 to ::growingPains,
+        86 to ::traffic,
     )
+
+    /**
+     * Version 86 → 87: traffic and the franchise cap (CTL-1025). Nothing to migrate: [GameState.franchiseCap] off,
+     * [GameState.trafficSince] null and [GrowingPainsTunables.trafficCapNights] 7, which the defaults give; a City's
+     * traffic starts (with its notice) on its first night after loading.
+     */
+    internal fun traffic(state: JsonObject): JsonObject = state
 
     /**
      * Version 85 → 86: growing pains (CTL-1024). An older world's saved government tunables get the City projects

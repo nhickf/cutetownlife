@@ -173,7 +173,8 @@ fun GameState.placeInLine(playerId: String): Int? = terminal.line.indexOf(player
 
 /**
  * Why [Action.BuyFranchise] would be refused for [playerId], or null (CTL-1008): [Rejection.NotHere] at the quarry,
- * [Rejection.HallClosed] outside the Village Hall's hours, [Rejection.AlreadyFranchised], not enough cash.
+ * [Rejection.HallClosed] outside the Village Hall's hours, [Rejection.AlreadyFranchised], [Rejection.FranchisesCapped]
+ * while the council's cap is full (CTL-1025), not enough cash.
  */
 fun GameState.franchiseRefusal(playerId: String): Rejection? {
     val player = player(playerId)
@@ -183,6 +184,7 @@ fun GameState.franchiseRefusal(playerId: String): Rejection? {
         player.mining.atQuarry -> Rejection.NotHere(VILLAGE_HALL_PLACE)
         !g.hallOpen(player.clock) -> Rejection.HallClosed(g.hallOpens, g.hallCloses)
         player.franchise != null -> Rejection.AlreadyFranchised
+        franchisesCapped() -> Rejection.FranchisesCapped(tunables.government.town.pains.franchiseCap)
         player.cash < price -> Rejection.NotEnoughCash(needed = price, available = player.cash)
         else -> null
     }
@@ -260,7 +262,7 @@ internal fun GameState.takeRide(actor: String, id: String): Outcome {
     rideRefusal(actor, id)?.let { return reject(it) }
     val passenger = checkNotNull(passenger(id))
     val t = tunables
-    val outcome = spend(Cost(t.transport.rideMinutes, 0), actor) {
+    val outcome = spend(Cost(rideMinutes(), 0), actor) {
         it.copy(cash = it.cash + passenger.fare).flow(MoneyFlow.FARES_EARNED, passenger.fare)
             .gainXp(t, XpAction.DRIVE)
     }

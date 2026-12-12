@@ -16,6 +16,7 @@ import com.creativegrpcx.cutetownlife.core.sim.jeepney
 import com.creativegrpcx.cutetownlife.core.sim.jeepneyFare
 import com.creativegrpcx.cutetownlife.core.sim.jeepneyRiders
 import com.creativegrpcx.cutetownlife.core.sim.jeepneyTripAt
+import com.creativegrpcx.cutetownlife.core.sim.jeepneyTripMinutes
 import com.creativegrpcx.cutetownlife.core.sim.jeepneyTripRefusal
 import com.creativegrpcx.cutetownlife.core.sim.routeFranchisePrice
 import com.creativegrpcx.cutetownlife.core.sim.routeFranchiseRefusal
@@ -102,7 +103,7 @@ data class JeepneyTripCardUi(val hour: Int, val title: String)
 
 /** The trip card for the trip leaving at [hour] today. */
 internal fun GameState.jeepneyTripCard(hour: Int): JeepneyTripCardUi =
-    JeepneyTripCardUi(hour, jeepneyTripTitle(tunables.jeepney.jeepneyTripMinutes, jeepneyRiders(hour, JeepneyLeg.OUT)))
+    JeepneyTripCardUi(hour, jeepneyTripTitle(jeepneyTripMinutes(), jeepneyRiders(hour, JeepneyLeg.OUT)))
 
 /** The jeepney trips [player] drove one day (VM memory, CTL-1015): their [count] and the fares they took in. */
 data class JeepneyDay(val count: Int, val pesos: Long)

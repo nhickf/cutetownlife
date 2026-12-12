@@ -387,7 +387,7 @@ class TradesTest {
 
     @Test
     fun aVersion80SaveHasNobodyEnrolledNothingBuiltAndTheWorkbenchForSale() {
-        assertEquals(86, SaveCodec.CURRENT_VERSION)
+        assertEquals(87, SaveCodec.CURRENT_VERSION)
         val played = farmer().act(Action.Sleep)
         val root = Json.parseToJsonElement(SaveCodec.encode(played)).jsonObject
         val state = root.getValue("state").jsonObject

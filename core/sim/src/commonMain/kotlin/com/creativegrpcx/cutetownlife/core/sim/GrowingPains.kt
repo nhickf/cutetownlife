@@ -34,8 +34,10 @@ data class GrowingPainsTunables(
     val cleanUpXp: Int = 20,
     /** The council's quarry quota (CTL-1026): each player's kg a day at the quarry. */
     val quarryQuotaKg: Int = 60,
-    /** The council's franchise cap (CTL-1025): tricycle franchises in the world. */
+    /** The council's franchise cap (CTL-1025): franchises (tricycle and jeepney route) in the world. */
     val franchiseCap: Int = 3,
+    /** Traffic (CTL-1025): the nights it runs before the AI Chief puts the franchise cap to a council with a player. */
+    val trafficCapNights: Int = 7,
 )
 
 /** A growing pain (CTL-1024); [key] is its word in the [NoticeKind.GROWING_PAIN] notice. */
@@ -72,9 +74,52 @@ fun GameState.risingCosts(): Boolean = painsActive() && TownProject.AFFORDABLE_H
 fun GameState.risenCost(pesos: Long): Long =
     if (risingCosts()) roundDiv(pesos * tunables.government.town.pains.risingCostsPercent, 100) else pesos
 
-/** The growing pains running now (CTL-1024; traffic and pollution join with CTL-1025 and CTL-1026). */
+/**
+ * Traffic's count (CTL-1025): tricycle franchises and jeepney route franchises held, and the motor vehicles players own
+ * ([isMotor]: at hand, a spare of the fleet, or leased from another player; not one leased from Raf, nor one on order).
+ * A tricycle leased to another player counts once, with the lessee.
+ */
+fun GameState.trafficCount(): Int = players.sumOf { p ->
+    (if (p.franchise != null) 1 else 0) +
+        (if (p.routeFranchise != null) 1 else 0) +
+        p.vehicles.values.count { !it.fromShop && tunables.isMotor(it.kind) } +
+        p.fleet.count { tunables.isMotor(it.kind) }
+}
+
+/**
+ * True when traffic would run without the council's cap (CTL-1025): [painsActive], the new terminal not built and
+ * [trafficCount] at least [GrowingPainsTunables.trafficThreshold].
+ */
+fun GameState.trafficWithoutCap(): Boolean = painsActive() &&
+    TownProject.NEW_TERMINAL !in projects &&
+    trafficCount() >= tunables.government.town.pains.trafficThreshold
+
+/** True while traffic runs (CTL-1025): [trafficWithoutCap] and no franchise cap ([GameState.franchiseCap]). */
+fun GameState.traffic(): Boolean = !franchiseCap && trafficWithoutCap()
+
+/**
+ * [minutes] of a motor trip today (CTL-1025): × [GrowingPainsTunables.trafficPercent] rounded up while [traffic], else
+ * unchanged. Walking, bicycles and karitons go around it: callers pass only motor vehicles' minutes.
+ */
+fun GameState.trafficMinutes(minutes: Int): Int =
+    if (traffic()) (minutes * tunables.government.town.pains.trafficPercent + 99) / 100 else minutes
+
+/** A tricycle ride's minutes today (CTL-1025): [TransportTunables.rideMinutes], slowed by [traffic]. */
+fun GameState.rideMinutes(): Int = trafficMinutes(tunables.transport.rideMinutes)
+
+/** A jeepney round trip's minutes today (CTL-1025): [JeepneyTunables.jeepneyTripMinutes], slowed by [traffic]. */
+fun GameState.jeepneyTripMinutes(): Int = trafficMinutes(tunables.jeepney.jeepneyTripMinutes)
+
+/** True when the franchise cap refuses a new franchise (CTL-1025): it is on, pains act, and the franchises are full. */
+fun GameState.franchisesCapped(): Boolean = franchiseCap &&
+    painsActive() &&
+    players.sumOf { (if (it.franchise != null) 1 else 0) + (if (it.routeFranchise != null) 1 else 0) } >=
+    tunables.government.town.pains.franchiseCap
+
+/** The growing pains running now (CTL-1024; traffic with CTL-1025, pollution with CTL-1026). */
 fun GameState.painsNow(): Set<GrowingPain> = buildSet {
     if (risingCosts()) add(GrowingPain.COSTS)
+    if (traffic()) add(GrowingPain.TRAFFIC)
 }
 
 /**
@@ -85,7 +130,14 @@ internal fun GameState.painsOvernight(): Pair<GameState, PainsNight?> {
     val now = painsNow()
     val started = GrowingPain.entries.filter { it in now && it !in painsRunning }
     val ended = GrowingPain.entries.filter { it !in now && it in painsRunning }
-    val state = if (now == painsRunning) this else copy(painsRunning = now)
+    val since = if (GrowingPain.TRAFFIC in now) trafficSince ?: date.day else null
+    val state = if (now == painsRunning &&
+        since == trafficSince
+    ) {
+        this
+    } else {
+        copy(painsRunning = now, trafficSince = since)
+    }
     if (now.isEmpty() && started.isEmpty() && ended.isEmpty()) return state to null
     return state to PainsNight(
         risingCosts = GrowingPain.COSTS in now,
@@ -94,6 +146,20 @@ internal fun GameState.painsOvernight(): Pair<GameState, PainsNight?> {
         started = started,
         ended = ended,
     )
+}
+
+/**
+ * The AI Chief puts the franchise cap to the council (CTL-1025) once traffic has run
+ * [GrowingPainsTunables.trafficCapNights] nights, with a player on the council (as it asks for projects, CTL-938) and no
+ * proposal open; the council votes tomorrow night. Else [this] (it asks again on a later night).
+ */
+internal fun GameState.aiChiefCapProposal(): GameState {
+    val since = trafficSince ?: return this
+    val chief = offices.chief as? Holder.Villager ?: return this
+    if (proposal != null || offices.council.none { it is Holder.Player } || !traffic()) return this
+    if (date.day - since < tunables.government.town.pains.trafficCapNights) return this
+    val open = Proposal(nextProposalId, Change.CapFranchises(on = true), by = chief.id, day = date.day + 1)
+    return copy(proposal = open, nextProposalId = nextProposalId + 1)
 }
 
 /**

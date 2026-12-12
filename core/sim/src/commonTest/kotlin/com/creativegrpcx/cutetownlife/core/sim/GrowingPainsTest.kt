@@ -276,7 +276,7 @@ class GrowingPainsTest {
     fun painsSurviveASaveAndAVersion85SaveMigrates() {
         val state = world().night()
         assertEquals(DecodeResult.Ok(state, SaveCodec.CURRENT_VERSION), SaveCodec.decode(SaveCodec.encode(state)))
-        assertEquals(86, SaveCodec.CURRENT_VERSION)
+        assertEquals(87, SaveCodec.CURRENT_VERSION)
         // A version 85 save: no City rows in the projects or the order, no pains numbers, nothing running.
         val fresh = world()
         val root = Json.parseToJsonElement(SaveCodec.encode(fresh)).jsonObject
