@@ -1592,7 +1592,11 @@ core/testing             ✓ fakes of core:data (FakeGameRepository on the real 
                            night autosaves, update() sets a test's state up; open() starts with the tutorial skipped
                            unless openTutorial says otherwise, newGame with a fresh one; saves, closes, failSaves;
                            FakeSavesRepository, testCard; CTL-877: playNeighbors = true plays the real brains each morning
-                           and fills neighborSteps, updateSteps sets them)
+                           and fills neighborSteps, updateSteps sets them). CTL-1035 (desktopMain): BrainPlayer(repository, role,
+                           style, seed), a core:ai GameTable over GameRepository.act (runBlocking): playDay (wake, the day,
+                           evening, bed; returns the nights sent), playDays(n, onNight), actedLastDay, refused. core:data's
+                           desktopTest PlayedYearTest plays each role's year (seed 7, 112 days to New Year's morning) on
+                           DefaultGameRepository over a FakeFileSystem SaveStore, reopening every 7 nights
 feature/setup            ✓ the title and the saves screens (D-201): TitleViewModel, SavesViewModel, TitleKey, SavesKey;
                            character creation (CTL-607, D-106): CreateKey(slot), CreateViewModel: name and village
                            (core:common's Names), the look from the atlas's creator (style and colour per option

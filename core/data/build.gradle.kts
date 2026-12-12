@@ -19,5 +19,10 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.okio.fakefilesystem)
         }
+        // CTL-1035: the played year drives the human with core:testing's BrainPlayer (core:testing's main depends on
+        // core:data's main only, so this is no cycle).
+        getByName("desktopTest").dependencies {
+            implementation(projects.core.testing)
+        }
     }
 }
