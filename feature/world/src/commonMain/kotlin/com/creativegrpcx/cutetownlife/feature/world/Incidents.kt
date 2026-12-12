@@ -25,6 +25,7 @@ import com.creativegrpcx.cutetownlife.core.sim.healerFee
 import com.creativegrpcx.cutetownlife.core.sim.kitchenRepairPrice
 import com.creativegrpcx.cutetownlife.core.sim.netWorth
 import com.creativegrpcx.cutetownlife.core.ui.FIRE_PREVENTION
+import com.creativegrpcx.cutetownlife.core.ui.POLICE_PATROL_LINE
 import com.creativegrpcx.cutetownlife.core.ui.SCORCHED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.THEFT_PREVENTION
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
@@ -44,13 +45,15 @@ import com.creativegrpcx.cutetownlife.core.ui.theftMorningLine
 
 /**
  * The morning card with the night's incidents first (CTL-960): a [theft]'s line and what keeps thieves away, then a
- * cold's line ([sick]), then a kitchen [fire]'s line and what stops fires (CTL-966), within the card's lines.
+ * cold's line ([sick]), then a kitchen [fire]'s line and what stops fires (CTL-966), then, the one morning after the
+ * Town is reached ([police], CTL-1033), that the police patrol the village now; within the card's lines.
  */
 internal fun MorningCard.withIncidents(
     theft: Theft?,
     sick: Sickness?,
     drama: DramaTunables,
     fire: Boolean = false,
+    police: Boolean = false,
 ): MorningCard {
     val lines = buildList {
         theft?.let {
@@ -62,6 +65,7 @@ internal fun MorningCard.withIncidents(
             add(fireMorningLine())
             add(FIRE_PREVENTION)
         }
+        if (police) add(POLICE_PATROL_LINE)
     }
     if (lines.isEmpty()) return this
     return copy(today = (lines + today).take(MORNING_LINES))

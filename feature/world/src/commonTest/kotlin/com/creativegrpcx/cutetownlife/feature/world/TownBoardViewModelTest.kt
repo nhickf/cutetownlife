@@ -10,6 +10,7 @@ import com.creativegrpcx.cutetownlife.core.sim.ProjectRun
 import com.creativegrpcx.cutetownlife.core.sim.Role
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
+import com.creativegrpcx.cutetownlife.core.sim.townLevel
 import com.creativegrpcx.cutetownlife.core.testing.FakeGameRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -174,7 +175,8 @@ class TownBoardViewModelTest {
         assertEquals(TownLevel.TOWN, engine.townLevel)
         val card = assertNotNull(world.ui.townLevelUp)
         assertTrue(card.title.startsWith("We're a Town!"), card.title)
-        assertEquals("New: Mayor Rosa, jobs at the restaurant and the repair shop,", card.lines.first())
+        assertEquals("New: Mayor Rosa, the police and the firefighters,", card.lines.first())
+        assertEquals("jobs at the restaurant, repair shop and barber shop; legacy projects.", card.lines[1])
         assertNotNull(world.ui.night)
         assertNotNull(world.ui.morning, "the morning card waits behind it")
         assertNull(world.ui.tip)
@@ -229,6 +231,39 @@ class TownBoardViewModelTest {
         assertTrue(board.rows.any { it.job == Job.RESTAURANT })
     }
 
+    @Test
+    fun theMorningAfterTheTownSaysThePolicePatrolOnce() = runTest {
+        val world = world()
+        readyForTown()
+        game.act(Action.Sleep)
+        assertNotNull(world.ui.townLevelUp)
+        val morning = assertNotNull(world.ui.morning)
+        assertTrue("The police patrol the village now." in morning.today, "${morning.today}")
+
+        // The next morning, still a Town: no police line again.
+        world.onAction(WorldAction.DismissNight)
+        world.onAction(WorldAction.DismissTownLevelUp)
+        game.update { s ->
+            s.copy(players = s.players.map { p -> if (p.human) p.copy(clock = Clock.at(21, 0)) else p })
+        }
+        game.act(Action.Sleep)
+        assertEquals(TownLevel.TOWN, engine.townLevel)
+        assertNull(world.ui.townLevelUp)
+        val next = assertNotNull(world.ui.morning)
+        assertFalse("The police patrol the village now." in next.today, "${next.today}")
+    }
+
+    @Test
+    fun noPoliceLineOnAVillageMorning() = runTest {
+        val world = world()
+        game.update { s ->
+            s.copy(players = s.players.map { p -> if (p.human) p.copy(clock = Clock.at(21, 0)) else p })
+        }
+        game.act(Action.Sleep)
+        val morning = assertNotNull(world.ui.morning)
+        assertFalse("The police patrol the village now." in morning.today, "${morning.today}")
+    }
+
     // ---- Mayor words --------------------------------------------------------------------------------------------------
 
     @Test
@@ -262,15 +297,19 @@ class TownBoardViewModelTest {
 
     @Test
     fun theTownJobsAreLockedBelowTownAndOpenFromIt() = runTest {
-        val locked = engine.jobsBoard(me).rows.filter { it.job == Job.RESTAURANT || it.job == Job.REPAIR_SHOP }
-        assertEquals(2, locked.size)
+        val locked = engine.jobsBoard(me).rows.filter { it.job.townLevel != null }
+        assertEquals(listOf(Job.RESTAURANT, Job.REPAIR_SHOP, Job.BARBER_SHOP), locked.map { it.job })
         locked.forEach {
             assertFalse(it.enabled)
             assertEquals("Opens at Town level", it.button)
         }
         assertEquals(listOf("11:00", "17:00"), locked.first { it.job == Job.RESTAURANT }.starts.map { it.time })
+        val barber = locked.first { it.job == Job.BARBER_SHOP }
+        assertEquals("Barber shop helper · Barber shop", "${barber.name} · ${barber.place}")
+        assertEquals(listOf("09:00", "14:00"), barber.starts.map { it.time })
         game.update { it.copy(townLevel = TownLevel.TOWN) }
-        val open = engine.jobsBoard(me).rows.filter { it.job == Job.RESTAURANT || it.job == Job.REPAIR_SHOP }
+        val open = engine.jobsBoard(me).rows.filter { it.job.townLevel != null }
+        assertEquals(3, open.size)
         open.forEach { assertTrue(it.button != "Opens at Town level", it.button) }
         assertTrue(engine.jobsBoard(me).rows.any { it.job == Job.PORTER }, "the side jobs stay")
     }

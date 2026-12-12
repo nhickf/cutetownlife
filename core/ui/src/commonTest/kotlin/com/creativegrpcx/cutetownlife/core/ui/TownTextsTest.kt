@@ -111,7 +111,14 @@ class TownTextsTest {
                 ) + townLevelUpNew(it, "Celine")
             } +
             GrowthPace.entries.flatMap { listOf(it.title(), it.line) } +
-            listOf(residentsLine(999, 1_000), TOP_LEVEL_LINE, PROJECT_NOT_STARTED, PROJECT_BUILT, GIVE_TO_FUND) +
+            listOf(
+                residentsLine(999, 1_000),
+                POLICE_PATROL_LINE,
+                TOP_LEVEL_LINE,
+                PROJECT_NOT_STARTED,
+                PROJECT_BUILT,
+                GIVE_TO_FUND,
+            ) +
             listOf(
                 TOWN_TAB,
                 LEGACY_TAB,
@@ -135,6 +142,16 @@ class TownTextsTest {
         assertEquals("We're a Town! 300 residents and three projects.", townLevelUpTitle(TownLevel.TOWN, 300))
         assertEquals("Normal pace: a Town in about two years.", GrowthPace.NORMAL.line)
         assertEquals("Opens at Town level", jobOpensAtLine(TownLevel.TOWN))
+    }
+
+    @Test
+    fun theTownsNewLinesNameTheBarberShopThePoliceAndTheFirefighters() {
+        val lines = townLevelUpNew(TownLevel.TOWN, "Sixteen letters!")
+        assertEquals(2, lines.size)
+        val all = lines.joinToString(" ")
+        listOf("Mayor Sixteen letters!", "barber shop", "police", "firefighters", "restaurant", "repair shop")
+            .forEach { assertTrue(it in all, "$it in $all") }
+        assertEquals("The police patrol the village now.", POLICE_PATROL_LINE)
     }
 }
 

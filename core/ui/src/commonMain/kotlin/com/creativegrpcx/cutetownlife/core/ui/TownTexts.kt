@@ -183,13 +183,16 @@ fun townLevelUpTitle(level: TownLevel, population: Int): String = when (level) {
     TownLevel.CITY -> "We're a City! ${count(population)} residents and three legacy projects."
 }
 
-/** The level-up card's "New:" line, naming the Mayor: "New: Mayor Rosa, jobs at the restaurant and the repair shop, ...". */
+/**
+ * The level-up card's "New:" lines, naming the Mayor: "New: Mayor Rosa, the police and the firefighters," then the
+ * jobs (the restaurant, the repair shop and the barber shop, CTL-1033) and the legacy projects.
+ */
 fun townLevelUpNew(level: TownLevel, mayor: String): List<String> = when (level) {
     TownLevel.VILLAGE -> emptyList()
 
     TownLevel.TOWN -> listOf(
-        "New: Mayor $mayor, jobs at the restaurant and the repair shop,",
-        "and the legacy projects.",
+        "New: Mayor $mayor, the police and the firefighters,",
+        "jobs at the restaurant, repair shop and barber shop; legacy projects.",
     )
 
     TownLevel.CITY -> listOf("New: room to grow, and Mayor $mayor runs a City.")
@@ -198,6 +201,9 @@ fun townLevelUpNew(level: TownLevel, mayor: String): List<String> = when (level)
 /** The level-up card's buttons. */
 const val SEE_WHAT_OPENED: String = "See what opened"
 const val OPEN_JOBS_BOARD: String = "Open the Jobs Board"
+
+/** The morning card's line the morning after the Town is reached (CTL-1033): the police halve thefts from now on. */
+const val POLICE_PATROL_LINE: String = "The police patrol the village now."
 
 /** A town job's card on the jobs board below its level: "Opens at Town level". */
 fun jobOpensAtLine(level: TownLevel): String = "Opens at ${level.title()} level"

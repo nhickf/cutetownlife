@@ -2612,6 +2612,8 @@ class WorldViewModel(
                                 night.players.firstOrNull { p -> p.playerId == morning.player.id }?.sick,
                                 morning.state.tunables.drama,
                                 fire = night.players.any { p -> p.playerId == morning.player.id && p.fire },
+                                // The Town reached last night: the police patrol now (CTL-1033), once, with the card.
+                                police = night.townLevelUp == TownLevel.TOWN && morning.player.human,
                             )
                             // The spouse married yesterday moved in overnight (CTL-904, D-1303).
                             .withMovedIn(
