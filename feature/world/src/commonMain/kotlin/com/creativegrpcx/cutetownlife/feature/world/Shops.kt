@@ -995,7 +995,7 @@ internal fun GameState.dailyIncome(player: Player): Long? {
 private val MoneyFlow.isOperating: Boolean
     get() = !isLoanPrincipal && this != MoneyFlow.UPGRADES && this != MoneyFlow.ANIMALS &&
         this != MoneyFlow.JOIN_GRANT && this != MoneyFlow.FURNITURE && this != MoneyFlow.JEWELRY &&
-        this != MoneyFlow.DONATION && this != MoneyFlow.VEHICLES
+        this != MoneyFlow.DONATION && this != MoneyFlow.VEHICLES && this != MoneyFlow.COURSES
 
 /** "≈ 12 days of income", rounded up; null without an income to measure. */
 internal fun daysOfIncome(price: Long, daily: Long?): String? {

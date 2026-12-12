@@ -18,7 +18,10 @@ data class FurnitureTunables(
         FurnitureKind.CHEST to 1_000,
         FurnitureKind.WARDROBE to 1_500,
         FurnitureKind.KITCHEN_COUNTER to 2_000,
+        FurnitureKind.WORKBENCH to 2_500,
     ),
+    /** The Trades numbers (CTL-1017): the course, building furniture, selling it, workbench repairs. */
+    val trades: TradesTunables = TradesTunables(),
 )
 
 /** A tile on a room's 16 px grid, from the map's top-left corner. */
@@ -123,6 +126,11 @@ data class Furnishings(
     val framing: List<FramedPhoto> = emptyList(),
     /** The number the next frame ordered takes ("frame-N"). */
     val nextFrame: Int = 1,
+    /**
+     * How many of the pieces owned (in the box or placed) the player built at a workbench, by kind (CTL-1017): they
+     * count in net worth at [TradesTunables.sellPercent] of their base price ([builtValue]), not as bought.
+     */
+    val built: Map<FurnitureKind, Int> = emptyMap(),
 ) {
     /** The room [placed] stands in. */
     val room: RoomGrid get() = HouseRooms.of(houseLevel)
@@ -193,11 +201,22 @@ data class Furnishings(
     fun bought(t: Tunables): Long {
         val starter = HouseRooms.starter(0).map { it.kind }
         val pieces = FurnitureKind.entries.filter { !it.onWall }.sumOf { kind ->
-            val count = (owned(kind) - starter.count { it == kind }).coerceAtLeast(0)
+            val count = (owned(kind) - starter.count { it == kind } - builtOwned(kind)).coerceAtLeast(0)
             count * (t.furnitureBasePrice(kind) ?: 0L)
         }
         return pieces + (framed + framing).sumOf { t.photos.framePesos(it.size) }
     }
+
+    /** The built pieces of [kind] still owned: [built], never more than [owned]. */
+    private fun builtOwned(kind: FurnitureKind): Int = (built[kind] ?: 0).coerceIn(0, owned(kind))
+
+    /**
+     * What the pieces built at a workbench are worth (CTL-1017): [TradesTunables.sellPercent] of each one's base price,
+     * rounded down; net worth adds it as it is (bought pieces go through [bought]).
+     */
+    fun builtValue(t: Tunables): Long = FurnitureKind.entries.sumOf { kind ->
+        builtOwned(kind) * (t.furnitureBasePrice(kind) ?: 0L)
+    } * t.furniture.trades.sellPercent / 100
 
     companion object {
         /** The starter bed and chest of house [level], nothing in the box (a new player's, or an older save's). */

@@ -1,5 +1,6 @@
 package com.creativegrpcx.cutetownlife.core.sim
 
+import com.creativegrpcx.cutetownlife.core.model.FurnitureKind
 import com.creativegrpcx.cutetownlife.core.model.GameDate
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
 import kotlinx.serialization.Serializable
@@ -40,7 +41,7 @@ sealed interface DecodeResult {
 
 /** Turns a [GameState] into save JSON and back, upgrading older saves through [MIGRATIONS]. */
 object SaveCodec {
-    const val CURRENT_VERSION = 80
+    const val CURRENT_VERSION = 81
 
     /** Keyed by the version a migration upgrades from. */
     val MIGRATIONS: Map<Int, SaveMigration> = mapOf(
@@ -123,7 +124,24 @@ object SaveCodec {
         77 to ::drivers,
         78 to ::leasingOut,
         79 to ::hauling,
+        80 to ::trades,
     )
+
+    /**
+     * Version 80 → 81: lumber, the Trades course and the workbench (CTL-1017). Nobody enrolled ([Player.trades] null),
+     * nothing built ([Furnishings.built] empty) and [TradesTunables] at its defaults, which the defaults give. A saved
+     * [FurnitureTunables.prices] gets the workbench's default price (saved prices kept).
+     */
+    internal fun trades(state: JsonObject): JsonObject {
+        val tunables = state["tunables"] as? JsonObject ?: return state
+        val furniture = tunables["furniture"] as? JsonObject ?: return state
+        val prices = furniture["prices"] as? JsonObject ?: return state
+        val workbench = FurnitureKind.WORKBENCH.name
+        if (workbench in prices) return state
+        val price = JsonPrimitive(FurnitureTunables().prices.getValue(FurnitureKind.WORKBENCH))
+        val newFurniture = furniture + ("prices" to JsonObject(prices + (workbench to price)))
+        return JsonObject(state + ("tunables" to JsonObject(tunables + ("furniture" to JsonObject(newFurniture)))))
+    }
 
     /**
      * Version 79 → 80: hauling deliveries (CTL-1014). No haul on the board (every saved request keeps its kind,

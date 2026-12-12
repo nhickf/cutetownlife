@@ -97,6 +97,7 @@ class FurnitureViewModelTest {
                 FurnitureKind.CHILD_BED, // CTL-915: ₱1,200
                 FurnitureKind.WARDROBE,
                 FurnitureKind.KITCHEN_COUNTER,
+                FurnitureKind.WORKBENCH, // CTL-1017: ₱2,500
             ).map { StoreItem.Furniture(it) },
             rows.map { it.item },
             "the bed isn't for sale",
@@ -114,8 +115,12 @@ class FurnitureViewModelTest {
         assertEquals("Storage chest", chest.name)
         assertEquals("2 × 1 · Owned 1", chest.line, "the starter chest counts")
         assertNull(chest.note, "it stands in the house, not in the box")
-        assertEquals("4 × 1 · Owned 0", rows.last().line)
-        assertEquals(pesos(2_000), rows.last().price)
+        val counter = rows.single { it.item == StoreItem.Furniture(FurnitureKind.KITCHEN_COUNTER) }
+        assertEquals("4 × 1 · Owned 0", counter.line)
+        assertEquals(pesos(2_000), counter.price)
+        // CTL-1017: the workbench is the dearest piece.
+        assertEquals("2 × 1 · Owned 0", rows.last().line)
+        assertEquals(pesos(2_500), rows.last().price)
     }
 
     @Test

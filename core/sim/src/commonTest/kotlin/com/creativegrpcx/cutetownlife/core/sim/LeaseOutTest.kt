@@ -336,7 +336,7 @@ class LeaseOutTest {
             .act("p1", Action.OfferLease(pesosPerDay = 250))
         val again = assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(state))).state
         assertEquals(state, again)
-        assertEquals(80, SaveCodec.CURRENT_VERSION)
+        assertEquals(81, SaveCodec.CURRENT_VERSION)
         // A version 78 save: none of it; it loads at the defaults.
         val plain = GameState.newFarmer(seed = 1)
         val v78 = SaveCodec.encode(plain).replace("\"version\":${SaveCodec.CURRENT_VERSION}", "\"version\":78")

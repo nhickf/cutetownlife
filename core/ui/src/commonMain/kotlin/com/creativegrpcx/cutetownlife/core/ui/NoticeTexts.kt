@@ -134,7 +134,13 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.VEHICLE_STORM ->
         vehicleStormNotice(StormStrength.entries.firstOrNull { it.name == args.arg(0) }, args.arg(1) == "true")
+
+    // CTL-1017: an unfinished Trades course ran out of days.
+    NoticeKind.COURSE_LAPSED -> COURSE_LAPSED_NOTICE
 }
+
+/** The COURSE_LAPSED notice (CTL-1017); CTL-1019's TradesTexts may reword it. */
+const val COURSE_LAPSED_NOTICE: String = "Your Trades course lapsed. Enrol again at the Village Hall."
 
 /**
  * "Players asked to recall the Chief. Vote by Rainy 20." (CTL-947; CTL-948 words the card). Args: the Chief's player id,

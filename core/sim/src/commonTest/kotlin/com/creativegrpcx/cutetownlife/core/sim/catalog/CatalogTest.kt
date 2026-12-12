@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.sim.catalog
 import com.creativegrpcx.cutetownlife.core.model.CropInfo
 import com.creativegrpcx.cutetownlife.core.model.Item
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.ANIMAL_PRODUCT
+import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CRAFTED
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.CROP
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.DISH
 import com.creativegrpcx.cutetownlife.core.model.ItemCategory.FISH
@@ -106,6 +107,9 @@ class CatalogTest {
         Item("silver_necklace", JEWELRY, PIECE, 1800, 0.03, null),
         Item("jade_charm", JEWELRY, PIECE, 1800, 0.05, null),
         Item("ruby_ring", JEWELRY, PIECE, 4500, 0.01, null),
+        // Sprint 28 (CTL-1017): Trades materials, bought at the Hardware Store, kept forever, never traded.
+        Item("lumber", CRAFTED, PIECE, 60, 3.0, null),
+        Item("spare_parts", CRAFTED, PIECE, 120, 0.2, null),
     )
 
     @Test

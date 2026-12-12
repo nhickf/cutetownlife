@@ -30,6 +30,7 @@ val FurnitureKind.label: String
         FurnitureKind.CHILD_BED -> "Child bed"
         FurnitureKind.PHOTO_FRAME_SMALL -> "Small photo frame"
         FurnitureKind.PHOTO_FRAME_LARGE -> "Large photo frame"
+        FurnitureKind.WORKBENCH -> "Workbench"
     }
 
 /** "2 × 1": a piece's footprint in tiles, wide × deep. */
@@ -49,6 +50,9 @@ internal val FurnitureKind.use: String?
 
         // CTL-908: standing by the pet bed reaches the pet (Pets.kt; hidden while the pet isn't home).
         FurnitureKind.PET_BED -> PET
+
+        // CTL-1017: a placed workbench (CTL-1019 gives it its verb).
+        FurnitureKind.WORKBENCH -> "workbench"
 
         else -> null
     }

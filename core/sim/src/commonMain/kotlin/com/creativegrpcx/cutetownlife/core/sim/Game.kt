@@ -490,6 +490,8 @@ data class Player(
     val fleet: List<Vehicle> = emptyList(),
     /** The player's tricycles leased to other players (CTL-1013, [LeasedOutTricycle]); still the owner's. */
     val leasedOut: List<LeasedOutTricycle> = emptyList(),
+    /** The player's Trades course (CTL-1017, [Action.EnrolCourse]); null: never enrolled, or the course lapsed. */
+    val trades: TradesCourse? = null,
     /**
      * After a scandal's hearing (CTL-958): through this day ([GameDate.day]) the player's stall buyers are
      * [DramaTunables.scandalDemandPercent] of normal ([scandalBuyerPercent]); null: no scandal.
@@ -601,9 +603,12 @@ sealed interface Action {
     @Serializable
     data class BuyUpgrade(val upgrade: Upgrade) : Action
 
-    /** Repair [tool] at the Hardware Store, back to full condition. */
+    /**
+     * Repair [tool] at the Hardware Store, back to full condition; [atWorkbench]: at the player's own placed workbench by
+     * a Trades-certified player for half the price (CTL-1017, [repairToolAtWorkbench]).
+     */
     @Serializable
-    data class RepairTool(val tool: Tool) : Action
+    data class RepairTool(val tool: Tool, val atWorkbench: Boolean = false) : Action
 
     /** Harvest the growing crop on [plot] early, for part of its yield, while a typhoon is announced. */
     @Serializable
@@ -1476,6 +1481,26 @@ sealed interface Action {
      */
     @Serializable
     data class Retire(val childId: String) : Action
+
+    /** Buys [amount] of the material [itemId] (lumber, spare parts) at the Hardware Store (CTL-1017, [buyMaterial]). */
+    @Serializable
+    data class BuyMaterial(val itemId: String, val amount: Long) : Action
+
+    /** Enrols on the Trades course at the Village Hall, paying its fee now (CTL-1017, [enrolCourse]). */
+    @Serializable
+    data object EnrolCourse : Action
+
+    /** Attends today's Trades class at the Village Hall, 18:00 to 18:30 (CTL-1017, [attendClass]). */
+    @Serializable
+    data object AttendClass : Action
+
+    /** Builds one [kind] at the placed workbench into the furniture box (CTL-1017, [buildFurniture]). */
+    @Serializable
+    data class BuildFurniture(val kind: FurnitureKind) : Action
+
+    /** Sells one [kind] from the furniture box to the Hardware Store (CTL-1017, [sellFurniture]). */
+    @Serializable
+    data class SellFurniture(val kind: FurnitureKind) : Action
 }
 
 /** Why [reduce] refused an action. The state is unchanged when one is returned. */
@@ -2770,6 +2795,38 @@ sealed interface Rejection {
     /** At most [max] council votes a ballot (CTL-936). */
     @Serializable
     data class TooManyVotes(val max: Int) : Rejection
+
+    /** Not on the Trades course (CTL-1017). */
+    @Serializable
+    data object NotEnrolled : Rejection
+
+    /** On the Trades course already (CTL-1017). */
+    @Serializable
+    data object AlreadyEnrolled : Rejection
+
+    /** The Trades course is done: the player is certified (CTL-1017). */
+    @Serializable
+    data object AlreadyCertified : Rejection
+
+    /** A Trades class was attended today: one a day (CTL-1017). */
+    @Serializable
+    data object ClassToday : Rejection
+
+    /** No class lets players in now; the next starts at [next], today or [tomorrow] (CTL-1017). */
+    @Serializable
+    data class NoClassNow(val next: Clock, val tomorrow: Boolean) : Rejection
+
+    /** No workbench placed in the house (one in the box doesn't count; CTL-1017). */
+    @Serializable
+    data object NoWorkbench : Rejection
+
+    /** Only a Trades-certified player may do this (CTL-1017). */
+    @Serializable
+    data object NotCertified : Rejection
+
+    /** The Hardware Store doesn't buy [kind] (the bed, a crib, a frame or the last chest; CTL-1017). */
+    @Serializable
+    data class CantSell(val kind: FurnitureKind) : Rejection
 }
 
 /**
@@ -2905,7 +2962,11 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.BuyUpgrade -> state.buyUpgrade(actor, action.upgrade)
 
-        is Action.RepairTool -> state.repairTool(actor, action.tool)
+        is Action.RepairTool -> if (action.atWorkbench) {
+            state.repairToolAtWorkbench(actor, action.tool)
+        } else {
+            state.repairTool(actor, action.tool)
+        }
 
         is Action.BuyWholesale -> state.buyWholesale(actor, action.itemId, action.quantity)
 
@@ -3226,6 +3287,16 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.ChooseFuture -> state.chooseFuture(actor, action.childId, action.future)
 
         is Action.Retire -> state.retire(actor, action.childId)
+
+        is Action.BuyMaterial -> state.buyMaterial(actor, action.itemId, action.amount)
+
+        Action.EnrolCourse -> state.enrolCourse(actor)
+
+        Action.AttendClass -> state.attendClass(actor)
+
+        is Action.BuildFurniture -> state.buildFurniture(actor, action.kind)
+
+        is Action.SellFurniture -> state.sellFurniture(actor, action.kind)
 
         is Action.Pay -> Outcome(state.updatePlayer(actor) { it.paid(action.amount) })
     }
