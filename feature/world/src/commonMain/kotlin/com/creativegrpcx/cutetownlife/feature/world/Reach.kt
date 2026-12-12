@@ -6,6 +6,7 @@ import com.creativegrpcx.cutetownlife.core.render.Interactable
 import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Tile
 import com.creativegrpcx.cutetownlife.core.render.TiledMap
+import com.creativegrpcx.cutetownlife.core.ui.CLEAN_UP_VERB
 
 /** From this time the house door offers Sleep instead of Enter (CTL-506). */
 val SLEEP_AT_DOOR_FROM: Clock = Clock.at(18, 0)
@@ -98,6 +99,9 @@ enum class Verb(val label: String) {
 
     /** A free festival stall slot on the plaza: the rent confirm (CTL-927). Your own slot is [Stall]. */
     Rent("Rent"),
+
+    /** The river's clean-up spot while it is polluted (CTL-1027). */
+    CleanUp(CLEAN_UP_VERB),
 
     /** The search spot of a lost thing you took a request for (CTL-960). */
     Search("Search"),
@@ -214,6 +218,7 @@ private fun verbOf(kind: String): Verb = when (kind) {
     FESTIVAL_STALL -> Verb.Rent
     FIX -> Verb.Fix
     SEARCH -> Verb.Search
+    CLEAN_UP -> Verb.CleanUp
     REPAIR -> Verb.Repair
     HAUL -> Verb.Load
     PET -> Verb.Pet

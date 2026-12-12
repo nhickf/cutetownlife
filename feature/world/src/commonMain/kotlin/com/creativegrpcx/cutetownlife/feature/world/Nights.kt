@@ -254,7 +254,7 @@ internal fun nightSheet(
             // CTL-968: the posts' guards tonight.
             SummaryLine(WATCH_ON_DUTY_LINE).takeIf { summary.watchOnDuty },
             SummaryLine(HEALTH_DESK_OPEN_LINE).takeIf { summary.healthDeskOpen },
-        ),
+        ) + nightPainLines(summary.pains?.started.orEmpty(), summary.pains?.ended.orEmpty()),
     )
 }
 

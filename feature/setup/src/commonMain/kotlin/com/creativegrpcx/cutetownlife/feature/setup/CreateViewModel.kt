@@ -68,6 +68,8 @@ data class CreateUiState(
     val politics: Politics = Politics.DRAMA,
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
     val growthPace: GrowthPace = GrowthPace.NORMAL,
+    /** CTL-1027: growing pains at City level; on by default. */
+    val growingPains: Boolean = true,
     val busy: Boolean = false,
     /** CTL-988: making a character in a joined world: no village name, pet or world rules. */
     val joining: Boolean = false,
@@ -119,6 +121,9 @@ sealed interface CreateAction {
 
     /** The World row's Growth pace chip (CTL-996). */
     data class SetGrowthPace(val pace: GrowthPace) : CreateAction
+
+    /** The World row's Growing pains chip (CTL-1027). */
+    data class SetGrowingPains(val on: Boolean) : CreateAction
 
     /** The next ([step] 1) or previous (-1) style in [family], wrapping round. */
     data class StepStyle(val family: String, val step: Int) : CreateAction
@@ -178,6 +183,8 @@ class CreateViewModel(
             is CreateAction.SetIncidents -> local.update { it.copy(incidents = action.incidents) }
 
             is CreateAction.SetGrowthPace -> local.update { it.copy(growthPace = action.pace) }
+
+            is CreateAction.SetGrowingPains -> local.update { it.copy(growingPains = action.on) }
 
             is CreateAction.StepStyle -> local.update {
                 it.copy(choices = stepCreatorStyle(it.creator, it.choices, action.family, action.step))
@@ -246,6 +253,7 @@ class CreateViewModel(
                 politics = ui.politics,
                 incidents = ui.incidents,
                 growthPace = ui.growthPace,
+                growingPains = ui.growingPains,
             )
             val result = game.newGame(slot, setup)
             local.update {
@@ -277,6 +285,7 @@ class CreateViewModel(
         val politics: Politics = Politics.DRAMA,
         val incidents: IncidentLevel = IncidentLevel.NORMAL,
         val growthPace: GrowthPace = GrowthPace.NORMAL,
+        val growingPains: Boolean = true,
         val creator: List<CreatorFamily> = emptyList(),
         val choices: List<LookOption> = emptyList(),
         val fallbackLook: List<String> = emptyList(),
@@ -303,6 +312,7 @@ class CreateViewModel(
             politics = politics,
             incidents = incidents,
             growthPace = growthPace,
+            growingPains = growingPains,
             petNameError = if (pet != PetChoice.NONE && petNameTouched) {
                 Names.problem(petName)?.message("pet name")
             } else {

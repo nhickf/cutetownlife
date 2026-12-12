@@ -7,6 +7,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Change
 import com.creativegrpcx.cutetownlife.core.sim.CouncilResult
 import com.creativegrpcx.cutetownlife.core.sim.EconomyEventKind
 import com.creativegrpcx.cutetownlife.core.sim.GameState
+import com.creativegrpcx.cutetownlife.core.sim.GrowingPain
 import com.creativegrpcx.cutetownlife.core.sim.Holder
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
@@ -21,6 +22,7 @@ import com.creativegrpcx.cutetownlife.core.sim.TownLevel
 import com.creativegrpcx.cutetownlife.core.sim.TownProject
 import com.creativegrpcx.cutetownlife.core.sim.calendarEvents
 import com.creativegrpcx.cutetownlife.core.sim.inflated
+import com.creativegrpcx.cutetownlife.core.sim.polluted
 import com.creativegrpcx.cutetownlife.core.sim.projectCost
 import com.creativegrpcx.cutetownlife.core.sim.projectOpen
 import com.creativegrpcx.cutetownlife.core.sim.proposeRefusal
@@ -29,17 +31,28 @@ import com.creativegrpcx.cutetownlife.core.sim.rateNow
 import com.creativegrpcx.cutetownlife.core.sim.rateSeasonEstimate
 import com.creativegrpcx.cutetownlife.core.sim.skimPesos
 import com.creativegrpcx.cutetownlife.core.sim.skimRefusal
+import com.creativegrpcx.cutetownlife.core.sim.traffic
 import com.creativegrpcx.cutetownlife.core.sim.treasurerEligible
+import com.creativegrpcx.cutetownlife.core.ui.FRANCHISE_CAP_ROW
 import com.creativegrpcx.cutetownlife.core.ui.KEEP_IT_CLEAN
+import com.creativegrpcx.cutetownlife.core.ui.PAINS_ONLY_AT_CITY
 import com.creativegrpcx.cutetownlife.core.ui.PROJECT_FUNDS_ROW
+import com.creativegrpcx.cutetownlife.core.ui.QUARRY_QUOTA_FIXES
+import com.creativegrpcx.cutetownlife.core.ui.QUARRY_QUOTA_ROW
 import com.creativegrpcx.cutetownlife.core.ui.chiefTitle
 import com.creativegrpcx.cutetownlife.core.ui.councilResultLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
 import com.creativegrpcx.cutetownlife.core.ui.fiestaBudgetLine
 import com.creativegrpcx.cutetownlife.core.ui.fiestaBuyersLine
 import com.creativegrpcx.cutetownlife.core.ui.fiestaNotes
+import com.creativegrpcx.cutetownlife.core.ui.franchiseCapFixes
+import com.creativegrpcx.cutetownlife.core.ui.franchiseCapLine
+import com.creativegrpcx.cutetownlife.core.ui.growingPainsTitle
 import com.creativegrpcx.cutetownlife.core.ui.nextFestivalLine
+import com.creativegrpcx.cutetownlife.core.ui.onOffLine
+import com.creativegrpcx.cutetownlife.core.ui.painNowLine
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.quarryQuotaLine
 import com.creativegrpcx.cutetownlife.core.ui.skimButton
 import com.creativegrpcx.cutetownlife.core.ui.skimCardLines
 import com.creativegrpcx.cutetownlife.core.ui.subject
@@ -91,7 +104,7 @@ internal val ProjectSize.title: String
     }
 
 /** Which page of the desk is open: the rows, a rate, the next project, the fiesta budget or the Treasurer (CTL-948). */
-enum class DeskPage { Home, Rate, Project, Fiesta, Treasurer, Skim }
+enum class DeskPage { Home, Rate, Project, Fiesta, Treasurer, Skim, Franchise, Quota }
 
 /**
  * What the desk remembers while it is open (VM memory, not saved): the [page], the [rate] being set and its [percent]
@@ -135,6 +148,18 @@ data class FiestaSheetUi(
  * it only closes the card) and **Skim ₱1,500** ([skim], Disabled with why from the engine's skimRefusal).
  */
 data class SkimSheetUi(val lines: List<String>, val keep: OfficeButton, val skim: OfficeButton)
+
+/**
+ * A growing pains switch's page (CTL-1027): [change] ("Off → On"), what it [does], the pain it [fixes], whether the pain
+ * runs now ([now]), and [send].
+ */
+data class PainSwitchSheetUi(
+    val change: String,
+    val does: String,
+    val fixes: String,
+    val now: String,
+    val send: OfficeButton,
+)
 
 /** Someone who may be named Treasurer: the [holder], [name], [detail] (a villager's role, a player's reputation). */
 data class TreasurerPickRow(val holder: Holder, val name: String, val detail: String, val selected: Boolean)
@@ -198,6 +223,9 @@ data class ChiefDeskUi(
     val fiesta: FiestaSheetUi? = null,
     val treasurer: TreasurerSheetUi? = null,
     val skim: SkimSheetUi? = null,
+    /** CTL-1027: the franchise cap's and the quarry quota's pages. */
+    val franchise: PainSwitchSheetUi? = null,
+    val quota: PainSwitchSheetUi? = null,
     /** CTL-996: the desk's name, "Chief's desk" or "Mayor's desk" from Town. */
     val title: String = CHIEF_DESK_TITLE,
 )
@@ -258,8 +286,18 @@ internal fun GameState.deskWhy(refusal: Rejection): String {
 
         is Rejection.NotEligible -> "Needs reputation ${refusal.minReputation}"
 
+        Rejection.NoGrowingPains -> PAINS_ONLY_AT_CITY
+
+        is Rejection.CapUnchanged, is Rejection.QuotaUnchanged -> "Already ${growingPainsTitle(refusal.isOn())}"
+
         else -> refusal.message()
     }
+}
+
+private fun Rejection.isOn(): Boolean = when (this) {
+    is Rejection.CapUnchanged -> on
+    is Rejection.QuotaUnchanged -> on
+    else -> false
 }
 
 /** "At most ±20%": the band's widest step from the default. */
@@ -351,7 +389,7 @@ fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
     val rows = listOf(DeskRowUi(DeskPage.Project, null, "Next project", nextProjectLine())) +
         Rate.entries.map { DeskRowUi(DeskPage.Rate, it, it.title, rateValue(it)) } +
         DeskRowUi(DeskPage.Fiesta, null, FIESTA_BUDGET, "${pesos(fiestaBudget)} a festival") +
-        DeskRowUi(DeskPage.Treasurer, null, TREASURER, treasurerName(offices.treasurer)) + skimRow
+        DeskRowUi(DeskPage.Treasurer, null, TREASURER, treasurerName(offices.treasurer)) + painRows() + skimRow
     return ChiefDeskUi(
         page = view.page,
         fund = "Village Fund ${pesos(villageFund)}",
@@ -362,7 +400,46 @@ fun GameState.chiefDesk(player: Player, view: ChiefDeskView): ChiefDeskUi {
         fiesta = fiestaSheet(player, view.budget).takeIf { view.page == DeskPage.Fiesta },
         treasurer = treasurerSheet(player, view.treasurer).takeIf { view.page == DeskPage.Treasurer },
         skim = skimSheet(player).takeIf { view.page == DeskPage.Skim && skimRowShown(player) },
+        franchise = franchiseSheet(player).takeIf { view.page == DeskPage.Franchise && townLevel == TownLevel.CITY },
+        quota = quotaSheet(player).takeIf { view.page == DeskPage.Quota && townLevel == TownLevel.CITY },
         title = chiefDeskTitle(townLevel),
+    )
+}
+
+/** The franchise cap's and the quarry quota's rows, at City only (CTL-1027). */
+private fun GameState.painRows(): List<DeskRowUi> = if (townLevel != TownLevel.CITY) {
+    emptyList()
+} else {
+    listOf(
+        DeskRowUi(DeskPage.Franchise, null, FRANCHISE_CAP_ROW, growingPainsTitle(franchiseCap)),
+        DeskRowUi(DeskPage.Quota, null, QUARRY_QUOTA_ROW, growingPainsTitle(quarryQuota)),
+    )
+}
+
+private fun GameState.painSend(player: Player, change: Change): OfficeButton {
+    val refusal = proposeRefusal(player, change)
+    return OfficeButton(SEND_TO_COUNCIL, refusal == null, refusal?.let { deskWhy(it) })
+}
+
+private fun GameState.franchiseSheet(player: Player): PainSwitchSheetUi {
+    val pains = tunables.government.town.pains
+    return PainSwitchSheetUi(
+        change = onOffLine(franchiseCap, !franchiseCap),
+        does = franchiseCapLine(pains.franchiseCap),
+        fixes = franchiseCapFixes(pains.trafficPercent),
+        now = painNowLine(GrowingPain.TRAFFIC, traffic()),
+        send = painSend(player, Change.CapFranchises(!franchiseCap)),
+    )
+}
+
+private fun GameState.quotaSheet(player: Player): PainSwitchSheetUi {
+    val pains = tunables.government.town.pains
+    return PainSwitchSheetUi(
+        change = onOffLine(quarryQuota, !quarryQuota),
+        does = quarryQuotaLine(pains.quarryQuotaKg),
+        fixes = QUARRY_QUOTA_FIXES,
+        now = painNowLine(GrowingPain.POLLUTION, polluted()),
+        send = painSend(player, Change.QuarryQuota(!quarryQuota)),
     )
 }
 
@@ -541,6 +618,10 @@ internal fun GameState.deskChange(view: ChiefDeskView): Change? = when (view.pag
     DeskPage.Fiesta -> Change.FiestaBudget(draftBudget(view.budget))
 
     DeskPage.Treasurer -> view.treasurer?.takeIf { it in treasurerChoices() }?.let { Change.Treasurer(it) }
+
+    DeskPage.Franchise -> Change.CapFranchises(!franchiseCap)
+
+    DeskPage.Quota -> Change.QuarryQuota(!quarryQuota)
 }
 
 /**

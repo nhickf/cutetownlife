@@ -35,6 +35,21 @@ class NewGameDramaTest {
     }
 
     @Test
+    fun aNewGameCarriesGrowingPainsAndSavesThem() = runTest {
+        val repository = repository()
+        repository.newGame(slot = 1)
+        assertEquals(true, assertNotNull(repository.game.value).state.tunables.government.town.pains.enabled)
+
+        val off = repository()
+        off.newGame(slot = 2, NewGame(growingPains = false))
+        assertEquals(false, assertNotNull(off.game.value).state.tunables.government.town.pains.enabled)
+
+        val again = repository()
+        again.open(2)
+        assertEquals(false, assertNotNull(again.game.value).state.tunables.government.town.pains.enabled)
+    }
+
+    @Test
     fun aNewGameCarriesTheChosenSettingsAndSavesThem() = runTest {
         val repository = repository()
         repository.newGame(slot = 1, NewGame(politics = Politics.CLEAN, incidents = IncidentLevel.OFF))

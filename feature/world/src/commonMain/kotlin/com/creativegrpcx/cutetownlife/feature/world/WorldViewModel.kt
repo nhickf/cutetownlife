@@ -40,6 +40,7 @@ import com.creativegrpcx.cutetownlife.core.render.stepCreatorColour
 import com.creativegrpcx.cutetownlife.core.render.stepCreatorStyle
 import com.creativegrpcx.cutetownlife.core.sim.Action
 import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
+import com.creativegrpcx.cutetownlife.core.sim.CLEAN_UP_PLACE
 import com.creativegrpcx.cutetownlife.core.sim.CastTiming
 import com.creativegrpcx.cutetownlife.core.sim.Chore
 import com.creativegrpcx.cutetownlife.core.sim.CollectionSet
@@ -100,6 +101,7 @@ import com.creativegrpcx.cutetownlife.core.sim.carryGrams
 import com.creativegrpcx.cutetownlife.core.sim.cartOpen
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
 import com.creativegrpcx.cutetownlife.core.sim.catalog.ItemIds
+import com.creativegrpcx.cutetownlife.core.sim.cleanUpJoinsThisSeason
 import com.creativegrpcx.cutetownlife.core.sim.collectionEntries
 import com.creativegrpcx.cutetownlife.core.sim.collectionProgress
 import com.creativegrpcx.cutetownlife.core.sim.collectionSetOf
@@ -125,6 +127,7 @@ import com.creativegrpcx.cutetownlife.core.sim.passenger
 import com.creativegrpcx.cutetownlife.core.sim.photo
 import com.creativegrpcx.cutetownlife.core.sim.photoInUse
 import com.creativegrpcx.cutetownlife.core.sim.placementRefusal
+import com.creativegrpcx.cutetownlife.core.sim.polluted
 import com.creativegrpcx.cutetownlife.core.sim.proLicenseRefusal
 import com.creativegrpcx.cutetownlife.core.sim.refreshed
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
@@ -177,6 +180,7 @@ import com.creativegrpcx.cutetownlife.core.ui.boughtMaterialToast
 import com.creativegrpcx.cutetownlife.core.ui.builtToast
 import com.creativegrpcx.cutetownlife.core.ui.cantSellLine
 import com.creativegrpcx.cutetownlife.core.ui.classDoneToast
+import com.creativegrpcx.cutetownlife.core.ui.cleanUpToast
 import com.creativegrpcx.cutetownlife.core.ui.craftedToast
 import com.creativegrpcx.cutetownlife.core.ui.dayWeekLabel
 import com.creativegrpcx.cutetownlife.core.ui.driverGoneToast
@@ -1079,6 +1083,11 @@ sealed interface WorldAction {
 
     /** The desk's Treasurer row (CTL-948): its page. */
     data object OpenDeskTreasurer : WorldAction
+
+    /** The desk's Franchise cap and Quarry quota rows (CTL-1027). */
+    data object OpenDeskFranchise : WorldAction
+
+    data object OpenDeskQuota : WorldAction
 
     /** The desk's **Project funds** row (CTL-961): the skim card. */
     data object OpenDeskSkim : WorldAction
@@ -3224,6 +3233,10 @@ class WorldViewModel(
 
             WorldAction.OpenDeskSkim -> deskViewed { it.copy(page = DeskPage.Skim) }
 
+            WorldAction.OpenDeskFranchise -> deskViewed { it.copy(page = DeskPage.Franchise) }
+
+            WorldAction.OpenDeskQuota -> deskViewed { it.copy(page = DeskPage.Quota) }
+
             WorldAction.SkimProject -> skimProject()
 
             is WorldAction.StepDeskBudget -> stepDeskBudget(action.up)
@@ -4789,6 +4802,13 @@ class WorldViewModel(
         return world.findPlaces().mapNotNull { place -> places.placeTile(place)?.let { place to it } }.toMap()
     }
 
+    /** The river's clean-up tile while it is polluted (CTL-1027), on the village map only. */
+    private fun cleanUpTiles(world: GameState, map: TiledMap): Map<String, Tile> {
+        if (map.id != VILLAGE || !world.polluted()) return emptyMap()
+        val places = villagePlaces()?.takeIf { it.village === map } ?: return emptyMap()
+        return places.placeTile(CLEAN_UP_PLACE)?.let { mapOf(CLEAN_UP_PLACE to it) }.orEmpty()
+    }
+
     /** The spot tile of each place where the player took a repair request (CTL-1020), on the village map only. */
     private fun repairTiles(world: GameState, player: Player, map: TiledMap): Map<String, Tile> {
         if (map.id != VILLAGE) return emptyMap()
@@ -4838,6 +4858,13 @@ class WorldViewModel(
         // CTL-1016: on or beside the haul's tile, Load / Deliver wins over whatever else stands at the place.
         map.haulThings(haulTiles(running.state, map)).firstOrNull { it.beside(map, tile) }?.let { thing ->
             running.state.haulVerb(player, thing.haulSpot.orEmpty())?.let { return it.copy(interactable = thing) }
+        }
+        // CTL-1027: on or beside the river's clean-up tile, Clean up wins over the river's fishing spot.
+        map.cleanUpThings(cleanUpTiles(running.state, map)).firstOrNull { it.beside(map, tile) }?.let { spot ->
+            val nearest = inReach(map, tile, player.clock, hidden, people)
+            if (nearest == null || nearest.interactable?.fishingSpot != null) {
+                return running.state.cleanUpVerb(player).copy(interactable = spot)
+            }
         }
         inReach(map, tile, player.clock, hidden, people)?.let { near ->
             if (near.verb == Verb.Stall && player.stall == null) {
@@ -5005,6 +5032,8 @@ class WorldViewModel(
             Verb.Fix -> fixSpot(target)
 
             Verb.Search -> searchSpot(target)
+
+            Verb.CleanUp -> cleanUpSpot(target)
 
             Verb.Repair -> repairSpot(target)
 
@@ -5876,6 +5905,34 @@ class WorldViewModel(
                 toast(it.joinToString(" "), ToastType.Positive)
             }
             toast(findDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /**
+     * Clean up at the river (CTL-1027): JoinCleanUp(River); the sparkle plays on the spot, the XP floats and a toast
+     * "Thank you! The river is a little cleaner. 3 of 5 joined." (the turn that cleans it says so).
+     */
+    private fun cleanUpSpot(target: InReach) {
+        val thing = target.interactable ?: return
+        val tile = local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val joined = before.state.cleanUpJoinsThisSeason().size + 1
+            val needed = before.state.tunables.government.town.pains.cleanUpJoins
+            val outcome = game.act(Action.JoinCleanUp(CLEAN_UP_PLACE)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val fx = tile?.let { Fx(CLEAN_UP_FX, it) }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player), fx)) }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+            toast(cleanUpToast(joined, needed), ToastType.Positive)
         }
     }
 
@@ -7462,6 +7519,8 @@ class WorldViewModel(
             DeskPage.Project -> desk.project?.send
             DeskPage.Fiesta -> desk.fiesta?.send
             DeskPage.Treasurer -> desk.treasurer?.send
+            DeskPage.Franchise -> desk.franchise?.send
+            DeskPage.Quota -> desk.quota?.send
         } ?: return
         if (!button.enabled) {
             button.why?.let { toast(it, ToastType.Warning) }

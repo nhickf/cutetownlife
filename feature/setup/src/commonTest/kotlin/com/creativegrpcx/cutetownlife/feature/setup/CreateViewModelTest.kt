@@ -87,6 +87,18 @@ class CreateViewModelTest {
     }
 
     @Test
+    fun growingPainsStartOnAndAreChosenAndPassedToTheNewGame() = runTest {
+        val creator = creator()
+        assertEquals(true, creator.ui.growingPains)
+        creator.onAction(CreateAction.SetGrowingPains(false))
+        assertEquals(false, creator.ui.growingPains)
+        creator.onAction(CreateAction.SetName("Ana Cruz"))
+        creator.onAction(CreateAction.Create)
+        assertEquals(false, game.setups.single().growingPains)
+        assertEquals(false, game.game.value!!.state.tunables.government.town.pains.enabled)
+    }
+
+    @Test
     fun theNameMustBeOneToSixteenLettersAndSpaces() = runTest {
         val creator = creator()
         // Nothing typed yet: no error, but Create is off.

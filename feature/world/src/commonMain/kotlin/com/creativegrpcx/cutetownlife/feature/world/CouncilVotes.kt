@@ -14,6 +14,7 @@ import com.creativegrpcx.cutetownlife.core.ui.COUNCIL_VOTE_HEAD
 import com.creativegrpcx.cutetownlife.core.ui.RECALL_HEAD
 import com.creativegrpcx.cutetownlife.core.ui.councilVoteTodayLine
 import com.creativegrpcx.cutetownlife.core.ui.dayLabel
+import com.creativegrpcx.cutetownlife.core.ui.painReason
 import com.creativegrpcx.cutetownlife.core.ui.proposalLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedLine
 import com.creativegrpcx.cutetownlife.core.ui.recallChiefLine
@@ -48,13 +49,16 @@ private fun GameState.proposerName(proposal: Proposal): String =
     players.firstOrNull { it.id == proposal.by }?.name ?: Roster.byId(proposal.by)?.name ?: proposal.by
 
 /** The proposal's line ("Chief Rosa proposes the covered market: ₱40,000 from the Fund."). */
-private fun GameState.proposalText(proposal: Proposal): String = proposalLine(
-    proposal.change,
-    proposerName(proposal),
-    (proposal.change as? Change.NextProject)?.let { projectCost(it.project) },
-    treasurerOf(proposal.change),
-    townLevel,
-)
+private fun GameState.proposalText(proposal: Proposal): String = listOfNotNull(
+    proposalLine(
+        proposal.change,
+        proposerName(proposal),
+        (proposal.change as? Change.NextProject)?.let { projectCost(it.project) },
+        treasurerOf(proposal.change),
+        townLevel,
+    ),
+    proposal.change.painReason(),
+).joinToString(" ")
 
 /** Whether [player] holds a council seat. */
 internal fun GameState.isPlayerCouncilor(player: Player): Boolean = Holder.Player(player.id) in offices.council

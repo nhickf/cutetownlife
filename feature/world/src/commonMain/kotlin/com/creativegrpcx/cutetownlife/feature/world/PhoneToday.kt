@@ -35,6 +35,8 @@ internal fun GameState.villageToday(player: Player): List<String> {
         tradesClassLine(player)?.let(::add)
         // CTL-968: the post's shift while it is unworked today.
         postShiftToday(player)?.let(::add)
+        // CTL-1027: the river's clean-up drive while it is polluted.
+        cleanUpToday()?.let(::add)
         val open = openRequests().size
         if (open > 0) add(if (open == 1) "1 request on the board" else "$open requests on the board")
         val due = requestsTakenBy(player.id).count { it.dueDay == date.day }

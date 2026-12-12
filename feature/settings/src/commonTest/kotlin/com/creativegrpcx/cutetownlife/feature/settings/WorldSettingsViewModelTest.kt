@@ -115,6 +115,21 @@ class WorldSettingsViewModelTest {
     }
 
     @Test
+    fun togglingGrowingPainsSendsTheAction() = runTest {
+        val game = running()
+        val viewModel = viewModel(game, fromGame = true)
+        viewModel.state.test {
+            assertEquals(true, expectMostRecentItem().world?.growingPains)
+            viewModel.onAction(SettingsAction.SetGrowingPains(false))
+            assertEquals(false, game.game.value!!.state.tunables.government.town.pains.enabled)
+            assertEquals(false, expectMostRecentItem().world?.growingPains)
+            viewModel.onAction(SettingsAction.SetGrowingPains(true))
+            assertEquals(true, expectMostRecentItem().world?.growingPains)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun choosingIncidentsSendsTheActionAndKeepsPolitics() = runTest {
         val game = running()
         val viewModel = viewModel(game, fromGame = true)

@@ -113,9 +113,14 @@ internal class DefaultGameRepository(
         val start = GameState.newSolo(seed = seed, role = setup.role, pet = setup.pet, petName = setup.petName)
         val human = start.players.first { it.human }.id
         val drama = start.tunables.drama.copy(politics = setup.politics, incidents = setup.incidents)
+        val gov = start.tunables.government
+        val pains = gov.town.pains.copy(enabled = setup.growingPains)
         val state = start.copy(
             players = start.players.map { if (it.id == human) it.copy(name = setup.name) else it },
-            tunables = start.tunables.copy(drama = drama),
+            tunables = start.tunables.copy(
+                drama = drama,
+                government = gov.copy(town = gov.town.copy(pains = pains)),
+            ),
             growthPace = setup.growthPace,
         )
         start(slot, state, setup.villageName, playedBefore = 0, setup.look, TutorialProgress())

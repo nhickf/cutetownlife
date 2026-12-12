@@ -48,9 +48,12 @@ import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.IncidentLevel
 import com.creativegrpcx.cutetownlife.core.sim.PetChoice
 import com.creativegrpcx.cutetownlife.core.sim.Politics
+import com.creativegrpcx.cutetownlife.core.ui.GROWING_PAINS_LABEL
+import com.creativegrpcx.cutetownlife.core.ui.GROWING_PAINS_LINE
 import com.creativegrpcx.cutetownlife.core.ui.GROWTH_PACE_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.INCIDENTS_LABEL
 import com.creativegrpcx.cutetownlife.core.ui.POLITICS_LABEL
+import com.creativegrpcx.cutetownlife.core.ui.growingPainsTitle
 import com.creativegrpcx.cutetownlife.core.ui.line
 import com.creativegrpcx.cutetownlife.core.ui.title
 import org.koin.compose.koinInject
@@ -239,6 +242,16 @@ internal fun WorldRow(state: CreateUiState, onAction: (CreateAction) -> Unit, ga
             contentDescription = GROWTH_PACE_LABEL,
         )
         PixelText(state.growthPace.line, color = colors.textSecondary)
+        PixelText(GROWING_PAINS_LABEL)
+        SegmentedChoice(
+            options = listOf(true, false),
+            selected = state.growingPains,
+            onSelect = { onAction(CreateAction.SetGrowingPains(it)) },
+            label = { growingPainsTitle(it) },
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = GROWING_PAINS_LABEL,
+        )
+        PixelText(GROWING_PAINS_LINE, color = colors.textSecondary)
     }
 }
 

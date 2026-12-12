@@ -255,7 +255,7 @@ internal fun ContextButton(
                 Verb.Sleep -> "Icon/Moon"
                 Verb.Enter -> "Icon/Door"
                 Verb.Cook -> "Icon/Restaurant"
-                Verb.Fix, Verb.Repair -> "Icon/Repair"
+                Verb.Fix, Verb.Repair, Verb.CleanUp -> "Icon/Repair"
                 Verb.Search -> "Icon/Map"
                 else -> null
             }?.takeIf { it in atlas.sprites }

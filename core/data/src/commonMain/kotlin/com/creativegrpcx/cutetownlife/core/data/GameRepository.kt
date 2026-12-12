@@ -69,6 +69,8 @@ data class NewGame(
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
     /** How fast the village grows (CTL-995, [GameState.growthPace]); NORMAL by default. */
     val growthPace: GrowthPace = GrowthPace.NORMAL,
+    /** Growing pains at City level (CTL-1027, tunables.government.town.pains.enabled); on by default. */
+    val growingPains: Boolean = true,
 )
 
 /**
