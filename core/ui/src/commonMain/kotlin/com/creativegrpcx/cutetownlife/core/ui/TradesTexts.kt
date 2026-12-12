@@ -216,8 +216,8 @@ const val TRADES_TAG: String = "Trades"
 /** The context button's detail when the repair needs a higher level: "This repair needs Trades 2." */
 fun repairLevelLine(level: Int): String = "This repair needs ${tradesLevelLine(level)}."
 
-/** The context button's label without a spare part. */
-const val NEEDS_SPARE_PART: String = "Needs a spare part"
+/** The context button's label without a spare part (short to fit the circle; the detail says the rest). */
+const val NEEDS_SPARE_PART: String = "No part"
 
 /** Its detail. */
 const val NEEDS_SPARE_PART_LINE: String = "A repair takes 1 spare part. The Hardware Store sells them."

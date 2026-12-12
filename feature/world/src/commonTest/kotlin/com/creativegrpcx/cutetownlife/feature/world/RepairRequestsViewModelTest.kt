@@ -180,7 +180,7 @@ class RepairRequestsViewModelTest {
         assertEquals("This repair needs Trades 2.", engine.repairVerb(player, "Your farm")?.blocked?.detail)
 
         tradesperson(level = 2, parts = 0)
-        assertEquals("Needs a spare part", engine.repairVerb(player, "Your farm")?.blocked?.label)
+        assertEquals("No part", engine.repairVerb(player, "Your farm")?.blocked?.label)
 
         human { it.copy(inventory = it.inventory.add(ItemIds.SPARE_PARTS, 1, engine.date), stamina = 5) }
         assertEquals("Too tired", engine.repairVerb(player, "Your farm")?.blocked?.label)

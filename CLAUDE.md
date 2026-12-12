@@ -1995,7 +1995,10 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            The context button's label (CTL-875, Hud.kt, ContextLabelsTest): a word a line at the largest
                            of Micro 5 11..7 art px that fits the circle (contextLabelScale, core:designsystem's
                            TextStyle.shrunkTo); "Not yours" is a lock glyph (NOT_YOURS; the toast explains). The test
-                           measures every Verb, every Blocked("…") label in the sources and the held tools' names
+                           measures every Verb, every Blocked("…") label in the sources and the held tools' names;
+                           CTL-1020: Blocked(CONSTANT, …) labels too (resolved from feature:world's and core:ui's const vals),
+                           and the icon (Fix, Repair, Cook, Search, Sleep, Enter) shows only when the words fit under it
+                           (contextIconFits), else the words go alone
                            Map needs (CTL-911, desktopTest MapNeeds.kt, MapNeedsTest): what each map must hold, from the code's
                            constants (spawns of Haunt / Dest, nb-*, home-<id>, clerk*, the doors and their return spawns, `use`
                            objects with their keys, plots from cityPlotCap, quarry nodes from nodesPerDay, FixSpots, the places
@@ -2425,7 +2428,7 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            spare part · Trades 2", the Trades tag (`Icon/Repair`) beside the name, RequestCard.note NEEDS_TRADES_COURSE while
                            not certified; Take still works). A one-tile `repair` interactable (repairThings) at the place's tile
                            (NeighbourPlaces.placeTile) for each place where you took a REPAIR (repairPlaces) -> Verb.Repair (Icon/Repair;
-                           repairVerb: Disabled with repairRefusal's words Not certified / Trades 2 / Needs a spare part / Too tired / Too late;
+                           repairVerb: Disabled with repairRefusal's words Not certified / Trades 2 / No part / Too tired / Too late;
                            repairAt: the first repair there the engine accepts) -> FinishRequest(id, place), FX/Hammer, the pay float,
                            repairDoneToast; the Map app marks them (repairMarks, in fixMarks)
 feature/settings         ✓ the settings screen (CTL-815, D-207): SettingsKey(fromGame), SettingsViewModel, SettingsRoute

@@ -142,7 +142,7 @@ class RepairRequestsScreenshotTest {
         assertNull(ready.blocked)
         val noPart = certified(me, base, parts = 0)
         val blocked = assertNotNull(taken.with(noPart).repairVerb(noPart, "Plaza"))
-        assertEquals("Needs a spare part", blocked.blocked?.label)
+        assertEquals("No part", blocked.blocked?.label)
         val uncertified = assertNotNull(base.copy(requests = taken.requests).repairVerb(me, "Plaza"))
         assertEquals("Not certified", uncertified.blocked?.label)
         eachMode("repair-button") {

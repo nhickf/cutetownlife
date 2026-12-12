@@ -70,7 +70,7 @@ internal fun Request.repairLevel(): Int = repairThing(itemId)?.level ?: 1
 
 /**
  * The context button at a repair spot (CTL-1020): **Repair**, or Disabled with [repairRefusal]'s words: "Not
- * certified", "Trades 2", "Needs a spare part", "Too tired", "Too late". Null when [player] took no repair here.
+ * certified", "Trades 2", "No part", "Too tired", "Too late". Null when [player] took no repair here.
  */
 internal fun GameState.repairVerb(player: Player, place: String): InReach? {
     val request = repairAt(player, place) ?: return null
