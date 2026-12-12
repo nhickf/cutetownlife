@@ -144,7 +144,50 @@ fun Tunables.xpSources(skill: Skill, core: Boolean): List<String> = XpAction.ent
     .map { action ->
         val bonus = if (core) ", +$coreSkillXpBonusPercent% as your core skill" else ""
         "${action.title}: ${xpFor(action)} XP$bonus"
-    } + if (skill == Skill.TRADES) tradesXpSources() else emptyList()
+    } + when (skill) {
+    Skill.TRADES -> tradesXpSources()
+    Skill.PUBLIC_SERVICE -> publicServiceXpSources(core)
+    Skill.HEALTH -> healthXpSources(core)
+    Skill.TECH -> techXpSources()
+    else -> emptyList()
+}
+
+/** The post shifts' XP (CTL-967): the shift's XP, +25% as the core skill like any bonus. */
+private fun Tunables.postShiftLine(name: String, core: Boolean): String {
+    val bonus = if (core) ", +$coreSkillXpBonusPercent% as your core skill" else ""
+    return "$name: ${xpFor(XpAction.SHIFT)} XP$bonus"
+}
+
+/** Public Service (CTL-1023): the Village Watch's shifts and the reporter's stories (CTL-941). */
+private fun Tunables.publicServiceXpSources(core: Boolean): List<String> {
+    val bonus = if (core) ", +$coreSkillXpBonusPercent% as your core skill" else ""
+    return listOf(postShiftLine("A Village Watch shift", core), "A story in the Daily: ${news.storyXp} XP$bonus")
+}
+
+/** Health (CTL-1023): the Health desk's shifts. Treating your own cold or injury gives none. */
+private fun Tunables.healthXpSources(core: Boolean): List<String> = listOf(postShiftLine("A Health desk shift", core))
+
+/** Tech (CTL-1023), plain: photos (the first few a day), the Daily's reader photo and the photo contest's places. */
+private fun Tunables.techXpSources(): List<String> {
+    val p = photos
+    return listOf(
+        "A photo: ${p.photoXp} XP, the first ${p.photoXpPerDay} a day",
+        "Your reader photo in the Daily: ${p.readerPhotoXp} XP",
+        "The photo contest: ${p.contestXp.joinToString(" / ")} XP for 1st to ${ordinal(p.contestXp.size)}",
+    )
+}
+
+/** "1st", "2nd", "3rd", "4th". */
+private fun ordinal(n: Int): String = n.toString() + when {
+    n % 100 in 11..13 -> "th"
+    n % 10 == 1 -> "st"
+    n % 10 == 2 -> "nd"
+    n % 10 == 3 -> "rd"
+    else -> "th"
+}
+
+/** A skill's detail when no level unlocks anything yet (CTL-1023: Mining, Tech, Public Service, Health). */
+const val UNLOCKS_LATER = "Unlocks come in a later update."
 
 /**
  * Trades' XP (CTL-1019), plain (no core-skill bonus, no repeats rule): classes, builds, workbench tool repairs and

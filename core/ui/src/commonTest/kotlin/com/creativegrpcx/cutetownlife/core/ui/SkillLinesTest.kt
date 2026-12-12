@@ -94,12 +94,36 @@ class SkillLinesTest {
     }
 
     @Test
-    fun skillsNothingLevelsHaveNoUnlocksNorXp() { // Trades has both since CTL-1019 (TradesTextsTest)
-        listOf(Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH).forEach { skill ->
+    fun skillsNothingLevelsHaveNoUnlocksButXp() { // Trades has both since CTL-1019 (TradesTextsTest)
+        listOf(Skill.TECH, Skill.PUBLIC_SERVICE, Skill.HEALTH, Skill.MINING).forEach { skill ->
             assertEquals(emptyList(), t.skillUnlocks(skill), skill.name)
-            assertEquals(emptyList(), t.xpSources(skill, core = false), skill.name)
         }
-        assertEquals(emptyList(), t.skillUnlocks(Skill.MINING))
+        assertEquals("Unlocks come in a later update.", UNLOCKS_LATER)
+        // CTL-1023: every skill has a way in.
+        Skill.entries.forEach { skill -> assertTrue(t.xpSources(skill, core = false).isNotEmpty(), skill.name) }
+        assertEquals(
+            listOf(
+                "A photo: 2 XP, the first 5 a day",
+                "Your reader photo in the Daily: 30 XP",
+                "The photo contest: 30 / 20 / 10 XP for 1st to 3rd",
+            ),
+            t.xpSources(Skill.TECH, core = false),
+        )
+        assertEquals(listOf("A Health desk shift: 47 XP"), t.xpSources(Skill.HEALTH, core = false))
+        assertEquals(
+            listOf("A Village Watch shift: 47 XP", "A story in the Daily: 15 XP"),
+            t.xpSources(Skill.PUBLIC_SERVICE, core = false),
+        )
+        assertEquals(
+            listOf("A Health desk shift: 47 XP, +25% as your core skill"),
+            t.xpSources(Skill.HEALTH, core = true),
+        )
+        val changed = t.copy(photos = t.photos.copy(photoXp = 3, photoXpPerDay = 4, contestXp = listOf(40, 25, 15, 5)))
+        assertEquals("A photo: 3 XP, the first 4 a day", changed.xpSources(Skill.TECH, core = false).first())
+        assertEquals(
+            "The photo contest: 40 / 25 / 15 / 5 XP for 1st to 4th",
+            changed.xpSources(Skill.TECH, core = false).last(),
+        )
     }
 
     @Test

@@ -450,6 +450,8 @@ data class Player(
     val album: List<Photo> = emptyList(),
     /** Photos taken so far: the next is "photo-(N+1)", so ids never repeat after a delete. */
     val photosTaken: Int = 0,
+    /** Photos today that gave Tech XP (CTL-1023), up to [PhotoTunables.photoXpPerDay]; cleared each night. */
+    val photoXpToday: Int = 0,
     /** A door lock bought at the Hardware Store (CTL-956, [Upgrade.DOOR_LOCK]): no thief comes. */
     val doorLock: Boolean = false,
     /** A cold (CTL-956): while set, [maxStamina] is lower; clears the morning after [Sickness.until] or by [Action.TreatSickness]. */

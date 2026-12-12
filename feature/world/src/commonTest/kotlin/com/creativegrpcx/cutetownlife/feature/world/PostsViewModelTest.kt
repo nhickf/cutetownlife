@@ -235,6 +235,7 @@ class PostsViewModelTest {
         assertEquals(listOf("08:00", "13:00"), card.starts.map { it.time })
         assertEquals(listOf(true, false), card.starts.map { it.past })
         assertEquals("Wait 180 min, then work", card.button)
+        assertTrue(card.cost.endsWith("· Health XP"), card.cost) // CTL-1023
     }
 
     // ---- The night, Today and People ----------------------------------------------------------------------------

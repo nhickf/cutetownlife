@@ -139,8 +139,10 @@ class SkillsViewModelTest {
         )
         vm.onAction(WorldAction.OpenSkill(Skill.TECH))
         val tech = assertNotNull(vm.ui.skills?.detail)
-        assertEquals("Nothing gives Tech XP yet.", tech.noXp)
-        assertEquals("No level unlocks yet.", tech.noUnlocks)
+        // CTL-1023: Tech has XP (photos), and its levels unlock things later.
+        assertNull(tech.noXp)
+        assertEquals("A photo: 2 XP, the first 5 a day", tech.xp.first())
+        assertEquals("Unlocks come in a later update.", tech.noUnlocks)
         vm.onAction(WorldAction.OpenSkill(null))
         assertNull(vm.ui.skills?.detail)
         // Back to Food closes the panel; closing the sheet forgets the tab.

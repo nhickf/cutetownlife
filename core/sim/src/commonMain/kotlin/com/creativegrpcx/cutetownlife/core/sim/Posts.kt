@@ -9,12 +9,15 @@ import kotlinx.serialization.Serializable
  * of players may hold the same post (Tomas and Ivy, villagers, keep theirs).
  */
 @Serializable
-enum class Post(val job: Job) {
+enum class Post(val job: Job, val skill: Skill) {
     /** Night patrols from 18:00: a patrol worked today keeps thieves away from every house that night. */
-    WATCH(Job.WATCH_PATROL),
+    WATCH(Job.WATCH_PATROL, Skill.PUBLIC_SERVICE),
 
-    /** The health desk at 08:00 or 13:00: a shift worked today keeps colds away that night and cures the worker. */
-    HEALTH_WORKER(Job.HEALTH_DESK),
+    /**
+     * The health desk at 08:00 or 13:00: a shift worked today keeps colds away that night and cures the worker. Its XP
+     * is Health's (CTL-1023).
+     */
+    HEALTH_WORKER(Job.HEALTH_DESK, Skill.HEALTH),
 }
 
 /** The post whose shift [this] is, or null for a side job anyone works (CTL-967). */
@@ -71,7 +74,8 @@ internal fun GameState.leavePost(actor: String): Outcome {
 
 /**
  * A post shift's effects on [player] once it is worked (CTL-967): its pay due tonight out of the Fund
- * ([Player.postPayDue]), the shift's XP in Public Service (the core-skill rule as usual), one more
+ * ([Player.postPayDue]), the shift's XP in the post's [Post.skill] (Public Service, Health for the desk since CTL-1023;
+ * the core-skill rule as usual), one more
  * [Player.postShifts] and +1 reputation every [GovernmentTunables.postReputationShifts]; a Health desk shift cures a
  * cold, no fee.
  */
@@ -84,7 +88,7 @@ internal fun Player.workedPostShift(state: GameState, post: Post): Player {
         postShifts = shifts,
         reputation = reputation + repute,
         sick = if (post == Post.HEALTH_WORKER) null else sick,
-    ).gainBonusXp(state.tunables, Skill.PUBLIC_SERVICE, state.tunables.xpFor(XpAction.SHIFT))
+    ).gainBonusXp(state.tunables, post.skill, state.tunables.xpFor(XpAction.SHIFT))
 }
 
 /**

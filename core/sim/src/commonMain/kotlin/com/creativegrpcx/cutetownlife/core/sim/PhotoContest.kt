@@ -133,7 +133,8 @@ internal fun GameState.sendToDaily(actor: String, photoId: String): Outcome {
  * Village Fund holds after the main contest's prizes. Mika enters while present ([PhotoTunables.mikaScoreMin]..
  * [PhotoTunables.mikaScoreMax] from the world seed and the day, at the contest's closing); ranked by score, ties to the
  * earlier entry. Places 1..3 pay [PhotoTunables.contestPrizes] (× [PhotoTunables.fiestaPrizePercent] at the Fiesta;
- * what the fund holds, best place first; Mika takes no prize), reputation and a photo [Ribbon] to players; the winner
+ * what the fund holds, best place first; Mika takes no prize), reputation, a photo [Ribbon] and
+ * [PhotoTunables.contestXp] Tech XP (CTL-1023) to players; the winner
  * hangs at the Village Hall ([GameState.hallPhoto]). Entries clear either way. Prizes are paid by [contestPrizesPaid].
  */
 internal fun GameState.photoContestResults(fundLeft: Long): Pair<GameState, ContestResult?> {
@@ -193,7 +194,7 @@ internal fun GameState.photoContestResults(fundLeft: Long): Pair<GameState, Cont
             player.copy(
                 reputation = player.reputation + place.reputation,
                 ribbons = player.ribbons + Ribbon(festival.name, year, place.place, photo = true),
-            )
+            ).gainPlainXp(Skill.TECH, t.contestXp.getOrNull(place.place - 1) ?: 0L)
         },
     )
     return state to ContestResult(festival.name, PHOTO_CONTEST, MIKA, ranking)
@@ -203,7 +204,7 @@ internal fun GameState.photoContestResults(fundLeft: Long): Pair<GameState, Cont
  * Friday night's reader photo ([NightStep.CASH_FLOWS], CTL-951): the editor picks one of the week's entries, weighted
  * by [photoScore] + [PhotoTunables.readerWeightBonus], from its own stream (world seed, the week); the pick earns
  * [PhotoTunables.readerPhotoPesos] after inflation ([MoneyFlow.READER_PHOTO], debt first) and becomes
- * [GameState.readerPhoto] for Saturday's paper. Entries clear after the pick. Returns the state and the pick (null:
+ * [GameState.readerPhoto] for Saturday's paper, and [PhotoTunables.readerPhotoXp] Tech XP (CTL-1023). Entries clear after the pick. Returns the state and the pick (null:
  * not Friday, or no entries).
  */
 internal fun GameState.readerPhotoPicked(): Pair<GameState, ReaderPhoto?> {
@@ -221,6 +222,8 @@ internal fun GameState.readerPhotoPicked(): Pair<GameState, ReaderPhoto?> {
     val pick = entries[index]
     val pesos = inflated(tunables.photos.readerPhotoPesos)
     val photo = ReaderPhoto(pick.playerId, pick.photoId, date.day + 1)
-    val paid = updatePlayer(pick.playerId) { it.earn(pesos).flow(MoneyFlow.READER_PHOTO, pesos) }
+    val paid = updatePlayer(pick.playerId) {
+        it.earn(pesos).flow(MoneyFlow.READER_PHOTO, pesos).gainPlainXp(Skill.TECH, tunables.photos.readerPhotoXp)
+    }
     return paid.copy(dailyEntries = emptyList(), readerPhoto = photo) to photo
 }

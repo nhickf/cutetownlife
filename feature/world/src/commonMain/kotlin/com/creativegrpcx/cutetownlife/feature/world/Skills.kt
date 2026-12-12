@@ -8,6 +8,7 @@ import com.creativegrpcx.cutetownlife.core.sim.Tunables
 import com.creativegrpcx.cutetownlife.core.sim.level
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.ui.SkillUnlock
+import com.creativegrpcx.cutetownlife.core.ui.UNLOCKS_LATER
 import com.creativegrpcx.cutetownlife.core.ui.repeatXpLine
 import com.creativegrpcx.cutetownlife.core.ui.skillUnlocks
 import com.creativegrpcx.cutetownlife.core.ui.title
@@ -118,7 +119,7 @@ private fun skillDetail(t: Tunables, player: Player, skill: Skill, core: Boolean
         repeats = t.repeatXpLine.takeIf { sources.isNotEmpty() },
         noXp = "Nothing gives ${skill.title} XP yet.".takeIf { sources.isEmpty() },
         unlocks = unlocks.map { UnlockLine("Lv ${it.level}: ${it.text}", reached = it.level <= level) },
-        noUnlocks = "No level unlocks yet.".takeIf { unlocks.isEmpty() },
+        noUnlocks = UNLOCKS_LATER.takeIf { unlocks.isEmpty() },
     )
 }
 
