@@ -35,3 +35,11 @@ afterEvaluate {
         throw GradleException("$path may depend only on $allowed, not on $forbidden.")
     }
 }
+
+// CTL-1037: `-PwriteLateGame=true` makes LateGameSaveTest write saves/late-game-v<N>.json into the test resources.
+tasks.withType<Test>().configureEach {
+    val writeLateGame = providers.gradleProperty("writeLateGame").orElse("false")
+    inputs.property("writeLateGame", writeLateGame)
+    systemProperty("writeLateGame", writeLateGame.get())
+    systemProperty("lateGameDir", layout.projectDirectory.dir("src/desktopTest/resources/saves").asFile.absolutePath)
+}

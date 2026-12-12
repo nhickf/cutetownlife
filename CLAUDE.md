@@ -1406,6 +1406,10 @@ core/saves               ✓ source: SaveStore (okio), 3 slots as slot-N/ under 
                            beside the slots; atomic write, missing or unreadable -> defaults, never throws.
                            PhotoStore (CTL-953): a photo's PNG as slot-N/photos/<id>.png, atomic writes, read, delete (a missing file counts as deleted)
                            May depend only on core:sim (checked in its build file); tests use okio's FakeFileSystem
+                           The late-game save (CTL-1037): desktopTest LateGameSaveTest builds one world with every optional
+                           system in use (its comment lists them; add the next system there), round-trips it through
+                           SaveCodec and SaveStore; `-PwriteLateGame=true` writes saves/late-game-v<N>.json. OldSaveTest's
+                           theLateGameSaveLoads loads late-game-v92.json: every later save version must migrate it
 core/database              source: Room (collections book, notification schedule)
 core/datastore             source: preferences
 core/data                ✓ repositories; interfaces public, impls internal (dataModule). PhotoRepository (CTL-953): save / read / delete a

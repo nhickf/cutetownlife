@@ -226,6 +226,34 @@ class OldSaveTest {
     }
 
     @Test
+    fun theLateGameSaveLoads() {
+        // CTL-1037: late-game-v92.json is LateGameSaveTest's world as version 92 wrote it: every optional system in use
+        // at once (its comment lists them). Every later version must migrate it; keep this test as it is and add
+        // what a migration sets below.
+        val loaded = load("late-game-v92.json")
+        assertEquals(92, loaded.fromVersion)
+        val state = loaded.state
+        assertEquals(GameDate(255), state.date)
+        assertEquals(Holder.Player("p1"), state.offices.chief)
+        assertTrue(state.proposal != null && state.recallAskers.isNotEmpty() && state.scandals.isNotEmpty())
+        assertTrue(state.closedBuildings.isNotEmpty() && state.painsRunning.isNotEmpty())
+        assertEquals(RequestKind.entries.toSet(), state.requests.map { it.kind }.toSet())
+        assertEquals(2, state.fairEntries.size)
+        assertTrue(state.board.isNotEmpty() && state.contracts.isNotEmpty() && state.stories.isNotEmpty())
+        assertTrue(state.photoEntries.isNotEmpty() && state.contestEntries.isNotEmpty())
+        assertTrue(state.dailyEntries.isNotEmpty())
+        val luz = state.players.single { it.id == "p1" }
+        assertEquals(2, luz.generation)
+        assertTrue(luz.spouse?.movedIn == true && luz.pet != null && luz.driver != null && luz.vehicleOrder != null)
+        assertTrue(luz.family.children.any { it.movedOut } && luz.family.children.any { it.chore != null })
+        assertTrue(luz.leasedOut.isNotEmpty() && luz.fleet.isNotEmpty() && luz.loan != null)
+        val away = state.players.single { it.id == "p3" }
+        assertTrue(away.away != null && away.helpers != null && away.awayNights.isNotEmpty())
+        val again = SaveCodec.decode(SaveCodec.encode(state))
+        assertEquals(state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
     fun aVersion90SaveLoads() {
         // world-v90.json is world-v89.json as version 90 writes it (CTL-1030: nothing new in the save).
         val loaded = load("world-v90.json")
