@@ -5,33 +5,33 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-12 (third): sprint 30 (M5 growth, part 6: upkeep and closures, the Town's services, Health and Tech unlocks)
+## Round of 2026-12-12 (fourth): sprint 31 (playtest readiness)
 
-Sprint 29 is done to CTL-1027; CTL-1028 is in review (PR #431) and CTL-1029 remains (2 todo, so the queue needed a
-batch). CTL-993 still waits for CTL-983 (Nhick). No playtest ticket is open. Simulation 48961788290 read: unchanged (as 48952389624)
-(same checks table as 48949241044).
+Sprint 30 is done to CTL-1033; CTL-1034 remains (1 todo, so the queue needed a batch). CTL-993 still waits
+for CTL-983 (Nhick). No playtest ticket is open. Simulation 48961788290 read: unchanged (the same advisory warns); run
+48978594157 was still running.
 
-The gap check against D-1504 (Town growth) and the Skills section found building upkeep and closures, the Town's
-police, fire station and barber shop, and Health and Tech unlocks with no code.
+The playtest-readiness check: every system the roadmap puts before the first public release that the cloud can build
+has a ticket done or in sprint 30. What is missing is proof that a whole year plays through the phone's own paths and
+that one save can hold every late-game system; sprint 31 adds it. Everything else on the list needs Nhick.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Building upkeep and closures | D-1504 ("A building closes") | M | yes | CTL-1030, CTL-1031 |
-| The Town's barber shop, police, firefighters | design doc Town growth, D-1504 | S | yes | CTL-1032, CTL-1033 |
-| Health and Tech level unlocks | design doc Skills; CTL-1023 | M | yes | CTL-1034 |
-| The fair's trophy at the Hall | D-1504 ("Hang the trophy") | S | needs pack trophy art | Nhick (art), then a ticket |
+| A year played through GameRepository and the saves, per role | ROADMAP M2, PO prompt (playtest-ready) | M | yes | CTL-1035 |
+| Every screen's view state over a played year | playtest-ready | M | yes | CTL-1036 |
+| A late-game save fixture for later migrations | playtest-ready (saves) | S | yes | CTL-1037 |
+| The fair's trophy at the Hall | D-1504 | S | needs pack trophy art | Nhick (art), then a ticket |
 | Other courses and professions (teaching, BPO, nurse) | design doc Jobs, Training | L | City map / later update | later |
-| Players delivering supply contracts by vehicle | D-1503 | S | yes, but nights deliver automatically: no need yet | later |
-| The basketball finals | design doc Regional fair | M | needs the court map | Nhick (map), then a ticket |
-| Boat trips and the motor bangka | D-1503 | M | needs the coast map | Nhick (coast map), then a ticket |
+| The basketball finals; boat trips and the motor bangka | design doc, D-1503 | M | needs the court and coast maps | Nhick (maps) |
 | Cosmetic shop, rewarded ads, starter bundle | Build order v1 | L | store SDK pins and licences | Nhick |
 | City, coast and island maps, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
-| The Ktor server; device network pieces; museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
+| The Ktor server (CTL-983 → 993); device network pieces; sound packs; device pass | earlier rounds | — | Nhick | Nhick |
 
-After sprint 30 the cloud-buildable list is nearly empty: the next round should check playtest-readiness (PLAYTEST.md).
+After sprint 31 the PO writes docs/plan/PLAYTEST.md and tells Nhick, unless a sprint 31 test finds more to build.
 
 ## Earlier rounds
 
+- 2026-12-12 (third): sprint 30, CTL-1030 to CTL-1034 (upkeep and closures, the Town's services, Health and Tech unlocks); 1030–1033 done.
 - 2026-12-12 (second): sprint 29, CTL-1024 to CTL-1029 (growing pains, the fair's prize animal and best stall); 1024–1027 done.
 - 2026-12-12 (first): sprint 28, CTL-1017 to CTL-1023 (Trades, repair requests, player mechanics, rain, Health and Tech XP); 1017–1021 done.
 - 2026-12-11 (fourth): sprint 27, CTL-1010 to CTL-1016 (Town vehicles, the jeepney, drivers, leasing out, hauling); 1010–1014 done.
