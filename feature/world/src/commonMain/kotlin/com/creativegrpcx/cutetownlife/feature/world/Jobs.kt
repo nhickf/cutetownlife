@@ -83,9 +83,13 @@ fun GameState.jobsBoard(player: Player): JobsBoard {
         val wait = next?.let { it.minutes - player.clock.minutes } ?: 0
         // Why it can't be done, most final first: the day's limit, no start left, the stamina, the 02:00 end.
         val opensAt = job.townLevel?.takeIf { townLevel < it }
+        // CTL-1031: the Health desk while the health center is closed for want of upkeep.
+        val closed = if (job == Job.HEALTH_DESK) healthDeskClosed() else null
         val why: Pair<String, String>? = when {
             // CTL-996: a town job below its level is locked: "Opens at Town level".
             opensAt != null -> jobOpensAtLine(opensAt) to "${jobOpensAtLine(opensAt)}: the village isn't there yet."
+
+            closed != null -> closed
 
             done -> "Worked today" to "You've worked both shifts today (${t.maxShiftsADay} a day)."
 

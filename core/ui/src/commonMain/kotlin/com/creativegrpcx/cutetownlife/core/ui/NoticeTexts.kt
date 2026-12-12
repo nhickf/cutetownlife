@@ -96,10 +96,12 @@ fun Notice.text(): String = when (kind) {
     NoticeKind.FAIR_RESULTS -> fairResults(args)
 
     // CTL-1030: a building closed for want of upkeep (args: project, owed) or reopened (args: project).
-    NoticeKind.BUILDING_CLOSED ->
-        "The ${projectName(args)} closed: the Fund owes ${pesos(args.number(1))} in upkeep."
+    // CTL-1031: the toast's and the Daily's words.
+    NoticeKind.BUILDING_CLOSED -> upkeepProject(args)?.let { buildingClosedLine(it, args.number(1)) }
+        ?: "The ${projectName(args)} is closed until the Fund pays ${pesos(args.number(1))}. Its jobs pause."
 
-    NoticeKind.BUILDING_REOPENED -> "The ${projectName(args)} reopened: its upkeep is paid."
+    NoticeKind.BUILDING_REOPENED -> upkeepProject(args)?.let { buildingReopenedLine(it) }
+        ?: "The ${projectName(args)} is open again."
 
     NoticeKind.READER_PHOTO_PICKED -> readerPhotoPicked(args)
 
@@ -248,6 +250,8 @@ val TownProject.title: String
     }
 
 /** The project named by a notice's first arg, lower case for the middle of a sentence ("road repair"). */
+private fun upkeepProject(args: List<String>): TownProject? = TownProject.entries.firstOrNull { it.name == args.arg(0) }
+
 private fun projectName(args: List<String>): String =
     TownProject.entries.firstOrNull { it.name == args.arg(0) }?.title?.lowercase() ?: "town project"
 

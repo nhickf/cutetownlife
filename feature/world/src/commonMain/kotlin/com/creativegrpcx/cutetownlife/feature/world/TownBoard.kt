@@ -70,6 +70,8 @@ data class TownBoardUi(
     /** CTL-999: the Regional fair row from Town (null below), and the entry sheet while one is open. */
     val fair: FairRowUi? = null,
     val fairEntry: FairEntrySheetUi? = null,
+    /** CTL-1031: the Town tab's Upkeep section from Town (null below it or with upkeep off). */
+    val upkeep: UpkeepSectionUi? = null,
 )
 
 /** The town board's tabs from Town level (CTL-997; Fair, the regional fair's row, CTL-999). */
@@ -206,6 +208,7 @@ fun GameState.townBoard(viewer: Player, village: String = "", view: TownBoardVie
         opens = next?.let { levelOpensLine(it) },
         topLine = TOP_LEVEL_LINE.takeIf { next == null },
         fair = fairRow(viewer),
+        upkeep = upkeepSection(),
         fairEntry = view.fairEntry?.takeIf { townLevel >= TownLevel.TOWN }
             ?.let { fairEntrySheet(viewer, it, view.fairChoice, view.fairAnimal) },
     )

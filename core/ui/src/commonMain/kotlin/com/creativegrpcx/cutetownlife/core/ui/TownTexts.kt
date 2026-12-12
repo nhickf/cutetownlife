@@ -450,3 +450,40 @@ fun whoIsAtLine(name: String, route: Route?): String = when (route) {
     Route.ISLAND -> "$name is on the ${route.title()}"
     else -> "$name is at the ${route.title()}"
 }
+
+// Building upkeep and closures (CTL-1031, D-1504 "A building closes"; the engine's CTL-1030).
+
+/** The town board's section title and the Fund board's Out line. */
+const val UPKEEP_TITLE = "Upkeep"
+
+/** The town board's Upkeep section while no upkeep building is built. */
+const val UPKEEP_NONE = "No buildings to keep up yet."
+
+/** "Every Sunday from the Fund: ₱1,000" (the week of every upkeep building). */
+fun upkeepWeekLine(pesos: Long): String = "Every Sunday from the Fund: ${pesos(pesos)}"
+
+/** A building's row status: "₱500 a week". */
+fun upkeepRowLine(pesos: Long): String = "${pesos(pesos)} a week"
+
+/** A closed building's row status: "Closed · owes ₱1,000". */
+fun upkeepClosedRowLine(owed: Long): String = "Closed · owes ${pesos(owed)}"
+
+/** The Chief's desk home: "Upkeep this Sunday: ₱1,000". */
+fun upkeepDueLine(pesos: Long): String = "Upkeep this Sunday: ${pesos(pesos)}"
+
+/** "The health center is closed until the Fund pays ₱500. Its jobs pause." (the toast, the Daily, the notice). */
+fun buildingClosedLine(project: TownProject, owed: Long): String =
+    "The ${project.title.lowercase()} is closed until the Fund pays ${pesos(owed)}. Its jobs pause."
+
+/** "The health center is open again." (the Daily, the notice, the night summary). */
+fun buildingReopenedLine(project: TownProject): String = "The ${project.title.lowercase()} is open again."
+
+/** A closed building's short label (the jobs board's Disabled button, the refusal): "Health center closed". */
+fun buildingClosedShort(project: TownProject): String = "${project.title} closed"
+
+/** The night summary's village line: "Upkeep: ₱1,000 from the Fund". */
+fun upkeepPaidLine(pesos: Long): String = "Upkeep: ${pesos(pesos)} from the Fund"
+
+/** The night summary's closure line: "The health center closed: the Fund couldn't pay ₱500." */
+fun buildingClosedNightLine(project: TownProject, owed: Long): String =
+    "The ${project.title.lowercase()} closed: the Fund couldn't pay ${pesos(owed)}."

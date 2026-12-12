@@ -214,7 +214,7 @@ internal fun GameState.villageDaily(): VillageDaily {
             Weather.CLEAR -> WeatherTomorrow(WeatherIcon.Clear, "Clear")
         }
     }
-    val news = newsLines() + projectNews() + painNews()
+    val news = newsLines() + projectNews() + painNews() + upkeepNews()
     return VillageDaily(
         header = "${date.dayLabel} · Year ${date.year} · morning edition",
         weather = weather,
