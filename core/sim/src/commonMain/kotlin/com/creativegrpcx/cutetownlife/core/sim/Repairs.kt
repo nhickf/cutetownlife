@@ -29,6 +29,18 @@ val REPAIR_THINGS: List<RepairThing> = listOf(
 /** The [RepairThing] with [id], or null. */
 fun repairThing(id: String): RepairThing? = REPAIR_THINGS.firstOrNull { it.id == id }
 
+/**
+ * The Trades level a REPAIR needs (CTL-1018, CTL-1021): its [RepairThing]'s, or for a player's vehicle
+ * [RequestTunables.vehicleRepairMotorLevel] for a motor one ([isMotor]) and 1 for a bicycle or kariton.
+ */
+fun Tunables.repairLevel(request: Request): Int {
+    val vehicle = vehicleOfRepair(request.itemId)
+    return when {
+        vehicle != null -> if (isMotor(vehicle)) requests.vehicleRepairMotorLevel else 1
+        else -> repairThing(request.itemId)?.level ?: 1
+    }
+}
+
 /** Salt for the repair requests' rolls inside the request stream (CTL-1018), so they never move another kind's. */
 private const val REPAIR_STREAM = 0x0E9A_1018
 
@@ -83,7 +95,7 @@ internal fun GameState.withRepairRequestsRolled(typhoonLanded: Boolean): GameSta
  * [Rejection.NotEnoughGoods] (1 spare part), [Rejection.TooTired] (Refreshed counted), [Rejection.TooLate] past 02:00.
  */
 fun Tunables.repairRefusal(player: Player, request: Request, spot: String?): Rejection? {
-    val level = repairThing(request.itemId)?.level ?: 1
+    val level = repairLevel(request)
     val parts = player.inventory.count(ItemIds.SPARE_PARTS)
     val stamina = boostedStamina(player, requests.repairStamina)
     val endsAt = player.clock.minutes + requests.repairMinutes

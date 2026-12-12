@@ -466,7 +466,7 @@ class WorldTest {
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
      * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp;
      * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture; CTL-1018's
-     * repair numbers).
+     * repair numbers; CTL-1021's player mechanics' numbers and each request's fromPlayer).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
@@ -509,12 +509,15 @@ class WorldTest {
         // CTL-1013 added the lease offers (each player's fleet and leasedOut above, the night's boundary).
         // CTL-1014 added the haul numbers to the request tunables and to / pickedUp to each request (worlds play hauls
         // off, so none is on the board).
-        // CTL-1018 added the repair numbers to the request tunables.
+        // CTL-1018 added the repair numbers to the request tunables; CTL-1021 the player mechanics' (vehicleRepair*)
+        // and each request's fromPlayer.
         val requestTunables = JsonObject(
-            tunables.getValue("requests").jsonObject.filterKeys { !it.startsWith("haul") && !it.startsWith("repair") },
+            tunables.getValue("requests").jsonObject.filterKeys {
+                !it.startsWith("haul") && !it.startsWith("repair") && !it.startsWith("vehicleRepair")
+            },
         )
         val requests = JsonArray(
-            state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "to" - "pickedUp") },
+            state.getValue("requests").jsonArray.map { JsonObject(it.jsonObject - "to" - "pickedUp" - "fromPlayer") },
         )
         // CTL-1017 added the Trades numbers and the workbench's price to the furniture tunables.
         val furniture = tunables.getValue("furniture").jsonObject
@@ -2243,7 +2246,9 @@ class WorldTest {
         // BEFORE_CTL_1001).
         // CTL-1018: save version 82, the request tunables' repair numbers; no REPAIR is rolled without a Trades-certified
         // human and no brain enrols, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "b06024f5289ab1747ecacb90420e9cb9a6cdba5a21154696db6e54ac3ffe6b0f"
+        // CTL-1021: save version 83, the request tunables' vehicleRepair numbers; nobody asks for a player mechanic
+        // (brains never), so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "120c4f756dfc61648c87ce44cd4bd479427d002bb783aa8c84f484755e2190ce"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

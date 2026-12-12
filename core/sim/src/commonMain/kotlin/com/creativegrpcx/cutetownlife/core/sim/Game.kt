@@ -939,6 +939,13 @@ sealed interface Action {
     data class CallMechanic(val kind: VehicleKind) : Action
 
     /**
+     * Ask a Trades-certified player to fix the player's broken-down [kind] of vehicle (CTL-1021, [askForMechanicRefusal]):
+     * a REPAIR request on the board at the jeep stop, paid by the owner when a mechanic finishes it ([askForMechanic]).
+     */
+    @Serializable
+    data class AskForMechanic(val kind: VehicleKind) : Action
+
+    /**
      * Take the driver's license test at the Village Hall (CTL-1003): [answers] (an answer index each) to today's
      * [licenseQuestions] in order. The fee is paid pass or fail; one try a day ([licenseRefusal]). [professional]
      * (CTL-1010): the professional test instead, from Town after the driver's license ([proLicenseQuestions],
@@ -1705,6 +1712,18 @@ sealed interface Rejection {
     /** The mechanic comes out only for a broken-down vehicle (CTL-1005); the player's [kind] runs. */
     @Serializable
     data class NotBroken(val kind: VehicleKind) : Rejection
+
+    /** The player already asked the players for a mechanic for this [kind] (CTL-1021): the request is on the board. */
+    @Serializable
+    data class MechanicAsked(val kind: VehicleKind) : Rejection
+
+    /** No other human in the world holds the Trades certificate to fix it (CTL-1021). */
+    @Serializable
+    data object NoMechanic : Rejection
+
+    /** The player posted request [requestId] themselves (CTL-1021): someone else takes it. */
+    @Serializable
+    data class OwnRequest(val requestId: Int) : Rejection
 
     /** No mechanic answers outside [opens] to [closes] (CTL-1005); the wait ends by [closes]. */
     @Serializable
@@ -3088,9 +3107,11 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
 
         is Action.RideVehicle -> state.rideVehicle(actor, action.kind)
 
-        is Action.RepairVehicle -> state.repairVehicle(actor, action.kind)
+        is Action.RepairVehicle -> state.repairVehicle(actor, action.kind).mechanicAskDown(actor, action.kind)
 
-        is Action.CallMechanic -> state.callMechanic(actor, action.kind)
+        is Action.CallMechanic -> state.callMechanic(actor, action.kind).mechanicAskDown(actor, action.kind)
+
+        is Action.AskForMechanic -> state.askForMechanic(actor, action.kind)
 
         is Action.TakeLicenseTest -> state.takeLicenseTest(actor, action.answers, action.professional)
 

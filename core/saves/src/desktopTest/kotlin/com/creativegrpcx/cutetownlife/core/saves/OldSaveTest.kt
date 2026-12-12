@@ -211,12 +211,26 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v82.json is world-v81.json as version 82 writes it (CTL-1018: the repair numbers in the request
+        // tunables, no repair on the board).
+        val loaded = load("world-v82.json")
+        assertEquals(82, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(83, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v82 -> 83 migration (CTL-1021): no request from a player.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        assertTrue(loaded.state.requests.none { it.fromPlayer != null })
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion81SaveLoads() {
         // world-v81.json is world-v80.json as version 81 writes it (CTL-1017: nobody enrolled, nothing built, the trades
         // numbers in the furniture tunables).
         val loaded = load("world-v81.json")
         assertEquals(81, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(82, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v81 -> 82 migration (CTL-1018): the repair numbers at their defaults, no repair on the board.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

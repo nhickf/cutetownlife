@@ -18,11 +18,17 @@ import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.StormStrength
 import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
+import com.creativegrpcx.cutetownlife.core.sim.askForMechanicRefusal
+import com.creativegrpcx.cutetownlife.core.sim.hasOtherMechanic
+import com.creativegrpcx.cutetownlife.core.sim.mechanicAsked
 import com.creativegrpcx.cutetownlife.core.sim.mechanicPrice
 import com.creativegrpcx.cutetownlife.core.sim.mechanicRefusal
+import com.creativegrpcx.cutetownlife.core.sim.playerMechanicPay
+import com.creativegrpcx.cutetownlife.core.ui.ASKED_PLAYER_BUTTON
 import com.creativegrpcx.cutetownlife.core.ui.BROKE_DOWN_CHOICE
 import com.creativegrpcx.cutetownlife.core.ui.BROKE_DOWN_TITLE
 import com.creativegrpcx.cutetownlife.core.ui.WALK_IT_HOME
+import com.creativegrpcx.cutetownlife.core.ui.askPlayerButton
 import com.creativegrpcx.cutetownlife.core.ui.brokeDownMorningLine
 import com.creativegrpcx.cutetownlife.core.ui.mechanicButton
 import com.creativegrpcx.cutetownlife.core.ui.vehicleStormNotice
@@ -57,13 +63,25 @@ data class BreakdownCardUi(
     val mechanic: String,
     val blocked: String?,
     val waitMinutes: Int = 0,
+    /**
+     * CTL-1021: on a server with another Trades-certified human, **Ask a player · ₱250**; once asked it reads "Asked ·
+     * a player will come" ([asked], Disabled). [askBlocked] is the engine's refusal in words (the button is Disabled).
+     * Null [askPlayer]: no button (offline, or nobody could come).
+     */
+    val askPlayer: String? = null,
+    val asked: Boolean = false,
+    val askBlocked: String? = null,
 )
 
 /**
  * The card for the first of [kinds] (the night's breakdowns, in order) still broken, or null: a repair (the Hardware
  * Store's or a mechanic's) makes it go.
  */
-internal fun GameState.breakdownCard(player: Player, kinds: List<VehicleKind>): BreakdownCardUi? {
+internal fun GameState.breakdownCard(
+    player: Player,
+    kinds: List<VehicleKind>,
+    onServer: Boolean = false,
+): BreakdownCardUi? {
     val kind = kinds.firstOrNull { player.vehicles[it]?.broken == true } ?: return null
     val vehicle = player.vehicles.getValue(kind)
     val opens = tunables.government.town.vehicles.mechanicOpens
@@ -76,6 +94,10 @@ internal fun GameState.breakdownCard(player: Player, kinds: List<VehicleKind>): 
     }
     val refusal = judged.mechanicRefusal(player.id, kind)
     val price = mechanicPrice(kind)
+    // CTL-1021: another player may fix it at the jeep stop, on a server with a certified human.
+    val asked = mechanicAsked(player.id, kind) != null
+    val showAsk = onServer && (asked || hasOtherMechanic(player.id))
+    val askRefusal = if (showAsk && !asked) askForMechanicRefusal(player.id, kind) else null
     return BreakdownCardUi(
         kind = kind,
         title = BROKE_DOWN_TITLE,
@@ -84,6 +106,15 @@ internal fun GameState.breakdownCard(player: Player, kinds: List<VehicleKind>): 
         mechanic = if (wait > 0) waitForMechanicButton(wait, price) else mechanicButton(price),
         blocked = refusal?.message(),
         waitMinutes = wait,
+        askPlayer = if (!showAsk) {
+            null
+        } else if (asked) {
+            ASKED_PLAYER_BUTTON
+        } else {
+            askPlayerButton(playerMechanicPay(kind))
+        },
+        asked = asked,
+        askBlocked = askRefusal?.message(),
     )
 }
 
@@ -105,6 +136,7 @@ const val BREAKDOWN_CARD_TAG = "breakdown-card"
 const val BREAKDOWN_WALK_TAG = "breakdown-walk"
 const val BREAKDOWN_MECHANIC_TAG = "breakdown-mechanic"
 const val BREAKDOWN_BLOCKED_TAG = "breakdown-blocked"
+const val BREAKDOWN_ASK_TAG = "breakdown-ask"
 
 private const val BREAKDOWN_WIDTH = 180
 
@@ -144,6 +176,14 @@ internal fun BreakdownCardPanel(card: BreakdownCardUi, onAction: (WorldAction) -
                     Modifier.fillMaxWidth().testTag(BREAKDOWN_MECHANIC_TAG),
                     enabled = card.blocked == null,
                 )
+                card.askPlayer?.let { label ->
+                    PixelButton(
+                        label,
+                        { onAction(WorldAction.AskForMechanic(card.kind)) },
+                        Modifier.fillMaxWidth().testTag(BREAKDOWN_ASK_TAG),
+                        enabled = !card.asked && card.askBlocked == null,
+                    )
+                }
             }
         }
     }

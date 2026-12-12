@@ -225,6 +225,13 @@ enum class NoticeKind {
      * from [NoticeFrom.VILLAGE_HALL]. No args.
      */
     COURSE_LAPSED,
+
+    /**
+     * Another player fixed the player's broken-down vehicle (CTL-1021, [askForMechanic]'s request), from
+     * [NoticeFrom.VILLAGE_HALL], dated the day it was done. Args: the [VehicleKind] name, the mechanic's player id, the
+     * pesos paid.
+     */
+    VEHICLE_FIXED,
 }
 
 /**

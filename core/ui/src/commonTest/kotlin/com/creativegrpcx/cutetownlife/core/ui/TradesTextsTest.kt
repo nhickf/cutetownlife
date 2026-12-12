@@ -2,6 +2,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.Skill
+import com.creativegrpcx.cutetownlife.core.sim.VehicleKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -74,6 +75,26 @@ class TradesTextsTest {
                 repairTitle("pilar", it)
             }
         (lines + CERTIFIED_TOAST.lines()).forEach { assertTrue(it.length <= TRADES_MAX_LINE, "too long: $it") }
+    }
+
+    @Test
+    fun playerMechanicWordsFit() {
+        val kinds = VehicleKind.entries
+        assertEquals("Fix Mara's tricycle", playerRepairTitle("Mara", VehicleKind.TRICYCLE))
+        assertEquals("Ask a player · ₱250", askPlayerButton(250))
+        assertEquals("Fixed Mara's tricycle: +₱250.", playerRepairDoneToast("Mara", VehicleKind.TRICYCLE, 250))
+        assertEquals("Fix a player's tricycle", repairTitle("p9", "vehicle:TRICYCLE"))
+        assertEquals("Tricycle", repairThingName("vehicle:TRICYCLE"))
+        val lines = listOf(ASKED_PLAYER_BUTTON, MECHANIC_ASKED_TOAST) + kinds.flatMap {
+            listOf(
+                playerRepairTitle("Abcdefghijklmnop", it),
+                playerRepairDoneToast("Abcdefghijklmnop", it, 99_990),
+                vehicleFixedNotice(it, "Abcdefghijklmnop", 99_990),
+                mechanicAskExpired(it),
+                askPlayerButton(99_990),
+            )
+        }
+        lines.forEach { assertTrue(it.length <= TRADES_MAX_LINE, "too long: $it") }
     }
 
     @Test

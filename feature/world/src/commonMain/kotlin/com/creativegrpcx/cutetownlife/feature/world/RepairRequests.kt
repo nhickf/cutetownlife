@@ -12,15 +12,18 @@ import com.creativegrpcx.cutetownlife.core.sim.Request
 import com.creativegrpcx.cutetownlife.core.sim.RequestKind
 import com.creativegrpcx.cutetownlife.core.sim.RequestTunables
 import com.creativegrpcx.cutetownlife.core.sim.isTradesCertified
+import com.creativegrpcx.cutetownlife.core.sim.repairLevel
 import com.creativegrpcx.cutetownlife.core.sim.repairRefusal
-import com.creativegrpcx.cutetownlife.core.sim.repairThing
 import com.creativegrpcx.cutetownlife.core.sim.requestsTakenBy
+import com.creativegrpcx.cutetownlife.core.sim.vehicleOfRepair
+import com.creativegrpcx.cutetownlife.core.ui.JEEP_STOP_NAME
 import com.creativegrpcx.cutetownlife.core.ui.NEEDS_SPARE_PART
 import com.creativegrpcx.cutetownlife.core.ui.NEEDS_SPARE_PART_LINE
 import com.creativegrpcx.cutetownlife.core.ui.NEEDS_TRADES_COURSE
 import com.creativegrpcx.cutetownlife.core.ui.NOT_CERTIFIED
 import com.creativegrpcx.cutetownlife.core.ui.NOT_CERTIFIED_LINE
 import com.creativegrpcx.cutetownlife.core.ui.pesos
+import com.creativegrpcx.cutetownlife.core.ui.playerRepairTitle
 import com.creativegrpcx.cutetownlife.core.ui.repairCostLine
 import com.creativegrpcx.cutetownlife.core.ui.repairLevelLine
 import com.creativegrpcx.cutetownlife.core.ui.repairLine
@@ -65,8 +68,50 @@ internal fun GameState.repairAt(player: Player, place: String): Request? {
 /** The cost of a repair on the context button and the card. */
 internal fun RequestTunables.repairCost(): Cost = Cost(repairMinutes, repairStamina)
 
-/** The Trades level a repair request needs (its thing's; 1 for an unknown one). */
-internal fun Request.repairLevel(): Int = repairThing(itemId)?.level ?: 1
+/**
+ * A player's vehicle repair's card (CTL-1021): "Fix Mara's tricycle", "At the jeep stop · 1 h · 10 stamina · 1 spare
+ * part · Trades 2", the pay and the owner's name; the owner's own card isn't takeable ("Your own request"). The look
+ * is the atlas's "player" look (a request card draws a named look, not a player's layers).
+ */
+internal fun GameState.playerRepairCard(
+    player: Player,
+    request: Request,
+    mine: Boolean,
+    blocked: String?,
+): RequestCard? {
+    val kind = vehicleOfRepair(request.itemId) ?: return null
+    val owner = players.firstOrNull { it.id == request.fromPlayer } ?: return null
+    val t = tunables.requests
+    val days = request.dueDay - date.day
+    val own = owner.id == player.id
+    val why = if (own) OWN_REPAIR_REQUEST else blocked
+    return RequestCard(
+        requestId = request.id,
+        requester = owner.id,
+        name = owner.name,
+        look = PLAYER_REPAIR_LOOK,
+        title = playerRepairTitle(owner.name, kind),
+        pay = pesos(request.pay),
+        have = repairLine(
+            JEEP_STOP_NAME,
+            repairCostLine(t.repairMinutes, t.repairStamina, tunables.repairLevel(request)),
+        ),
+        left = when {
+            days <= 0 -> "Due today"
+            days == 1 -> "Due tomorrow"
+            else -> "$days days left"
+        },
+        mine = mine,
+        ready = false,
+        canTake = !mine && why == null,
+        takeBlocked = if (mine) null else why,
+        repair = true,
+        note = NEEDS_TRADES_COURSE.takeIf { !own && !player.isTradesCertified },
+    )
+}
+
+private const val PLAYER_REPAIR_LOOK = "player"
+private const val OWN_REPAIR_REQUEST = "Your own request"
 
 /**
  * The context button at a repair spot (CTL-1020): **Repair**, or Disabled with [repairRefusal]'s words: "Not
@@ -119,7 +164,7 @@ internal fun GameState.repairCard(
         look = villagerId,
         title = repairTitle(villagerId, request.itemId),
         pay = pesos(request.pay),
-        have = repairLine(place, repairCostLine(t.repairMinutes, t.repairStamina, request.repairLevel())),
+        have = repairLine(place, repairCostLine(t.repairMinutes, t.repairStamina, tunables.repairLevel(request))),
         left = when {
             days <= 0 -> "Due today"
             days == 1 -> "Due tomorrow"

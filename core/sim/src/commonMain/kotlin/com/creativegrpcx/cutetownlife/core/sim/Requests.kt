@@ -26,6 +26,9 @@ import kotlinx.serialization.Serializable
  * while a human holds the Trades certificate; pay [repairPayMin]..[repairPayMax] (whole ₱10) + [repairPayPerLevel] a
  * Trades level past 1, due in [repairDueDaysMin]..[repairDueDaysMax] days; [repairMinutes], [repairStamina] and a spare
  * part at the place for [repairXp] Trades XP (plain).
+ *
+ * Player mechanics (CTL-1021): a player's broken vehicle asked for ([askForMechanic]) is due in [vehicleRepairDueDays]
+ * days and needs Trades [vehicleRepairMotorLevel] for a motor vehicle (1 for a bicycle or kariton).
  */
 @Serializable
 data class RequestTunables(
@@ -70,6 +73,8 @@ data class RequestTunables(
     val repairMinutes: Int = 60,
     val repairStamina: Int = 10,
     val repairXp: Long = 30,
+    val vehicleRepairMotorLevel: Int = 2,
+    val vehicleRepairDueDays: Int = 2,
 )
 
 /** What a [Request] asks for (D-903). Cater comes later. */
@@ -121,6 +126,8 @@ val FIND_PLACES: List<String> = listOf("Plaza", "Playground", "River", "Fishing 
  * [place] ([FIND_PLACES]). A [RequestKind.HAUL] (CTL-1014) names the good in [itemId], its kg in [count], where it
  * waits in [place] ([HAUL_FROM]) and where it goes in [to] ([HAUL_TO]); [pickedUp] once loaded on the player's vehicle.
  * A [RequestKind.REPAIR] (CTL-1018) names the [RepairThing] in [itemId] ([count] 0) and the village place in [place].
+ * A player's broken vehicle (CTL-1021, [askForMechanic]) is a REPAIR with [fromPlayer] the owner (also [requester]),
+ * [itemId] [vehicleRepairId] and [place] the jeep stop ([TERMINAL_PLACE]); the owner pays [pay] when it is done.
  */
 @Serializable
 data class Request(
@@ -137,6 +144,7 @@ data class Request(
     val storm: Boolean = false,
     val to: String? = null,
     val pickedUp: Boolean = false,
+    val fromPlayer: String? = null,
 )
 
 /** The requests taken by player [playerId], oldest first. */
@@ -303,6 +311,8 @@ internal fun GameState.takeRequest(actor: String, requestId: Int): Outcome {
     return when {
         request.takenBy != null -> reject(Rejection.AlreadyTaken(requestId))
 
+        request.fromPlayer == actor -> reject(Rejection.OwnRequest(requestId))
+
         requestsTakenBy(actor).size >= tunables.requests.maxTaken ->
             reject(Rejection.TooManyRequests(tunables.requests.maxTaken))
 
@@ -362,6 +372,11 @@ internal fun GameState.finishRequest(actor: String, requestId: Int, spot: String
     if (request.kind == RequestKind.FIX) return finishFix(actor, request, spot)
     if (request.kind == RequestKind.FIND) return finishFind(actor, request, spot)
     if (request.kind == RequestKind.HAUL) return finishHaul(actor, request, spot)
+    if (request.kind == RequestKind.REPAIR &&
+        request.fromPlayer != null
+    ) {
+        return finishVehicleRepair(actor, request, spot)
+    }
     if (request.kind == RequestKind.REPAIR) return finishRepair(actor, request, spot)
     val held = player(actor).inventory.count(request.itemId)
     if (held < request.count) return reject(Rejection.NeedItems(request.itemId, request.count, held))

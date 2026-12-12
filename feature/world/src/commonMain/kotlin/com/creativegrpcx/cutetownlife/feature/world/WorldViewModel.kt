@@ -132,6 +132,7 @@ import com.creativegrpcx.cutetownlife.core.sim.skimPesos
 import com.creativegrpcx.cutetownlife.core.sim.startsOf
 import com.creativegrpcx.cutetownlife.core.sim.tool
 import com.creativegrpcx.cutetownlife.core.sim.unreadNotices
+import com.creativegrpcx.cutetownlife.core.sim.vehicleOfRepair
 import com.creativegrpcx.cutetownlife.core.sim.worn
 import com.creativegrpcx.cutetownlife.core.sim.xp
 import com.creativegrpcx.cutetownlife.core.sim.xpFor
@@ -148,6 +149,7 @@ import com.creativegrpcx.cutetownlife.core.ui.FRANCHISE_BOUGHT
 import com.creativegrpcx.cutetownlife.core.ui.HEARING_TONIGHT
 import com.creativegrpcx.cutetownlife.core.ui.LEASE_WITHDRAWN
 import com.creativegrpcx.cutetownlife.core.ui.LEFT_LINE
+import com.creativegrpcx.cutetownlife.core.ui.MECHANIC_ASKED_TOAST
 import com.creativegrpcx.cutetownlife.core.ui.NORA_NOT_ENOUGH
 import com.creativegrpcx.cutetownlife.core.ui.NORA_ONE_A_DAY
 import com.creativegrpcx.cutetownlife.core.ui.NORA_QUIT
@@ -204,6 +206,7 @@ import com.creativegrpcx.cutetownlife.core.ui.passedToast
 import com.creativegrpcx.cutetownlife.core.ui.pesos
 import com.creativegrpcx.cutetownlife.core.ui.photoRefusalLine
 import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
+import com.creativegrpcx.cutetownlife.core.ui.playerRepairDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.proLicenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
@@ -949,6 +952,9 @@ sealed interface WorldAction {
 
     /** The breakdown card's mechanic before 06:00 (CTL-1007): Wait([minutes]) until the mechanic answers, then call. */
     data class WaitForMechanic(val kind: VehicleKind, val minutes: Int) : WorldAction
+
+    /** CTL-1021: **Ask a player** on the breakdown card -> Action.AskForMechanic. */
+    data class AskForMechanic(val kind: VehicleKind) : WorldAction
 
     /** Buy the quarry pass at the Village Hall's desk. */
     data object BuyPass : WorldAction
@@ -2203,7 +2209,7 @@ class WorldViewModel(
                 null
             },
             breakdown = if (cardsAway && stray == null && arrival == null && future == null) {
-                world.breakdownCard(player, ui.brokeDownKinds)
+                world.breakdownCard(player, ui.brokeDownKinds, server != null)
             } else {
                 null
             },
@@ -2332,7 +2338,12 @@ class WorldViewModel(
 
                 is PhoneScreen.Messages ->
                     PhoneSheet.MessagesApp(
-                        phoneMessages(player, phoneAt.open, world.councilVoteCard(player), world.recallCard(player)),
+                        phoneMessages(
+                            player,
+                            phoneAt.open,
+                            world.councilVoteCard(player),
+                            world.recallCard(player),
+                        ) { id -> world.players.firstOrNull { it.id == id }?.name },
                     )
 
                 is PhoneScreen.People -> PhoneSheet.PeopleApp(world.phonePeople(player, phoneAt.tab, phoneAt.open))
@@ -2987,6 +2998,10 @@ class WorldViewModel(
 
             is WorldAction.CallMechanic -> shopAct(Action.CallMechanic(action.kind)) { before, after ->
                 mechanicDoneToast(action.kind, before.player.cash - after.player.cash)
+            }
+
+            is WorldAction.AskForMechanic -> shopAct(Action.AskForMechanic(action.kind)) { _, _ ->
+                MECHANIC_ASKED_TOAST
             }
 
             is WorldAction.WaitForMechanic -> viewModelScope.launch {
@@ -4836,8 +4851,11 @@ class WorldViewModel(
             when (near.verb) {
                 // CTL-1009: on a tricycle with a franchise the stop is the terminal (Join line, then Wait).
                 // CTL-1015: on the jeepney with the route franchise it is the trip's stop (Drive 9:00 trip).
+                // CTL-1021: a player's broken vehicle you took to fix waits at the village stop: Repair first.
                 Verb.Travel -> return (
-                    running.state.jeepneyVerb(player) ?: running.state.terminalVerb(player)
+                    running.state.repairVerb(player, TERMINAL_PLACE).takeUnless { player.mining.atQuarry }
+                        ?: running.state.jeepneyVerb(player)
+                        ?: running.state.terminalVerb(player)
                         ?: running.state.stopVerb(player)
                     )
                     .copy(interactable = thing)
@@ -5866,7 +5884,8 @@ class WorldViewModel(
      */
     private fun repairSpot(target: InReach) {
         val thing = target.interactable ?: return
-        val place = thing.repairPlace ?: return
+        // CTL-1021: at the jeep stop (a `use: stop` object) the place is the stop's.
+        val place = thing.repairPlace ?: TERMINAL_PLACE.takeIf { target.verb == Verb.Repair } ?: return
         val tile = local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
         viewModelScope.launch {
             val before = game.game.value ?: return@launch
@@ -5884,8 +5903,14 @@ class WorldViewModel(
             levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
                 toast(it.joinToString(" "), ToastType.Positive)
             }
+            val kind = vehicleOfRepair(request.itemId)
+            val owner = before.state.players.firstOrNull { it.id == request.fromPlayer }?.name
             toast(
-                repairDoneToast(request.requester, request.pay, before.state.tunables.requests.repairXp),
+                if (kind != null && owner != null) {
+                    playerRepairDoneToast(owner, kind, request.pay)
+                } else {
+                    repairDoneToast(request.requester, request.pay, before.state.tunables.requests.repairXp)
+                },
                 ToastType.Positive,
             )
         }
@@ -8534,6 +8559,13 @@ internal fun Rejection.message(): String = when (this) {
     is Rejection.NotAStartTime -> "No ${job.name.lowercase().replace('_', ' ')} shift starts at $at."
 
     is Rejection.RequestGone -> "That request is gone: done, taken or past its day."
+
+    // CTL-1021: a player mechanic.
+    is Rejection.MechanicAsked -> "Already asked"
+
+    Rejection.NoMechanic -> "No player mechanic"
+
+    is Rejection.OwnRequest -> "Your own request"
 
     is Rejection.AlreadyTaken -> "Someone took that request already."
 

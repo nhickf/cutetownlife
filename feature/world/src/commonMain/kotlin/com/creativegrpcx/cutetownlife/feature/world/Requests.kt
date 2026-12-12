@@ -151,6 +151,10 @@ internal fun GameState.requestsView(
 }
 
 private fun GameState.requestCard(player: Player, request: Request, mine: Boolean, blocked: String?): RequestCard? {
+    // CTL-1021: a player's vehicle repair, asked at the jeep stop (requester is a player id, not a villager's).
+    if (request.kind == RequestKind.REPAIR && request.fromPlayer != null) {
+        return playerRepairCard(player, request, mine, blocked)
+    }
     val villager = Roster.byId(request.requester) ?: return null
     if (request.kind ==
         RequestKind.REPAIR
