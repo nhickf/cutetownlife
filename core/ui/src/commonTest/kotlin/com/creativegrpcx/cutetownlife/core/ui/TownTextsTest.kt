@@ -3,6 +3,7 @@ package com.creativegrpcx.cutetownlife.core.ui
 import com.creativegrpcx.cutetownlife.core.model.Clock
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
+import com.creativegrpcx.cutetownlife.core.sim.GrowingPain
 import com.creativegrpcx.cutetownlife.core.sim.GrowthPace
 import com.creativegrpcx.cutetownlife.core.sim.Notice
 import com.creativegrpcx.cutetownlife.core.sim.NoticeFrom
@@ -52,6 +53,23 @@ class TownTextsTest {
         assertEquals("We're a Town! The Chief is the Mayor now, and town jobs open.", notice.text())
         val city = Notice(5, NoticeFrom.VILLAGE_HALL, NoticeKind.TOWN_LEVEL, listOf(TownLevel.CITY.name))
         assertEquals(townLevelLine(TownLevel.CITY), city.text())
+    }
+
+    @Test
+    fun theGrowingPainNoticeHasItsLines() {
+        // CTL-1024: args are the pain's key and "started" or "ended".
+        GrowingPain.entries.forEach { pain ->
+            listOf("started" to true, "ended" to false).forEach { (how, started) ->
+                val notice = Notice(5, NoticeFrom.VILLAGE_HALL, NoticeKind.GROWING_PAIN, listOf(pain.key, how))
+                assertEquals(growingPainLine(pain, started), notice.text())
+                assertTrue(notice.text().length <= TOWN_MAX_LINE, notice.text())
+            }
+        }
+        assertEquals(
+            "Rents and land tax are rising. Affordable housing would ease them.",
+            Notice(5, NoticeFrom.VILLAGE_HALL, NoticeKind.GROWING_PAIN, listOf("costs", "started")).text(),
+        )
+        assertEquals("Affordable housing", TownProject.AFFORDABLE_HOUSING.title)
     }
 
     private fun fair(crop: FairVillage, dish: FairVillage): String = Notice(

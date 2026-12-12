@@ -133,6 +133,8 @@ data class NightSummary(
     val townLevelUp: TownLevel? = null,
     /** Tonight's regional fair results (CTL-998, [regionalFair]), null when no fair was held. */
     val fair: FairResult? = null,
+    /** Tonight's growing pains (CTL-1024, [painsOvernight]), null when none runs, starts or ends. */
+    val pains: PainsNight? = null,
 )
 
 /** One day's weather in the forecast: rolled [Tunables.weatherDaysAhead] days ahead, then confirmed. */
@@ -313,6 +315,7 @@ private class Night(private val evening: GameState) {
     private val plaquesTonight = mutableMapOf<String, List<Plaque>>()
     private val ranksTonight = mutableMapOf<String, Rank>()
     private var townLevelUp: TownLevel? = null
+    private var pains: PainsNight? = null
     private val framesTonight = mutableMapOf<String, List<String>>()
     private var thefts: Map<String, Theft> = emptyMap()
     private var sicknesses: Map<String, Sickness> = emptyMap()
@@ -899,6 +902,19 @@ private class Night(private val evening: GameState) {
                         )
                     }
                 }
+                // Growing pains (CTL-1024), after the town level (SEASON_END) and tonight's project: a City's rising
+                // costs end the night affordable housing is built.
+                val (pained, painsTonight) = state.painsOvernight()
+                state = pained
+                pains = painsTonight
+                painsTonight?.let { night ->
+                    val changes = night.started.map { it to "started" } + night.ended.map { it to "ended" }
+                    changes.forEach { (pain, how) ->
+                        humans.forEach {
+                            notify(it.id, NoticeFrom.VILLAGE_HALL, NoticeKind.GROWING_PAIN, pain.key, how)
+                        }
+                    }
+                }
                 // Ranks by net worth (CTL-994), before the plaques: the Tycoon plaque reads the rank.
                 val (ranked, ups) = state.ranksReached()
                 state = ranked
@@ -1107,6 +1123,7 @@ private class Night(private val evening: GameState) {
             healthDeskOpen = evening.postWorked(Post.HEALTH_WORKER, date.day),
             townLevelUp = townLevelUp,
             fair = fair,
+            pains = pains,
         )
         val stormed = if (landfall != null) state.landfall(landfall) else state
         // The rolled or scheduled events starting tomorrow, then the calendar's, each with a seed of its own.

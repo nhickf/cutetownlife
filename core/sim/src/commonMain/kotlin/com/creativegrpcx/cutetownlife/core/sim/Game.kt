@@ -181,6 +181,8 @@ data class GameState(
     val terminal: Terminal = Terminal(),
     /** Tricycles players offer to lease to another player (CTL-1013, [Action.OfferLease]); one open offer an owner. */
     val leaseOffers: List<LeaseOffer> = emptyList(),
+    /** The growing pains running after last night (CTL-1024, [painsOvernight]), so each starts and ends once. */
+    val painsRunning: Set<GrowingPain> = emptySet(),
 ) {
     companion object {
         /**
@@ -1177,6 +1179,13 @@ sealed interface Action {
      */
     @Serializable
     data class SetGrowthPace(val pace: GrowthPace) : Action
+
+    /**
+     * Switch growing pains on or off (CTL-1024, [GrowingPainsTunables.enabled]): a world setting for humans only
+     * ([Rejection.HumansOnly]), on a server the host's player only ([Rejection.NotHost]); no clock or stamina.
+     */
+    @Serializable
+    data class SetGrowingPains(val on: Boolean) : Action
 
     /**
      * Enters [itemId] of [quality] from the bag in the regional fair's [category] (CTL-998, [enterRegionalFair]): at
@@ -3180,6 +3189,8 @@ private fun actOn(state: GameState, actor: String, action: Action): Outcome {
         is Action.SetWorldDrama -> state.setWorldDrama(actor, action.politics, action.incidents)
 
         is Action.SetGrowthPace -> state.setGrowthPace(actor, action.pace)
+
+        is Action.SetGrowingPains -> state.setGrowingPains(actor, action.on)
 
         is Action.EnterRegionalFair -> state.enterRegionalFair(actor, action.category, action.itemId, action.quality)
 

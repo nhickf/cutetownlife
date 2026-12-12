@@ -461,20 +461,51 @@ class WorldTest {
         assertTrue(!World.haulsIn(mapOf("requests.fixChancePercent" to JsonPrimitive(10))))
     }
 
+    @Test
+    fun growingPainsLeaveTheBrainsPlayAsItWas() {
+        // CTL-1024: worlds play growing pains off unless a scenario's overrides set them (World.painsIn); a solo world
+        // never reaches City in a season, so with them on it plays the same but for the switch.
+        val actors = Scenarios.named("solo").actors
+        fun season(pains: Boolean) =
+            World(actors, seed = 1, pains = pains).apply { play(GameDate.DAYS_PER_SEASON) }.state
+        val on = season(pains = true)
+        val off = season(pains = false)
+        assertTrue(on.tunables.government.town.pains.enabled)
+        assertTrue(!off.tunables.government.town.pains.enabled)
+        assertEquals(off.copy(tunables = Balance.DEFAULT), on.copy(tunables = Balance.DEFAULT))
+        assertTrue(on.painsRunning.isEmpty() && on.lastNight?.pains == null)
+        assertTrue(World.painsIn(mapOf("government.town.pains.enabled" to JsonPrimitive(true))))
+        assertTrue(World.painsIn(mapOf("government.town.pains.risingCostsPercent" to JsonPrimitive(120))))
+        assertTrue(!World.painsIn(mapOf("government.aiChiefBuilds" to JsonPrimitive(true))))
+    }
+
     /**
      * [root] (a save) as version 69 wrote it: none of CTL-1001's to CTL-1014's fields (the vehicle table, the license,
      * fuel, breakdown and storm numbers, each player's vehicles, riding, license and lease, the quarry trip's cargo, the
      * night's fuel, lease, breakdowns and storm damage; CTL-1014's haul numbers and each request's to and pickedUp;
      * CTL-1017's Trades numbers, the workbench's price, each player's trades course and built furniture; CTL-1018's
      * repair numbers; CTL-1021's player mechanics' numbers and each request's fromPlayer; CTL-1023's photo XP numbers and
-     * each player's photoXpToday).
+     * each player's photoXpToday; CTL-1024's growing pains numbers, the City projects' rows, order and townLevel,
+     * painsRunning and the night's pains).
      * withoutRoutes starts from it.
      */
     private fun withoutVehicles(root: JsonObject): JsonObject {
         val state = root.getValue("state").jsonObject
         val tunables = state.getValue("tunables").jsonObject
         val government = tunables.getValue("government").jsonObject
-        val town = JsonObject(government.getValue("town").jsonObject - "vehicles")
+        val town = JsonObject(government.getValue("town").jsonObject - "vehicles" - "pains")
+        // CTL-1024 added the City projects (rows, order and each row's townLevel).
+        val city = GovernmentTunables.CITY_PROJECTS.keys.map { it.name }.toSet()
+        val cityProjects = JsonObject(
+            government.getValue("projects").jsonObject.filterKeys { it !in city }
+                .mapValues { (_, spec) -> JsonObject(spec.jsonObject - "townLevel") },
+        )
+        val cityOrder = JsonArray(
+            government.getValue("projectOrder").jsonArray.filter {
+                it.jsonPrimitive.content !in
+                    city
+            },
+        )
         val players = JsonArray(
             state.getValue("players").jsonArray.map {
                 // CTL-1002 renamed the field to vehicles (with riding) and added the trip's cargo to mining.
@@ -504,7 +535,8 @@ class WorldTest {
                     )
                 },
             )
-            JsonObject(night + ("players" to nights))
+            // CTL-1024 added the night's growing pains.
+            JsonObject(night - "pains" + ("players" to nights))
         }
         // CTL-1008 added the terminal (its numbers sit in the vehicle tunables, each player's franchise above).
         // CTL-1013 added the lease offers (each player's fleet and leasedOut above, the night's boundary).
@@ -528,15 +560,19 @@ class WorldTest {
         val photoTunables = JsonObject(
             tunables.getValue("photos").jsonObject - "photoXp" - "photoXpPerDay" - "readerPhotoXp" - "contestXp",
         )
-        val stripped = state - "terminal" - "leaseOffers" + ("players" to players) + ("requests" to requests) +
-            listOfNotNull(lastNight?.let { "lastNight" to it }) +
-            (
-                "tunables" to JsonObject(
-                    tunables + ("government" to JsonObject(government + ("town" to town))) +
-                        ("requests" to requestTunables) + ("furniture" to furnitureTunables) +
-                        ("photos" to photoTunables),
-                )
-                )
+        val governmentBefore = JsonObject(
+            government + ("town" to town) + ("projects" to cityProjects) + ("projectOrder" to cityOrder),
+        )
+        val stripped =
+            state - "terminal" - "leaseOffers" - "painsRunning" + ("players" to players) + ("requests" to requests) +
+                listOfNotNull(lastNight?.let { "lastNight" to it }) +
+                (
+                    "tunables" to JsonObject(
+                        tunables + ("government" to governmentBefore) +
+                            ("requests" to requestTunables) + ("furniture" to furnitureTunables) +
+                            ("photos" to photoTunables),
+                    )
+                    )
         return JsonObject(root + ("version" to JsonPrimitive(69)) + ("state" to JsonObject(stripped)))
     }
 
@@ -2258,7 +2294,10 @@ class WorldTest {
         // owns or rides a vehicle, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
         // CTL-1023: save version 85, the photo tunables' XP numbers and each player's photoXpToday; no brain takes a
         // photo or a post, so the play is unchanged (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
-        const val SOLO_SEED_1_DAY_112 = "756c326b7daef59d72b276ec844e0c45e36a14eba7f61aa87749f96f5796edec"
+        // CTL-1024: save version 86, the growing pains numbers (played off), the City projects' rows, order and
+        // townLevel, painsRunning and the night's pains; no sim world reaches City, so the play is unchanged
+        // (theBicycleLeavesTheBrainsPlayAsItWas strips them too).
+        const val SOLO_SEED_1_DAY_112 = "66efd837e0712839b0442b6295bee238a6de14437dbc07e5eeb6ec066932404e"
 
         /** CTL-1000's pin (the save before the bicycle), given back without CTL-1001's fields. */
         const val BEFORE_CTL_1001 = "81b5159ac5062b7d6c9e1b0a0d60365c32c4f112f6346ddee10938e77432f60f"

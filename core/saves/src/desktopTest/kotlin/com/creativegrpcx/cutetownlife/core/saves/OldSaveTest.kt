@@ -212,12 +212,28 @@ class OldSaveTest {
 
     @Test
     fun aSaveFromThePreviousCodecVersionLoads() {
+        // world-v85.json is world-v84.json as version 85 writes it (CTL-1023: the photo XP numbers, no photo XP today).
+        val loaded = load("world-v85.json")
+        assertEquals(85, loaded.fromVersion)
+        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
+        assertEquals(86, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
+        assertEquals(GameDate(2), loaded.state.date)
+        // The v85 -> 86 migration (CTL-1024): the City projects join the projects and the order, pains on, none running.
+        assertEquals(Balance.DEFAULT, loaded.state.tunables)
+        val government = loaded.state.tunables.government
+        assertEquals(GovernmentTunables.CITY_PROJECTS.keys.toList(), government.projectOrder.takeLast(3))
+        assertTrue(government.town.pains.enabled)
+        assertTrue(loaded.state.painsRunning.isEmpty())
+        val again = SaveCodec.decode(SaveCodec.encode(loaded.state))
+        assertEquals(loaded.state, assertIs<DecodeResult.Ok>(again).state)
+    }
+
+    @Test
+    fun aVersion84SaveLoads() {
         // world-v84.json is world-v83.json as version 84 writes it (CTL-1022: the kariton's and bicycle's rows
         // rain-slowed, 150%).
         val loaded = load("world-v84.json")
         assertEquals(84, loaded.fromVersion)
-        // A new codec version: write a fixture with the version before it, so "the previous version" stays tested.
-        assertEquals(85, SaveCodec.CURRENT_VERSION, "add saves/world-v${SaveCodec.CURRENT_VERSION - 1}.json")
         assertEquals(GameDate(2), loaded.state.date)
         // The v84 -> 85 migration (CTL-1023): the photo XP numbers at their defaults, no photo XP today, saved XP kept.
         assertEquals(Balance.DEFAULT, loaded.state.tunables)

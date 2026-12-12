@@ -56,6 +56,8 @@ data class TownTunables(
     val routes: Map<Route, RouteSpec> = DEFAULT_ROUTES,
     /** The vehicles' numbers (CTL-1001, D-1502): the bicycle's price, wear, trip times and carry. */
     val vehicles: VehicleTunables = VehicleTunables(),
+    /** Growing pains at City level (CTL-1024, D-1504): the host's switch, rising costs, traffic and pollution. */
+    val pains: GrowingPainsTunables = GrowingPainsTunables(),
 ) {
     /** The percent [pace] multiplies the season's growth by; 100 for a pace missing from [growthPacePercent]. */
     fun pacePercent(pace: GrowthPace): Int = growthPacePercent[pace] ?: 100

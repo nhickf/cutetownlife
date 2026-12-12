@@ -88,6 +88,9 @@ fun Notice.text(): String = when (kind) {
 
     NoticeKind.TOWN_LEVEL -> townLevel(args)
 
+    // CTL-1024: a growing pain started or ended (args: key, "started" | "ended").
+    NoticeKind.GROWING_PAIN -> growingPain(args)
+
     NoticeKind.PHOTO_CONTEST_RESULTS -> photoContestResults(args)
 
     NoticeKind.FAIR_RESULTS -> fairResults(args)
@@ -227,6 +230,9 @@ val TownProject.title: String
         TownProject.FOUNDERS_STATUE -> "Founder's statue"
         TownProject.SPORTS_COURT -> "Sports fest court"
         TownProject.BEACH_RESORT -> "Beach resort"
+        TownProject.NEW_TERMINAL -> "New terminal"
+        TownProject.WASTE_FACILITY -> "Waste facility"
+        TownProject.AFFORDABLE_HOUSING -> "Affordable housing"
     }
 
 /** The project named by a notice's first arg, lower case for the middle of a sentence ("road repair"). */
