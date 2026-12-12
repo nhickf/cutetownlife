@@ -31,6 +31,7 @@ import com.creativegrpcx.cutetownlife.core.render.PixelRect
 import com.creativegrpcx.cutetownlife.core.render.Sprite
 import com.creativegrpcx.cutetownlife.core.render.prepare
 import com.creativegrpcx.cutetownlife.core.ui.LOADED
+import com.creativegrpcx.cutetownlife.core.ui.TRADES_TAG
 
 /** Test tag of a request's card (its request id). */
 internal fun requestCardTag(requestId: Int) = "request-card:$requestId"
@@ -99,6 +100,33 @@ private fun StormTag(atlas: Atlas?) {
     }
 }
 
+/**
+ * The Trades tag on a repair request (CTL-1020): `Icon/Repair` when the atlas has it, then "Trades" in secondary text.
+ */
+@Composable
+private fun TradesTag(atlas: Atlas?) {
+    val scale = CuteTown.scale
+    Row(
+        Modifier.testTag(REQUEST_TRADES_TAG),
+        horizontalArrangement = Arrangement.spacedBy(scale.dp(1)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        atlas?.sprites?.get(REPAIR_ICON)?.let { icon ->
+            Sprite(atlas, REPAIR_ICON, Modifier.size(scale.dp(icon.frameWidth), scale.dp(icon.h)))
+        }
+        PixelText(TRADES_TAG, color = CuteTown.colors.textSecondary)
+    }
+}
+
+/** Test tag of a repair card's Trades tag (CTL-1020). */
+const val REQUEST_TRADES_TAG = "request-trades"
+
+/** Test tag of a repair card's "Needs the Trades course" note (CTL-1020). */
+const val REQUEST_NOTE_TAG = "request-note"
+
+/** The repair icon (pack art), the Trades tag's picture. */
+private const val REPAIR_ICON = "Icon/Repair"
+
 /** Test tag of a lost thing's "Mika lost her camera by the river." line (CTL-960). */
 const val REQUEST_WHERE_TAG = "request-where"
 
@@ -150,6 +178,7 @@ internal fun RequestCardView(
                     PixelText(card.name, color = colors.textSecondary)
                     // The Storm tag sits beside the name, where the card has room on every width.
                     if (card.storm) StormTag(atlas)
+                    if (card.repair) TradesTag(atlas)
                 }
                 PixelText(card.title)
             }
@@ -166,10 +195,12 @@ internal fun RequestCardView(
             card.where?.let { PixelText(it, Modifier.testTag(REQUEST_WHERE_TAG)) }
             PixelText(card.have, color = if (card.ready) colors.statusPositive else colors.textSecondary)
             PixelText(card.left, color = colors.textSecondary)
-        } else if (card.fix || card.find) {
+        } else if (card.fix || card.find || card.repair) {
             // A fix's cost line is long: the days left go under it.
             card.where?.let { PixelText(it, Modifier.testTag(REQUEST_WHERE_TAG)) }
             PixelText(card.have, color = colors.textSecondary)
+            // CTL-1020: a repair you can't do yet; taking it is still free.
+            card.note?.let { PixelText(it, Modifier.testTag(REQUEST_NOTE_TAG), color = colors.statusWarning) }
             PixelText(card.left, color = colors.textSecondary)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(scale.dp(Spacing.Space2))) {

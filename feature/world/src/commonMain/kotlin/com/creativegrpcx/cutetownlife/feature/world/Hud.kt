@@ -255,7 +255,7 @@ internal fun ContextButton(
                 Verb.Sleep -> "Icon/Moon"
                 Verb.Enter -> "Icon/Door"
                 Verb.Cook -> "Icon/Restaurant"
-                Verb.Fix -> "Icon/Repair"
+                Verb.Fix, Verb.Repair -> "Icon/Repair"
                 Verb.Search -> "Icon/Map"
                 else -> null
             }?.takeIf { it in atlas.sprites }
@@ -290,10 +290,12 @@ private fun ContextLabel(label: String, icon: String?, atlas: Atlas, color: Colo
     val iconSprite = icon?.let { atlas.sprites[it] }
     val iconWidth = iconSprite?.frameWidth ?: CONTEXT_ICON
     val iconHeight = iconSprite?.h ?: CONTEXT_ICON
-    val fit = contextLabelScale(widths, iconHeight = if (icon != null) iconHeight.toFloat() else 0f)
+    // CTL-1020: the icon only when the words still fit under it ("Not certified" under the wrench didn't).
+    val shown = icon?.takeIf { contextIconFits(widths, iconHeight.toFloat()) }
+    val fit = contextLabelScale(widths, iconHeight = if (shown != null) iconHeight.toFloat() else 0f)
     val style = base.shrunkTo(fit)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (icon != null) Sprite(atlas, icon, Modifier.size(scale.dp(iconWidth), scale.dp(iconHeight)))
+        if (shown != null) Sprite(atlas, shown, Modifier.size(scale.dp(iconWidth), scale.dp(iconHeight)))
         words.forEach { word ->
             PixelText(word, style = style, color = color, outline = outline, maxLines = 1)
         }
@@ -312,6 +314,13 @@ internal fun contextWords(label: String): List<String> = label.uppercase().split
  */
 internal fun contextLabelScale(widths: List<Float>, iconHeight: Float = 0f): Float =
     CONTEXT_LABEL_SCALES.firstOrNull { contextLabelFits(widths, iconHeight, it) } ?: CONTEXT_LABEL_SCALES.last()
+
+/**
+ * Whether the context button keeps its [iconHeight] px icon above words of [widths] (CTL-1020): only when they fit
+ * under it at some label size; else the words go alone, so a two-word reason never runs over the edge.
+ */
+internal fun contextIconFits(widths: List<Float>, iconHeight: Float): Boolean =
+    CONTEXT_LABEL_SCALES.any { contextLabelFits(widths, iconHeight, it) }
 
 /** Whether [widths] fit the context button at [scale] (see [contextLabelScale]). */
 internal fun contextLabelFits(widths: List<Float>, iconHeight: Float, scale: Float): Boolean {

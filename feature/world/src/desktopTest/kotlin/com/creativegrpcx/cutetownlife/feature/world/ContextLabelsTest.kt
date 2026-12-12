@@ -17,6 +17,9 @@ import androidx.compose.ui.use
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTown
 import com.creativegrpcx.cutetownlife.core.designsystem.CuteTownTheme
 import com.creativegrpcx.cutetownlife.core.render.Atlas
+import com.creativegrpcx.cutetownlife.core.render.AtlasSprite
+import com.creativegrpcx.cutetownlife.core.ui.NEEDS_SPARE_PART
+import com.creativegrpcx.cutetownlife.core.ui.NOT_CERTIFIED
 import com.creativegrpcx.cutetownlife.core.ui.NO_MORE_TRIPS
 import com.creativegrpcx.cutetownlife.core.ui.STORM_DAY
 import com.creativegrpcx.cutetownlife.core.ui.TRIP_TAKEN
@@ -53,13 +56,38 @@ class ContextLabelsTest {
             .toSet()
     }
 
+    /**
+     * CTL-1020 (PO review): every `Blocked(CONSTANT, …)` label too, resolved from the `const val`s in feature:world's
+     * and core:ui's main sources, so a label kept in a constant is measured like a literal one. An unresolved name
+     * fails [theSourcesAreRead].
+     */
+    private val constantNames: Set<String> by lazy {
+        val sources = File(root, "feature/world/src/commonMain/kotlin")
+        val pattern = Regex("""Blocked\(\s*([A-Z][A-Z0-9_]*)\b""")
+        sources.walkTopDown().filter { it.extension == "kt" }
+            .flatMap { file -> pattern.findAll(file.readText()).map { it.groupValues[1] } }
+            .toSet()
+    }
+
+    private val constants: Map<String, String> by lazy {
+        val pattern = Regex("""const val ([A-Z][A-Z0-9_]*)(?:\s*:\s*String)?\s*=\s*"([^"]*)"""")
+        listOf("feature/world/src/commonMain/kotlin", "core/ui/src/commonMain/kotlin")
+            .flatMap { dir -> File(root, dir).walkTopDown().filter { it.extension == "kt" }.toList() }
+            .flatMap { file -> pattern.findAll(file.readText()).map { it.groupValues[1] to it.groupValues[2] } }
+            .toMap()
+    }
+
+    private fun constantLabels(): Set<String> = constantNames.mapNotNull { constants[it] }.toSet()
+
     private val reasons: List<String> by lazy {
         // The fishing level reasons (Fishing.kt builds them from the skill and the level).
         // CTL-1015: the jeep stop's trip labels, built from the trip hours.
         (
-            blockedLabels() + NOT_YOURS + listOf("Fishing 2", "Fishing 5", "Fishing 8") +
-                listOf("Drive 15:00 trip", "Next trip 15:00", TRIP_TAKEN, STORM_DAY, NO_MORE_TRIPS)
-            ).sorted()
+            blockedLabels() + constantLabels() + NOT_YOURS + listOf("Fishing 2", "Fishing 5", "Fishing 8") +
+                listOf("Drive 15:00 trip", "Next trip 15:00", TRIP_TAKEN, STORM_DAY, NO_MORE_TRIPS) +
+                // CTL-1020: a repair's level reason, tradesLevelLine(level).
+                listOf("Trades 2", "Trades 3", "Trades 4")
+            ).toSet().sorted()
     }
     private val verbs = Verb.entries
     private val held = listOf("Hoe", "Can", "Rod")
@@ -70,6 +98,9 @@ class ContextLabelsTest {
         val found = blockedLabels()
         assertTrue(found.size >= 20, "only ${found.size} reasons found: $found")
         assertTrue("Too tired" in found && "Closed" in found, "$found")
+        val unresolved = constantNames.filter { it !in constants }
+        assertTrue(unresolved.isEmpty(), "Blocked labels whose constant wasn't found: $unresolved")
+        assertTrue(NOT_YOURS in constantLabels() && "Not certified" in constantLabels(), "${constantLabels()}")
     }
 
     @Test
@@ -102,6 +133,11 @@ class ContextLabelsTest {
                 "${verb.label} with its icon",
             )
         }
+        // CTL-1020 (PO review): the verbs that carry a 16 px icon keep it (one word fits under it).
+        val iconMisfits = listOf(Verb.Fix, Verb.Repair, Verb.Cook, Verb.Search).map { it.label }.filter { label ->
+            !contextIconFits(widths.getValue(label), 16f)
+        }
+        assertTrue(iconMisfits.isEmpty(), "too long under a 16 px icon: $iconMisfits")
     }
 
     @Test
@@ -133,6 +169,42 @@ class ContextLabelsTest {
             label.takeIf { spill > 0 }
         }
         assertTrue(outside.isEmpty(), "labels drawn over the button's edge: $outside")
+    }
+
+    @Test
+    fun aRepairSpotsReasonsDrawInsideTheButtonWithItsIcon() {
+        // CTL-1020 (PO review): "Not certified" under the wrench ran to the circle's edge. Rendered with the icon in
+        // the atlas (a placeholder box of its size), every repair reason stays inside the fill: the button drops the
+        // icon when the words wouldn't fit under it.
+        val size = CONTEXT_BUTTON * 2
+        val atlas = Atlas(image = null, sprites = mapOf("Icon/Repair" to AtlasSprite(0, 0, 16, 16)))
+        fun render(inReach: InReach): Bitmap = ImageComposeScene(size, size, density = Density(1f)) {
+            CuteTownTheme { ContextButton(inReach, "", atlas, keyHint = false, onClick = {}) }
+        }.use { Bitmap.makeFromImage(it.render()) }
+        val blank = ImageComposeScene(size, size, density = Density(1f)) {
+            CuteTownTheme {
+                ContextButton(
+                    InReach(Verb.Use, blocked = Blocked("", "")),
+                    "",
+                    Atlas(image = null, sprites = emptyMap()),
+                    keyHint = false,
+                    onClick = {},
+                )
+            }
+        }.use { Bitmap.makeFromImage(it.render()) }
+        val inside = (CONTEXT_BUTTON - 2).toFloat()
+        val labels = listOf(NOT_CERTIFIED, "Trades 4", NEEDS_SPARE_PART, "Too tired", "Too late", "Not here")
+        val outside = labels.filter { label ->
+            val bitmap = render(InReach(Verb.Repair, blocked = Blocked(label, "")))
+            (0 until size).sumOf { y ->
+                (0 until size).count { x ->
+                    val dx = x + 0.5f - size / 2f
+                    val dy = y + 0.5f - size / 2f
+                    sqrt(dx * dx + dy * dy) > inside && bitmap.getColor(x, y) != blank.getColor(x, y)
+                }
+            } > 0
+        }
+        assertTrue(outside.isEmpty(), "repair reasons drawn over the button's edge: $outside")
     }
 
     @Test

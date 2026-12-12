@@ -1,7 +1,9 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
+import com.creativegrpcx.cutetownlife.core.model.Villagers
+
 // The Trades words (sprint 28, CTL-1019): the materials, the course at the Village Hall, the class, the workbench and
-// selling furniture. Every line ≤ TRADES_MAX_LINE characters (TradesTextsTest checks them). CTL-1020 adds the repair
+// selling furniture. Every line ≤ TRADES_MAX_LINE characters (TradesTextsTest checks them). CTL-1020: the repair
 // requests' words.
 
 /** The longest line any Trades text may be. */
@@ -183,6 +185,46 @@ fun repairThingName(id: String): String = when (id) {
     "wiring" -> "Wiring"
     else -> id.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
+
+// Repair requests (CTL-1020): the board's cards, the context button at the place and the toast.
+
+/** What a repair card says you do to a thing: "Fix", or "Mend" for the roof gutter. */
+fun repairVerb(id: String): String = when (id) {
+    "roof_gutter" -> "Mend"
+    else -> "Fix"
+}
+
+/** A repair card's title: "Fix Rosa's water pump" (Grandma Pilar: "Fix Pilar's radio"). */
+fun repairTitle(requesterId: String, thingId: String): String {
+    val name = Villagers.byId(requesterId)?.name?.substringAfterLast(' ') ?: "a neighbour"
+    return "${repairVerb(thingId)} $name's ${repairThingName(thingId).lowercase()}"
+}
+
+/** A repair's cost: "1 h · 10 stamina · 1 spare part · Trades 2". */
+fun repairCostLine(minutes: Int, stamina: Int, level: Int): String =
+    "${duration(minutes)} · $stamina stamina · 1 spare part · ${tradesLevelLine(level)}"
+
+/** A repair card's line: "At the plaza · 1 h · 10 stamina · 1 spare part · Trades 2". */
+fun repairLine(place: String, costLine: String): String = "At the ${place.lowercase()} · $costLine"
+
+/** A repair card's note while the player isn't certified (taking it is still free, D-903). */
+const val NEEDS_TRADES_COURSE: String = "Needs the Trades course"
+
+/** The card's Trades tag beside the requester's name. */
+const val TRADES_TAG: String = "Trades"
+
+/** The context button's detail when the repair needs a higher level: "This repair needs Trades 2." */
+fun repairLevelLine(level: Int): String = "This repair needs ${tradesLevelLine(level)}."
+
+/** The context button's label without a spare part (short to fit the circle; the detail says the rest). */
+const val NEEDS_SPARE_PART: String = "No part"
+
+/** Its detail. */
+const val NEEDS_SPARE_PART_LINE: String = "A repair takes 1 spare part. The Hardware Store sells them."
+
+/** The toast after a repair: "Request done: Rosa paid ₱520 · +30 Trades XP". */
+fun repairDoneToast(requesterId: String, pay: Long, xp: Long): String =
+    "Request done: ${Villagers.byId(requesterId)?.name ?: "A neighbour"} paid ${pesos(pay)} · +$xp Trades XP"
 
 private fun article(name: String): String = if (name.first().lowercaseChar() in "aeiou") "an" else "a"
 

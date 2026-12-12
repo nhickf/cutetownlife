@@ -207,6 +207,7 @@ import com.creativegrpcx.cutetownlife.core.ui.photoSaveLine
 import com.creativegrpcx.cutetownlife.core.ui.proLicenseResultLine
 import com.creativegrpcx.cutetownlife.core.ui.recallAskedToast
 import com.creativegrpcx.cutetownlife.core.ui.recallVotedLine
+import com.creativegrpcx.cutetownlife.core.ui.repairDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.rideDoneToast
 import com.creativegrpcx.cutetownlife.core.ui.ridingChip
 import com.creativegrpcx.cutetownlife.core.ui.scandalEvidenceToast
@@ -2301,7 +2302,9 @@ class WorldViewModel(
                         }.let { map ->
                             // CTL-1016: the haul's from and to places are marked like a taken fix's spot.
                             val hauls = world.haulMarks(player, village) { villagePlaces()?.placeTile(it) }
-                            map.copy(tab = phoneAt.tab, region = region, fixMarks = map.fixMarks + hauls)
+                            // CTL-1020: and the place of a taken repair request.
+                            val repairs = world.repairMarks(player, village) { villagePlaces()?.placeTile(it) }
+                            map.copy(tab = phoneAt.tab, region = region, fixMarks = map.fixMarks + hauls + repairs)
                         },
                     )
                 }
@@ -4770,6 +4773,13 @@ class WorldViewModel(
         return world.findPlaces().mapNotNull { place -> places.placeTile(place)?.let { place to it } }.toMap()
     }
 
+    /** The spot tile of each place where the player took a repair request (CTL-1020), on the village map only. */
+    private fun repairTiles(world: GameState, player: Player, map: TiledMap): Map<String, Tile> {
+        if (map.id != VILLAGE) return emptyMap()
+        val places = villagePlaces()?.takeIf { it.village === map } ?: return emptyMap()
+        return world.repairPlaces(player).mapNotNull { place -> places.placeTile(place)?.let { place to it } }.toMap()
+    }
+
     /**
      * The tile of [world]'s haul stop for the player (CTL-1016) on [map]: a village place's search tile, or the quarry
      * map's arrive spawn for a quarry load.
@@ -4800,7 +4810,8 @@ class WorldViewModel(
         val player = running.player
         val people = map.villagerThings(running.state.clerksOn(map, player.clock, villagers)) +
             map.neighbourThings(neighbours) + map.petThings(homePet) + map.childThings(homeChildren) +
-            map.searchThings(searchTiles(running.state, map))
+            map.searchThings(searchTiles(running.state, map)) +
+            map.repairThings(repairTiles(running.state, player, map))
         val fixShown = running.state.fixSpotsShown()
         val hidden = { thing: Interactable ->
             thing.minedOut(player) || thing.fixSpot?.let { it !in fixShown } == true ||
@@ -4863,6 +4874,11 @@ class WorldViewModel(
                 // CTL-960: the search spot of a lost thing.
                 Verb.Search -> thing?.searchPlace?.let { place ->
                     return running.state.findVerb(player, place).copy(interactable = thing)
+                }
+
+                // CTL-1020: the place of a repair request you took.
+                Verb.Repair -> thing?.repairPlace?.let { place ->
+                    running.state.repairVerb(player, place)?.let { return it.copy(interactable = thing) }
                 }
 
                 // CTL-927: a festival stall slot is Rent (free), Stall (yours) or Disabled with why.
@@ -4970,6 +4986,8 @@ class WorldViewModel(
             Verb.Fix -> fixSpot(target)
 
             Verb.Search -> searchSpot(target)
+
+            Verb.Repair -> repairSpot(target)
 
             Verb.Load -> haulAt(target)
 
@@ -5839,6 +5857,37 @@ class WorldViewModel(
                 toast(it.joinToString(" "), ToastType.Positive)
             }
             toast(findDoneToast(request.requester, request.pay), ToastType.Positive)
+        }
+    }
+
+    /**
+     * Repair at the place of the player's taken repair request (CTL-1020): FinishRequest(id, place); the hammer plays on
+     * the spot when the atlas has it, the pay and XP float, and a toast "Request done: Rosa paid ₱520 · +30 Trades XP".
+     */
+    private fun repairSpot(target: InReach) {
+        val thing = target.interactable ?: return
+        val place = thing.repairPlace ?: return
+        val tile = local.value.map?.tileAt(PixelPoint(thing.rect.x, thing.rect.y))
+        viewModelScope.launch {
+            val before = game.game.value ?: return@launch
+            val request = before.state.repairAt(before.player, place) ?: return@launch
+            val outcome = game.act(Action.FinishRequest(request.id, place)) ?: return@launch
+            outcome.rejection?.let {
+                toast(it.message(), ToastType.Warning)
+                return@launch
+            }
+            val after = game.game.value ?: return@launch
+            // Passing out ended the day: the night card tells the rest.
+            if (after.state.date != before.state.date) return@launch
+            val fx = tile?.let { Fx(FIX_FX, it) }
+            local.update { it.copy(feedback = Feedback(++feedbacks, floatsOf(before.player, after.player), fx)) }
+            levelUps(before.player, after.player).takeIf { it.isNotEmpty() }?.let {
+                toast(it.joinToString(" "), ToastType.Positive)
+            }
+            toast(
+                repairDoneToast(request.requester, request.pay, before.state.tunables.requests.repairXp),
+                ToastType.Positive,
+            )
         }
     }
 
