@@ -165,6 +165,18 @@ enum class NoticeKind {
      */
     FAIR_RESULTS,
 
+    /**
+     * A town building closed tonight for want of upkeep (CTL-1030, [upkeepPaid]), to every human from
+     * [NoticeFrom.VILLAGE_HALL]. Args: the [TownProject] name, the pesos it owes.
+     */
+    BUILDING_CLOSED,
+
+    /**
+     * A closed town building reopened tonight, its upkeep paid back (CTL-1030, [arrearsPaid]), to every human from
+     * [NoticeFrom.VILLAGE_HALL]. Args: the [TownProject] name.
+     */
+    BUILDING_REOPENED,
+
     /** The Village Daily picked this player's photo (CTL-951), from [NoticeFrom.DAILY]. Args: the photo id, the pesos. */
     READER_PHOTO_PICKED,
 

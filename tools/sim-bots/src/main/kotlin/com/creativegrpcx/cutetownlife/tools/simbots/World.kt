@@ -68,12 +68,14 @@ class World(
     hauls: Boolean = false,
     /** True: growing pains act at City level (CTL-1024); false (the default) switches them off in [tunables]. */
     pains: Boolean = false,
+    /** True: town buildings cost upkeep and close (CTL-1030); false (the default) switches upkeep off in [tunables]. */
+    upkeep: Boolean = false,
 ) {
     private val table = Table(
         start(
             actors,
             seed,
-            tunables.withAiChief(aiChief).withDrama(drama).withHauls(hauls).withPains(pains),
+            tunables.withAiChief(aiChief).withDrama(drama).withHauls(hauls).withPains(pains).withUpkeep(upkeep),
         ).let { state ->
             state.copy(
                 economyEvents = (
@@ -280,6 +282,29 @@ class World(
                     town = government.town.copy(pains = government.town.pains.copy(enabled = false)),
                 ),
             )
+        }
+
+        /**
+         * [this] with building upkeep off (CTL-1030, [UpkeepTunables.enabled] false) unless [on]: no brain reads it, so the
+         * worlds play without it, as the saves before CTL-1030 did.
+         */
+        fun Tunables.withUpkeep(on: Boolean): Tunables = if (on || !government.town.upkeep.enabled) {
+            this
+        } else {
+            copy(
+                government = government.copy(
+                    town = government.town.copy(upkeep = government.town.upkeep.copy(enabled = false)),
+                ),
+            )
+        }
+
+        /**
+         * Whether a scenario's [overrides] turn building upkeep on (CTL-1030): any `government.town.upkeep` key, or the
+         * `government.town` or `government` group.
+         */
+        fun upkeepIn(overrides: Map<String, JsonElement>): Boolean = overrides.keys.any {
+            it == "government" || it == "government.town" || it == "government.town.upkeep" ||
+                it.startsWith("government.town.upkeep.")
         }
 
         /**
@@ -817,6 +842,7 @@ fun runWorld(
             drama = World.dramaIn(overrides),
             hauls = World.haulsIn(overrides),
             pains = World.painsIn(overrides),
+            upkeep = World.upkeepIn(overrides),
         )
         recorder.begin(world)
         world.play(days, recorder::afterNight)

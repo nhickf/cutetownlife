@@ -71,7 +71,7 @@ data class PainsNight(
 fun GameState.painsActive(): Boolean = townLevel == TownLevel.CITY && tunables.government.town.pains.enabled
 
 /** True while costs rise (CTL-1024): [painsActive] and affordable housing not built. */
-fun GameState.risingCosts(): Boolean = painsActive() && TownProject.AFFORDABLE_HOUSING !in projects
+fun GameState.risingCosts(): Boolean = painsActive() && !buildingOpen(TownProject.AFFORDABLE_HOUSING)
 
 /**
  * [pesos] × [GrowingPainsTunables.risingCostsPercent], rounded half up, while [risingCosts]; else [pesos] (CTL-1024).
@@ -97,7 +97,7 @@ fun GameState.trafficCount(): Int = players.sumOf { p ->
  * [trafficCount] at least [GrowingPainsTunables.trafficThreshold].
  */
 fun GameState.trafficWithoutCap(): Boolean = painsActive() &&
-    TownProject.NEW_TERMINAL !in projects &&
+    !buildingOpen(TownProject.NEW_TERMINAL) &&
     trafficCount() >= tunables.government.town.pains.trafficThreshold
 
 /** True while traffic runs (CTL-1025): [trafficWithoutCap] and no franchise cap ([GameState.franchiseCap]). */
@@ -148,7 +148,7 @@ fun GameState.cleanHolding(): Boolean = cleanUntil?.let { date.day < it } == tru
  * [GrowingPainsTunables.pollutionLegacyProjects] legacy projects built (the new businesses).
  */
 fun GameState.pollutionWithoutCleanUp(): Boolean {
-    if (!painsActive() || TownProject.WASTE_FACILITY in projects) return false
+    if (!painsActive() || buildingOpen(TownProject.WASTE_FACILITY)) return false
     val pains = tunables.government.town.pains
     return minedKgTotal() >= pains.pollutionKg ||
         (!quarryQuota && legacyProjectsBuilt() >= pains.pollutionLegacyProjects)

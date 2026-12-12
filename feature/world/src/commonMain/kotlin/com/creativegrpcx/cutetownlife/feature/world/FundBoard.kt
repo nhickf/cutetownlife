@@ -91,6 +91,7 @@ val FundLine.label: String
         FundLine.SALARIES -> "Salaries"
         FundLine.FINES -> "Fines"
         FundLine.FAIR_PRIZE -> "Regional fair prizes"
+        FundLine.UPKEEP -> "Building upkeep"
     }
 
 /** "Dry · Year 1" for the season opening on [FundSeason.firstDay]. */

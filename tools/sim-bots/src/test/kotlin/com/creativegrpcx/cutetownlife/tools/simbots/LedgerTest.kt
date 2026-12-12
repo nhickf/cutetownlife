@@ -144,7 +144,8 @@ class LedgerTest {
                 "flow_jewelry,flow_pets,flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent," +
                 "flow_donation,flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta," +
                 "flow_skim,flow_fine,flow_family_gift,flow_helper_wages,flow_fair_prize," +
-                "flow_vehicles,flow_fuel,flow_lease,flow_fares_earned,flow_boundary,flow_materials,flow_courses",
+                "flow_vehicles,flow_fuel,flow_lease,flow_fares_earned,flow_boundary,flow_materials,flow_courses," +
+                "flow_upkeep",
             // CTL-1017: materials and courses columns (no brain buys lumber or takes the Trades course: 0).
             // CTL-1004: fuel and lease columns (no brain rides a motor vehicle or leases one: 0).
             // CTL-998: a regional fair prize column (the fund's, no player carries it: 0).
@@ -210,7 +211,8 @@ class LedgerTest {
                 // CTL-971: a family letters column (0). CTL-998: a regional fair prize column (0).
                 // CTL-1008: a fares earned column (no brain drives: 0). CTL-1013: a boundary column (no brain leases: 0).
                 // CTL-1017: materials and courses columns (0).
-                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                // CTL-1030: an upkeep column (the fund's, no player carries it: 0).
+                "-506,-400,0,-144,-43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val TOWN = listOf(
             "scenario,seed,year,season,money_supply,debt,population,size_factor,prosperity,wage_index,faucets,sinks," +
@@ -224,7 +226,7 @@ class LedgerTest {
                 "flow_family,flow_school_fee,flow_pantry,flow_festival_stall_rent,flow_donation," +
                 "flow_project_funding,flow_honorarium,flow_story_pay,flow_reader_photo,flow_fiesta,flow_skim," +
                 "flow_fine,flow_family_gift,flow_helper_wages,flow_fair_prize,flow_vehicles,flow_fuel,flow_lease," +
-                "flow_fares_earned,flow_boundary,flow_materials,flow_courses",
+                "flow_fares_earned,flow_boundary,flow_materials,flow_courses,flow_upkeep",
             // CTL-1017: materials and courses columns (0).
             // CTL-1004: fuel and lease columns (0).
             // CTL-998: a regional fair prize column (0).
@@ -287,8 +289,8 @@ class LedgerTest {
                 "-250,-7720,-3685,-40400,0,0,0,26891,0,0,0,-1346,-800,-26891,-1175,0,0,0,0,0,0,0,0,0,0,0,0,0,0," +
                 // CTL-980: a helper wages column (0). CTL-998: a regional fair prize column (0).
                 // CTL-1008: a fares earned column (0). CTL-1013: a boundary column (0).
-                // CTL-1017: materials and courses columns (0).
-                "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+                // CTL-1017: materials and courses columns (0). CTL-1030: an upkeep column (0).
+                "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         )
         val GOODS = listOf(
             "scenario,seed,year,season,good,demand,players_listed,players_sold,npc_brought,npc_sold," +

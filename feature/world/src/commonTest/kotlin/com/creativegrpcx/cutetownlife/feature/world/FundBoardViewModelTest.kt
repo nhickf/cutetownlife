@@ -119,7 +119,15 @@ class FundBoardViewModelTest {
             board.inLines.map { it.pesos },
         )
         assertEquals(
-            listOf("Stone and gravel", "Contest prizes", "Town projects", "Honoraria", "Fiesta budget", "Salaries"),
+            listOf(
+                "Stone and gravel",
+                "Contest prizes",
+                "Town projects",
+                "Honoraria",
+                "Fiesta budget",
+                "Salaries",
+                "Building upkeep",
+            ),
             board.outLines.map { it.label },
         )
         assertEquals("₱3,200", board.totalIn)

@@ -364,7 +364,7 @@ class TrafficTest {
     fun theCapAndTrafficAreSaved() {
         val s = world().busy().copy(franchiseCap = true, trafficSince = 33)
         assertEquals(s, assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(s))).state)
-        assertEquals(89, SaveCodec.CURRENT_VERSION)
+        assertEquals(90, SaveCodec.CURRENT_VERSION)
         val proposal = world().copy(proposal = Proposal(1, Change.CapFranchises(true), by = "rosa", day = 41))
         assertEquals(proposal, assertIs<DecodeResult.Ok>(SaveCodec.decode(SaveCodec.encode(proposal))).state)
     }
