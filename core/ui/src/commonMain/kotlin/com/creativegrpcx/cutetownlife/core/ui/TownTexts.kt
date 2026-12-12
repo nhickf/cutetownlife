@@ -1,6 +1,7 @@
 package com.creativegrpcx.cutetownlife.core.ui
 
 import com.creativegrpcx.cutetownlife.core.model.Clock
+import com.creativegrpcx.cutetownlife.core.sim.AnimalKind
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
 import com.creativegrpcx.cutetownlife.core.sim.GrowingPain
@@ -307,7 +308,7 @@ fun fairEnteredToast(item: String, category: FairCategory, score: Int): String =
 fun fairTomorrowLine(closes: String): String = "Regional fair tomorrow: enter at the Village Hall until $closes."
 
 /** The Calendar's day detail on the fair's day. */
-const val FAIR_CALENDAR_DETAIL: String = "In the City · best crop and best dish"
+const val FAIR_CALENDAR_DETAIL: String = "In the City · crop, dish, prize animal and stall"
 
 /** A won category on the results card: "Best crop went to Bagong Nayon. More visitors all next year." */
 fun fairWonLine(category: FairCategory, village: String): String =
@@ -316,6 +317,43 @@ fun fairWonLine(category: FairCategory, village: String): String =
 /** A lost category on the results card: "San Isidro took best crop this year." */
 fun fairLostLine(category: FairCategory, winner: FairVillage): String =
     "${winner.title()} took ${category.title()} this year."
+
+// The prize animal and best stall (CTL-1029).
+
+/** A prize animal's name at the fair: "Hen" (a grown chicken) or "Pig". */
+fun fairAnimalName(kind: AnimalKind): String = when (kind) {
+    AnimalKind.CHICKEN -> "Hen"
+    AnimalKind.PIG -> "Pig"
+}
+
+/** The best stall's entry as the fair names it. */
+const val FAIR_STALL_NAME: String = "Stall"
+
+/** The fair row's preview before entering an animal: "Your best hen · 78". */
+fun fairBestAnimalLine(animal: String, score: Int): String = "Your best ${animal.lowercase()} · $score"
+
+/** The fair row's preview before entering the stall: "Your stall · 64". */
+fun fairYourStallLine(score: Int): String = "Your stall · $score"
+
+/** The best stall's two parts: "12 regulars +24 · 40 sold yesterday +8". */
+fun fairStallPartsLine(regulars: Int, regularPoints: Int, sold: Long, soldPoints: Long): String =
+    "$regulars ${if (regulars == 1) "regular" else "regulars"} +$regularPoints · $sold sold yesterday +$soldPoints"
+
+/** A picker row's line: "Happiness 80 · fed two days +10" (the bonus only when it applies). */
+fun fairAnimalPartsLine(happiness: Int, fedBonus: Int?): String =
+    "Happiness $happiness" + (fedBonus?.let { " · fed two days +$it" } ?: "")
+
+/** The animal picker's note under the rule. */
+const val FAIR_ANIMAL_NOTE: String = "Happy animals score more, and one fed two days running more still."
+
+/** An entered animal's line on the coop's or pen's sheet: "At the fair on Cool 20". */
+fun atTheFairLine(day: Int): String = "At the fair on Cool $day"
+
+/** The Butcher and Sell live buttons' reason while the animal is entered. */
+const val AT_THE_FAIR: String = "At the fair"
+
+/** Their detail: "Hen 3 is entered in the regional fair until Cool 20." */
+fun atTheFairDetail(animal: String, day: Int): String = "$animal is entered in the regional fair until Cool $day."
 
 /** The village's row on the results card when a villager entered: "Grandma Pilar's entry". */
 fun fairVillagerEntryLine(villager: String): String = "$villager's entry"

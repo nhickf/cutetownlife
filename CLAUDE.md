@@ -866,7 +866,7 @@ core/sim                 ✓ the game engine: reduce(state, PlayerAction) -> Out
                            AtTheFair(id) until the fair's night clears the entries. EnterRegionalFairStall (fairStallRefusal: the desk's,
                            NoStall, AlreadyEntered) scores stallFairScore: 30 + 2 a regular + units in Player.soldYesterday ÷ 5, ≤ 100.
                            Both no clock or stamina; ranking, prize, reputation, plaque, demand and FAIR_RESULTS (four args a category,
-                           all four) as CTL-998. feature:world's fair tab lists the item categories only until CTL-1029
+                           all four) as CTL-998. feature:world shows them since CTL-1029
                            the routes (CTL-1000, D-1501, Routes.kt; TownTunables.routes: Route -> RouteSpec(needs, minutes?, farePesos?,
                            mode JEEP | BOAT, laterUpdate, firstRide 06:00, lastRide 18:00, everyMinutes 60)): COAST (FISHING_PIER, 30 min,
                            ₱20), QUARRY (QUARRY_ROAD; null minutes and fare = MiningTunables.tripMinutes / tripFare), CITY (WAITING_SHED and
@@ -2397,6 +2397,16 @@ feature/world            ✓ the world screen (CTL-506, D-103): WorldKey(slot), 
                            on Cool 20 from Town (isFairDay); Today the day before (fairTomorrow). WorldUiState.fairResults (fairResultsCard from
                            NightSummary.fair, every human: rankings, won / lost lines, +3 reputation and the plaque line for a winning entrant)
                            after the contests' results, before the election's
+                           The prize animal and best stall on screen (CTL-1029; RegionalFair.kt, Animals.kt, core:ui TownTexts' fair words):
+                           the Fair tab's four categories; FairCategoryRowUi.preview ("Your best pig · 91" by animalFairScore, "Your
+                           stall · 62" by stallFairScore), .parts ("12 regulars +24 · 40 sold yesterday +8"), .blocked (fairAnimalRefusal /
+                           fairStallRefusal in fairRefusalLine's words: "No grown animals", "No stall to enter", the desk's) Disabling Enter.
+                           The animal's Enter -> OpenFairEntry(ANIMAL): the picker (FairEntrySheetUi.animals: FairAnimalRowUi "Pig 3", score,
+                           "Happiness 85 · fed two days +10", hearts; best preselected; SelectFairAnimal -> TownBoardView.fairAnimal) -> EnterFair
+                           -> EnterRegionalFairAnimal; the stall's Enter -> WorldAction.EnterFairStall -> EnterRegionalFairStall; toasts
+                           fairEnteredToast with fairEntryName ("Hen", "Stall"). The coop / pen sheet: AnimalRowUi.atFair "At the fair on
+                           Cool 20", Butcher and Sell live Disabled "At the fair" (animalAtTheFair). The results card names "Pig · You" /
+                           "Stall · You" on the village's row of the four rankings
                            The region map (CTL-1000, D-1501; PhoneRegion.kt, PhoneRegionViews.kt): the Map app's tabs Village · Region
                            (MapTab, SelectMapTab; PhoneScreen.Map.tab / .region, PhoneMap.tab / .region). RegionMap from regionMap(player,
                            youAt, selected, elsewhere): flat shapes in 160 x 120 units (the sea right, roads, RegionPlace VILLAGE / COAST /

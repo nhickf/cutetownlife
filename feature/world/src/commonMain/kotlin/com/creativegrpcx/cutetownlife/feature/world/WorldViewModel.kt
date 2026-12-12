@@ -1033,8 +1033,14 @@ sealed interface WorldAction {
     /** A row picked on the fair's entry sheet (CTL-999). */
     data class SelectFairEntry(val itemId: String, val quality: Quality) : WorldAction
 
-    /** The entry sheet's **Enter** (CTL-999): sends EnterRegionalFair with the picked row. */
+    /** The entry sheet's **Enter** (CTL-999): sends EnterRegionalFair with the picked row (CTL-1029: or animal). */
     data object EnterFair : WorldAction
+
+    /** An animal picked on the prize animal's picker (CTL-1029). */
+    data class SelectFairAnimal(val animalId: Int) : WorldAction
+
+    /** The best stall's **Enter** on the fair row (CTL-1029): sends EnterRegionalFairStall. */
+    data object EnterFairStall : WorldAction
 
     /** The fair's results card's **OK** (CTL-999), or a tap, or the first step. */
     data object DismissFairResults : WorldAction
@@ -3080,7 +3086,9 @@ class WorldViewModel(
             WorldAction.CloseTownBoard -> local.update {
                 // An open plaque goes back to the list first (CTL-997), the fair's entry sheet too (CTL-999).
                 if (it.townBoardOpen && it.townBoardView.fairEntry != null) {
-                    it.copy(townBoardView = it.townBoardView.copy(fairEntry = null, fairChoice = null))
+                    it.copy(
+                        townBoardView = it.townBoardView.copy(fairEntry = null, fairChoice = null, fairAnimal = null),
+                    )
                 } else if (it.townBoardOpen && it.townBoardView.plaque != null) {
                     it.copy(townBoardView = it.townBoardView.copy(plaque = null))
                 } else {
@@ -3110,6 +3118,16 @@ class WorldViewModel(
             }
 
             WorldAction.EnterFair -> state.value.townBoard?.fairEntry?.let(::enterFair)
+
+            is WorldAction.SelectFairAnimal -> if (local.value.townBoardView.fairEntry == FairCategory.ANIMAL) {
+                local.update { it.copy(townBoardView = it.townBoardView.copy(fairAnimal = action.animalId)) }
+            }
+
+            WorldAction.EnterFairStall ->
+                state.value.townBoard?.fair?.categories
+                    ?.firstOrNull { it.category == FairCategory.STALL }
+                    ?.takeIf { it.canEnter }
+                    ?.let { enterFairStall() }
 
             WorldAction.DismissFairResults -> local.update { it.copy(fairResults = null) }
 
@@ -6413,18 +6431,40 @@ class WorldViewModel(
 
     /** Sends the fair entry sheet's picked row (CTL-999); accepted: back to the board and a toast with the score. */
     private fun enterFair(sheet: FairEntrySheetUi) {
-        val row = sheet.choice ?: return
         if (!sheet.canEnter) return
+        val action = if (sheet.category == FairCategory.ANIMAL) {
+            Action.EnterRegionalFairAnimal(sheet.animalChoice?.id ?: return)
+        } else {
+            val row = sheet.choice ?: return
+            Action.EnterRegionalFair(sheet.category, row.itemId, row.quality)
+        }
         viewModelScope.launch {
-            val outcome = game.act(Action.EnterRegionalFair(sheet.category, row.itemId, row.quality)) ?: return@launch
+            val outcome = game.act(action) ?: return@launch
             val running = game.game.value ?: return@launch
             outcome.rejection?.let {
                 toast(running.state.fairRefusalLine(it), ToastType.Warning)
                 return@launch
             }
-            local.update { it.copy(townBoardView = it.townBoardView.copy(fairEntry = null, fairChoice = null)) }
+            local.update {
+                it.copy(townBoardView = it.townBoardView.copy(fairEntry = null, fairChoice = null, fairAnimal = null))
+            }
             running.state.fairEntryOf(running.player.id, sheet.category)?.let {
-                toast(fairEnteredToast(fairItem(it.itemId, it.quality), sheet.category, it.score), ToastType.Positive)
+                toast(fairEnteredToast(fairEntryName(it), sheet.category, it.score), ToastType.Positive)
+            }
+        }
+    }
+
+    /** Sends the best stall's entry (CTL-1029); a refusal toasts the engine's reason, an entry says its score. */
+    private fun enterFairStall() {
+        viewModelScope.launch {
+            val outcome = game.act(Action.EnterRegionalFairStall) ?: return@launch
+            val running = game.game.value ?: return@launch
+            outcome.rejection?.let {
+                toast(running.state.fairRefusalLine(it), ToastType.Warning)
+                return@launch
+            }
+            running.state.fairEntryOf(running.player.id, FairCategory.STALL)?.let {
+                toast(fairEnteredToast(fairEntryName(it), FairCategory.STALL, it.score), ToastType.Positive)
             }
         }
     }

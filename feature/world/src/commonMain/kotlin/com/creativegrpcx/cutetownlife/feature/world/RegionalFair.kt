@@ -3,8 +3,10 @@ package com.creativegrpcx.cutetownlife.feature.world
 import com.creativegrpcx.cutetownlife.core.model.Season
 import com.creativegrpcx.cutetownlife.core.model.Villagers as Roster
 import com.creativegrpcx.cutetownlife.core.sim.AI_FAIR_VILLAGES
+import com.creativegrpcx.cutetownlife.core.sim.Balance
 import com.creativegrpcx.cutetownlife.core.sim.FairCategory
 import com.creativegrpcx.cutetownlife.core.sim.FairCategoryResult
+import com.creativegrpcx.cutetownlife.core.sim.FairEntry
 import com.creativegrpcx.cutetownlife.core.sim.FairPlace
 import com.creativegrpcx.cutetownlife.core.sim.FairResult
 import com.creativegrpcx.cutetownlife.core.sim.FairVillage
@@ -14,27 +16,38 @@ import com.creativegrpcx.cutetownlife.core.sim.Player
 import com.creativegrpcx.cutetownlife.core.sim.Quality
 import com.creativegrpcx.cutetownlife.core.sim.Rejection
 import com.creativegrpcx.cutetownlife.core.sim.TownLevel
+import com.creativegrpcx.cutetownlife.core.sim.animalFairScore
 import com.creativegrpcx.cutetownlife.core.sim.catalog.Catalog
+import com.creativegrpcx.cutetownlife.core.sim.fairAnimalRefusal
 import com.creativegrpcx.cutetownlife.core.sim.fairEntriesOpen
 import com.creativegrpcx.cutetownlife.core.sim.fairEntryOf
 import com.creativegrpcx.cutetownlife.core.sim.fairEntryRefusal
+import com.creativegrpcx.cutetownlife.core.sim.fairStallRefusal
 import com.creativegrpcx.cutetownlife.core.sim.judgedScore
 import com.creativegrpcx.cutetownlife.core.sim.regionalFairToday
+import com.creativegrpcx.cutetownlife.core.sim.stallFairScore
 import com.creativegrpcx.cutetownlife.core.sim.villageFairEntry
+import com.creativegrpcx.cutetownlife.core.ui.FAIR_ANIMAL_NOTE
 import com.creativegrpcx.cutetownlife.core.ui.FAIR_ENTER
 import com.creativegrpcx.cutetownlife.core.ui.FAIR_ENTRY_NOTE
+import com.creativegrpcx.cutetownlife.core.ui.FAIR_STALL_NAME
 import com.creativegrpcx.cutetownlife.core.ui.FAIR_VILLAGER_ENTRY
 import com.creativegrpcx.cutetownlife.core.ui.REGIONAL_FAIR_TITLE
+import com.creativegrpcx.cutetownlife.core.ui.fairAnimalName
+import com.creativegrpcx.cutetownlife.core.ui.fairAnimalPartsLine
+import com.creativegrpcx.cutetownlife.core.ui.fairBestAnimalLine
 import com.creativegrpcx.cutetownlife.core.ui.fairEntriesLine
 import com.creativegrpcx.cutetownlife.core.ui.fairEntryLine
 import com.creativegrpcx.cutetownlife.core.ui.fairEntryTitle
 import com.creativegrpcx.cutetownlife.core.ui.fairItemLine
 import com.creativegrpcx.cutetownlife.core.ui.fairLostLine
 import com.creativegrpcx.cutetownlife.core.ui.fairNothingLine
+import com.creativegrpcx.cutetownlife.core.ui.fairStallPartsLine
 import com.creativegrpcx.cutetownlife.core.ui.fairTomorrowLine
 import com.creativegrpcx.cutetownlife.core.ui.fairVillagerEntryLine
 import com.creativegrpcx.cutetownlife.core.ui.fairWhenLine
 import com.creativegrpcx.cutetownlife.core.ui.fairWonLine
+import com.creativegrpcx.cutetownlife.core.ui.fairYourStallLine
 import com.creativegrpcx.cutetownlife.core.ui.fairYoursLine
 import com.creativegrpcx.cutetownlife.core.ui.heading
 import com.creativegrpcx.cutetownlife.core.ui.itemName
@@ -45,13 +58,37 @@ import com.creativegrpcx.cutetownlife.core.ui.title
 // The regional fair on screen (CTL-999, D-1504): the town board's fair row from Town, the entry sheet, and the results
 // card after the fair's night. Scores are the engine's own (judgedScore); nothing here rolls or decides.
 
-/** One category on the fair row: its [title] ("Best crop"), the village's [entry] so far, the player's [yours]. */
+/**
+ * One category on the fair row: its [title] ("Best crop"), the village's [entry] so far, the player's [yours].
+ * CTL-1029, the prize animal and best stall: the [preview] before entering ("Your best hen · 78", "Your stall · 64"),
+ * the stall's score [parts] ("12 regulars +24 · 40 sold yesterday +8"), and [blocked], the engine's refusal in words
+ * (Enter Disabled with it). The stall's Enter sends at once; every other category's opens the entry sheet.
+ */
 data class FairCategoryRowUi(
     val category: FairCategory,
     val title: String,
     val entry: String,
     val yours: String? = null,
     val enter: String = FAIR_ENTER,
+    val preview: String? = null,
+    val parts: String? = null,
+    val blocked: String? = null,
+) {
+    /** True when Enter does something now. */
+    val canEnter: Boolean get() = blocked == null
+}
+
+/**
+ * A grown animal on the prize-animal picker (CTL-1029): [name] ("Hen 3"), its [score] (the engine's animalFairScore),
+ * the [parts] line ("Happiness 80 · fed two days +10"), its [hearts] (0..5) and whether it is [selected].
+ */
+data class FairAnimalRowUi(
+    val id: Int,
+    val name: String,
+    val score: Int,
+    val parts: String,
+    val hearts: Int,
+    val selected: Boolean,
 )
 
 /** The town board's Regional fair row (from Town): [title], [whenLine], the [status] of entries, a row a category. */
@@ -77,12 +114,19 @@ data class FairEntrySheetUi(
     val status: String?,
     val entered: String?,
     val enter: String = FAIR_ENTER,
+    /** CTL-1029: the prize animal's picker, grown animals best first (the best preselected); empty otherwise. */
+    val animals: List<FairAnimalRowUi> = emptyList(),
 ) {
     /** The row Enter would send, or null. */
     val choice: ContestRow? get() = rows.firstOrNull { it.selected }
 
+    /** The animal Enter would send (the prize animal's sheet), or null. */
+    val animalChoice: FairAnimalRowUi? get() = animals.firstOrNull { it.selected }
+
     /** True when Enter sends. */
-    val canEnter: Boolean get() = choice != null && status == null && entered == null
+    val canEnter: Boolean
+        get() = (if (category == FairCategory.ANIMAL) animalChoice != null else choice != null) &&
+            status == null && entered == null
 }
 
 /** "Gold tomato" for an entry of [itemId] at [quality] (silver and gold named). */
@@ -93,16 +137,20 @@ internal fun fairItem(itemId: String, quality: Quality?): String =
 internal fun GameState.fairRow(viewer: Player): FairRowUi? {
     if (townLevel < TownLevel.TOWN) return null
     val town = tunables.government.town
-    // The item categories only: the prize animal and best stall come on screen with CTL-1029.
-    val categories = FairCategory.entries.filter { it.itemCategory != null }.map { category ->
+    val categories = FairCategory.entries.map { category ->
         val best = villageFairEntry(category)
         val mine = fairEntryOf(viewer.id, category)
         val entry = best?.let {
             val who = if (it.playerId == viewer.id) YOU else players.firstOrNull { p -> p.id == it.playerId }?.name
-            fairEntryLine(fairItem(it.itemId, it.quality), who ?: it.playerId, it.score)
+            fairEntryLine(fairEntryName(it), who ?: it.playerId, it.score)
         } ?: FAIR_VILLAGER_ENTRY
-        val yours = mine?.takeIf { it != best }?.let { fairYoursLine(fairItem(it.itemId, it.quality), it.score) }
-        FairCategoryRowUi(category, category.heading(), entry, yours)
+        val yours = mine?.takeIf { it != best }?.let { fairYoursLine(fairEntryName(it), it.score) }
+        val row = FairCategoryRowUi(category, category.heading(), entry, yours)
+        when (category) {
+            FairCategory.ANIMAL -> animalRow(row, viewer, entered = mine != null)
+            FairCategory.STALL -> stallRow(row, viewer, entered = mine != null)
+            else -> row
+        }
     }
     return FairRowUi(
         title = REGIONAL_FAIR_TITLE,
@@ -117,6 +165,41 @@ internal fun GameState.fairRow(viewer: Player): FairRowUi? {
     )
 }
 
+/** What an entry is called on the board and the results card: "Gold tomato", "Hen", "Stall" (CTL-1029). */
+internal fun fairEntryName(entry: FairEntry): String = when (entry.category) {
+    FairCategory.ANIMAL -> entry.animalKind?.let(::fairAnimalName) ?: FairCategory.ANIMAL.heading()
+    FairCategory.STALL -> FAIR_STALL_NAME
+    else -> fairItem(entry.itemId, entry.quality)
+}
+
+/** The prize animal's row (CTL-1029): the best grown animal's score before entering, Enter Disabled with why. */
+private fun GameState.animalRow(row: FairCategoryRowUi, viewer: Player, entered: Boolean): FairCategoryRowUi {
+    val best = viewer.animals.filter { it.grown(tunables) }.maxByOrNull { tunables.animalFairScore(it) }
+    val refusal = fairAnimalRefusal(viewer.id, best?.id ?: NO_ANIMAL)
+    return row.copy(
+        preview = best?.takeIf { !entered }
+            ?.let { fairBestAnimalLine(fairAnimalName(it.kind), tunables.animalFairScore(it)) },
+        blocked = refusal?.let { fairRefusalLine(it) },
+    )
+}
+
+/** The best stall's row (CTL-1029): its score and two parts before entering, Enter Disabled with why. */
+private fun GameState.stallRow(row: FairCategoryRowUi, viewer: Player, entered: Boolean): FairCategoryRowUi {
+    val town = tunables.government.town
+    val hasStall = viewer.stall != null
+    val sold = viewer.soldYesterday.values.sum()
+    return row.copy(
+        preview = fairYourStallLine(tunables.stallFairScore(viewer)).takeIf { hasStall && !entered },
+        parts = fairStallPartsLine(
+            viewer.regulars,
+            town.fairRegularPoints * viewer.regulars,
+            sold,
+            sold / town.fairUnitsPerPoint,
+        ).takeIf { hasStall && !entered },
+        blocked = fairStallRefusal(viewer.id)?.let { fairRefusalLine(it) },
+    )
+}
+
 /** The entry sheet's refusal in words (D-1504): every [fairEntryRefusal] the sheet can meet. */
 internal fun GameState.fairRefusalLine(refusal: Rejection): String = when (refusal) {
     Rejection.NotTown -> "The fair opens at Town level"
@@ -126,6 +209,9 @@ internal fun GameState.fairRefusalLine(refusal: Rejection): String = when (refus
     is Rejection.NotAnEntry -> "Not an entry for this category"
     is Rejection.NotInBag -> "Not in your bag"
     Rejection.AlreadyEntered -> "You've entered already"
+    is Rejection.NoSuchAnimal -> "No grown animals"
+    is Rejection.NotGrown -> "Not grown yet"
+    Rejection.NoStall -> "No stall to enter"
     else -> "Can't enter now"
 }
 
@@ -134,7 +220,9 @@ internal fun GameState.fairEntrySheet(
     viewer: Player,
     category: FairCategory,
     chosen: ContestChoice? = null,
+    chosenAnimal: Int? = null,
 ): FairEntrySheetUi {
+    if (category == FairCategory.ANIMAL) return animalSheet(viewer, chosenAnimal)
     val candidates = Catalog.all.filter { it.category == category.itemCategory }.flatMap { item ->
         val batches = viewer.inventory.batches[item.id].orEmpty()
         Quality.entries.mapNotNull { quality ->
@@ -162,6 +250,39 @@ internal fun GameState.fairEntrySheet(
         emptyLine = fairNothingLine(category).takeIf { rows.isEmpty() },
         status = refusal?.takeIf { mine == null }?.let { fairRefusalLine(it) },
         entered = mine?.let { fairYoursLine(fairItem(it.itemId, it.quality), it.score) },
+    )
+}
+
+/** The prize animal's picker (CTL-1029): every grown animal with its score, best first; [chosen] the one picked. */
+private fun GameState.animalSheet(viewer: Player, chosen: Int?): FairEntrySheetUi {
+    val town = tunables.government.town
+    val grown = viewer.animals.filter { it.grown(tunables) }
+        .sortedWith(compareBy({ -tunables.animalFairScore(it) }, { it.id }))
+    val pick = grown.firstOrNull { it.id == chosen } ?: grown.firstOrNull()
+    val rows = grown.map { animal ->
+        val happiness = animal.happiness.coerceIn(0, Balance.MAX_HAPPINESS)
+        FairAnimalRowUi(
+            id = animal.id,
+            name = "${fairAnimalName(animal.kind)} ${animal.id}",
+            score = tunables.animalFairScore(animal),
+            parts = fairAnimalPartsLine(happiness, town.fairFedBonus.takeIf { animal.fedYesterday && animal.fedToday }),
+            hearts = heartsOf(animal.happiness),
+            selected = animal === pick,
+        )
+    }
+    val mine = fairEntryOf(viewer.id, FairCategory.ANIMAL)
+    val refusal = fairAnimalRefusal(viewer.id, pick?.id ?: NO_ANIMAL)
+        ?.takeIf { pick != null || it !is Rejection.NoSuchAnimal }
+    return FairEntrySheetUi(
+        category = FairCategory.ANIMAL,
+        title = fairEntryTitle(FairCategory.ANIMAL),
+        rule = FAIR_ANIMAL_NOTE,
+        note = FAIR_ENTRY_NOTE_ANIMAL,
+        rows = emptyList(),
+        emptyLine = fairNothingLine(FairCategory.ANIMAL).takeIf { rows.isEmpty() },
+        status = refusal?.takeIf { mine == null }?.let { fairRefusalLine(it) },
+        entered = mine?.let { fairYoursLine(fairEntryName(it), it.score) },
+        animals = rows,
     )
 }
 
@@ -224,7 +345,7 @@ internal fun GameState.fairResultsCard(
 }
 
 private fun GameState.toUi(result: FairCategoryResult, viewer: Player, home: String): FairResultCategoryUi {
-    val rows = result.ranking.map { place -> row(place, viewer, home) }
+    val rows = result.ranking.map { place -> row(result.category, place, viewer, home) }
     val winner = result.ranking.first().village
     return FairResultCategoryUi(
         category = result.category,
@@ -235,15 +356,23 @@ private fun GameState.toUi(result: FairCategoryResult, viewer: Player, home: Str
     )
 }
 
-private fun GameState.row(place: FairPlace, viewer: Player, home: String): FairResultRowUi {
+private fun GameState.row(category: FairCategory, place: FairPlace, viewer: Player, home: String): FairResultRowUi {
     if (place.village != FairVillage.HOME) return FairResultRowUi(place.place, place.village.title(), place.score)
     val playerId = place.playerId
     val itemId = place.itemId
     val villagerId = place.villagerId
+    val kind = place.animalKind
+    // CTL-1029: an animal's entry is named by its kind, a stall's "Stall".
+    val entryName = when {
+        itemId != null -> fairItem(itemId, place.quality)
+        kind != null -> fairAnimalName(kind)
+        category == FairCategory.STALL -> FAIR_STALL_NAME
+        else -> null
+    }
     val detail = when {
-        playerId != null && itemId != null -> {
+        playerId != null && entryName != null -> {
             val who = if (playerId == viewer.id) YOU else players.firstOrNull { it.id == playerId }?.name ?: playerId
-            "${fairItem(itemId, place.quality)} · $who"
+            "$entryName · $who"
         }
 
         villagerId != null -> fairVillagerEntryLine(Roster.byId(villagerId)?.name ?: villagerId)
@@ -254,3 +383,9 @@ private fun GameState.row(place: FairPlace, viewer: Player, home: String): FairR
 }
 
 private const val YOU = "You"
+
+/** No animal: the refusal probe's id when the player has none grown. */
+private const val NO_ANIMAL = -1
+
+/** The picker's note under the rule. */
+private const val FAIR_ENTRY_NOTE_ANIMAL = "Your animal stays home. Butcher or sell it after the fair."

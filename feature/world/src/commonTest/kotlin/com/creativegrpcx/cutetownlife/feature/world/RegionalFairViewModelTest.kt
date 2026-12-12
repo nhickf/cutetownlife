@@ -113,7 +113,11 @@ class RegionalFairViewModelTest {
         assertEquals("Regional fair", fair.title)
         assertEquals("Cool 20 · in the City · against 3 villages", fair.whenLine)
         assertEquals("Enter at the Village Hall until Cool 19, 17:00.", fair.status)
-        assertEquals(listOf("Best crop", "Best dish"), fair.categories.map { it.title })
+        assertEquals(
+            listOf("Best crop", "Best dish", "Prize animal", "Best stall"),
+            fair.categories.map { it.title },
+            "CTL-1029: four categories",
+        )
         fair.categories.forEach {
             assertEquals("A villager's entry", it.entry)
             assertNull(it.yours)
@@ -305,7 +309,7 @@ class RegionalFairViewModelTest {
         }
         game.act(Action.Sleep)
         val card = assertNotNull(world.ui.fairResults)
-        // CTL-1028: the engine judges four categories (the board's tab shows the item ones until CTL-1029).
+        // CTL-1028: the engine judges four categories, and the card shows them all (CTL-1029).
         assertEquals(
             listOf("Best crop", "Best dish", "Prize animal", "Best stall"),
             card.categories.map { it.title },

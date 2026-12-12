@@ -82,6 +82,8 @@ data class TownBoardView(
     /** CTL-999: the fair category whose entry sheet is open, and the row [fairChoice] picked on it. */
     val fairEntry: FairCategory? = null,
     val fairChoice: ContestChoice? = null,
+    /** CTL-1029: the animal picked on the prize animal's picker (null: the best). */
+    val fairAnimal: Int? = null,
 )
 
 /** A legacy project's row: [name], [cost] (inflated), [status], a bar [fraction] while funding, [built] (tappable). */
@@ -205,7 +207,7 @@ fun GameState.townBoard(viewer: Player, village: String = "", view: TownBoardVie
         topLine = TOP_LEVEL_LINE.takeIf { next == null },
         fair = fairRow(viewer),
         fairEntry = view.fairEntry?.takeIf { townLevel >= TownLevel.TOWN }
-            ?.let { fairEntrySheet(viewer, it, view.fairChoice) },
+            ?.let { fairEntrySheet(viewer, it, view.fairChoice, view.fairAnimal) },
     )
 }
 
