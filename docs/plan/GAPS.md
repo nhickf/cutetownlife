@@ -5,33 +5,34 @@ built (STATUS.md, CLAUDE.md's module map, the code). Replaced each planning roun
 bottom. Size S/M/L; "cloud" = the Linux dev workflow can build it (no device, no unnamed pack art, no `.github/` or
 release files).
 
-## Round of 2026-12-12 (second): sprint 29 (M5 growth, part 5: growing pains, the fair's other categories)
+## Round of 2026-12-12 (third): sprint 30 (M5 growth, part 6: upkeep and closures, the Town's services, Health and Tech unlocks)
 
-Sprint 28 is done to CTL-1021; CTL-1022 and CTL-1023 remain (2 todo, so the queue needed a batch). CTL-993 still waits
-for CTL-983 (Nhick). No playtest ticket is open. Simulations 48931057839, 48936396536, 48940541880 and 48949241044 read: unchanged (same checks table); 48952389624 still running.
+Sprint 29 is done to CTL-1027; CTL-1028 is in review (PR #431) and CTL-1029 remains (2 todo, so the queue needed a
+batch). CTL-993 still waits for CTL-983 (Nhick). No playtest ticket is open. Simulation 48952389624 read: unchanged
+(same checks table as 48949241044).
 
-The gap check against the design doc's Town levels ("Regional fair and growing pains") found growing pains (traffic,
-pollution, rising costs, the host's switch) with no code, and the fair with two of its five categories.
+The gap check against D-1504 (Town growth) and the Skills section found building upkeep and closures, the Town's
+police, fire station and barber shop, and Health and Tech unlocks with no code.
 
 | Gap | Source | Size | Cloud | Ticket |
 |---|---|---|---|---|
-| Growing pains: the switch, City projects, rising costs | design doc Growing pains, D-1504 | S/M | yes | CTL-1024 |
-| Traffic and the franchise cap | design doc Growing pains, D-1503 | M | yes | CTL-1025 |
-| Pollution, the clean-up drive, the quarry quota | design doc Growing pains | M | yes | CTL-1026 |
-| Growing pains on screen | D-1504 | M | yes | CTL-1027 |
-| The fair's prize animal and best stall | design doc Regional fair, D-1504 | M | yes | CTL-1028, CTL-1029 |
-| The fair against friends (signed entry codes) | design doc Regional fair | M | yes | later |
+| Building upkeep and closures | D-1504 ("A building closes") | M | yes | CTL-1030, CTL-1031 |
+| The Town's barber shop, police, firefighters | design doc Town growth, D-1504 | S | yes | CTL-1032, CTL-1033 |
+| Health and Tech level unlocks | design doc Skills; CTL-1023 | M | yes | CTL-1034 |
+| The fair's trophy at the Hall | D-1504 ("Hang the trophy") | S | needs pack trophy art | Nhick (art), then a ticket |
+| Other courses and professions (teaching, BPO, nurse) | design doc Jobs, Training | L | City map / later update | later |
+| Players delivering supply contracts by vehicle | D-1503 | S | yes, but nights deliver automatically: no need yet | later |
 | The basketball finals | design doc Regional fair | M | needs the court map | Nhick (map), then a ticket |
-| Health and Tech level unlocks; other courses and professions | design doc Jobs, Training | L | yes | later (after a design pass) |
-| Building upkeep and closures | D-1504 | M | yes | later |
-| Players delivering supply contracts by vehicle | D-1503 | S | yes | later |
 | Boat trips and the motor bangka | D-1503 | M | needs the coast map | Nhick (coast map), then a ticket |
 | Cosmetic shop, rewarded ads, starter bundle | Build order v1 | L | store SDK pins and licences | Nhick |
 | City, coast and island maps, town buildings, vehicle and trophy art | D-1501–D-1504 | — | Nhick (maps, packs) | Nhick |
 | The Ktor server; device network pieces; museum, wardrobe, controller, sound packs, device pass | see the first round | — | Nhick | Nhick |
 
+After sprint 30 the cloud-buildable list is nearly empty: the next round should check playtest-readiness (PLAYTEST.md).
+
 ## Earlier rounds
 
+- 2026-12-12 (second): sprint 29, CTL-1024 to CTL-1029 (growing pains, the fair's prize animal and best stall); 1024–1027 done.
 - 2026-12-12 (first): sprint 28, CTL-1017 to CTL-1023 (Trades, repair requests, player mechanics, rain, Health and Tech XP); 1017–1021 done.
 - 2026-12-11 (fourth): sprint 27, CTL-1010 to CTL-1016 (Town vehicles, the jeepney, drivers, leasing out, hauling); 1010–1014 done.
 - 2026-12-11 (third): sprint 26, CTL-1002 to CTL-1009 (vehicles, the license, the tricycle); 1002–1006 done.
