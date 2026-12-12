@@ -22,7 +22,9 @@ import com.creativegrpcx.cutetownlife.core.designsystem.PixelParagraph
 import com.creativegrpcx.cutetownlife.core.designsystem.PixelText
 import com.creativegrpcx.cutetownlife.core.designsystem.SheetLayout
 import com.creativegrpcx.cutetownlife.core.designsystem.Spacing
+import com.creativegrpcx.cutetownlife.core.ui.FRANCHISE_CAP_ROW
 import com.creativegrpcx.cutetownlife.core.ui.PROJECT_FUNDS_ROW
+import com.creativegrpcx.cutetownlife.core.ui.QUARRY_QUOTA_ROW
 
 /**
  * The Chief's desk (CTL-939, D-1402): the Fund's balance, the open proposal, a row each for the next project and the
@@ -39,6 +41,8 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
             DeskPage.Fiesta -> FIESTA_BUDGET
             DeskPage.Treasurer -> TREASURER
             DeskPage.Skim -> PROJECT_FUNDS_ROW
+            DeskPage.Franchise -> FRANCHISE_CAP_ROW
+            DeskPage.Quota -> QUARRY_QUOTA_ROW
         },
         onDismiss = { onAction(WorldAction.CloseSheet) },
         modifier = Modifier.testTag(CHIEF_DESK_TAG),
@@ -54,6 +58,8 @@ internal fun ChiefDeskSheetView(desk: ChiefDeskUi, layout: SheetLayout? = null, 
             DeskPage.Fiesta -> desk.fiesta?.let { FiestaPage(it, onAction) }
             DeskPage.Treasurer -> desk.treasurer?.let { TreasurerPage(it, onAction) }
             DeskPage.Skim -> desk.skim?.let { SkimPage(it, onAction) }
+            DeskPage.Franchise -> desk.franchise?.let { PainSwitchPage(it, CHIEF_DESK_FRANCHISE_TAG, onAction) }
+            DeskPage.Quota -> desk.quota?.let { PainSwitchPage(it, CHIEF_DESK_QUOTA_TAG, onAction) }
         }
     }
 }
@@ -67,6 +73,8 @@ private fun DeskRow(row: DeskRowUi, onAction: (WorldAction) -> Unit) {
         DeskPage.Fiesta -> WorldAction.OpenDeskFiesta
         DeskPage.Treasurer -> WorldAction.OpenDeskTreasurer
         DeskPage.Skim -> WorldAction.OpenDeskSkim
+        DeskPage.Franchise -> WorldAction.OpenDeskFranchise
+        DeskPage.Quota -> WorldAction.OpenDeskQuota
         else -> null
     } ?: WorldAction.OpenDeskProject
     val key = row.rate?.name ?: row.page.name.lowercase()
@@ -172,6 +180,18 @@ private fun FiestaPage(page: FiestaSheetUi, onAction: (WorldAction) -> Unit) {
     PixelText(page.festival, Modifier.testTag(CHIEF_DESK_FESTIVAL_TAG))
     PixelText(page.buyers, Modifier.testTag(CHIEF_DESK_BUYERS_TAG), color = colors.statusPositive)
     page.notes.forEach { PixelParagraph(it, color = colors.textSecondary) }
+    SendButton(page.send, onAction)
+}
+
+/** A growing pains switch's page (CTL-1027): Off → On, what it does, the pain it fixes, whether it runs now. */
+@Composable
+private fun PainSwitchPage(page: PainSwitchSheetUi, tag: String, onAction: (WorldAction) -> Unit) {
+    val colors = CuteTown.colors
+    PixelButton("Back", { onAction(WorldAction.ChiefDeskBack) }, contentDescription = "Back")
+    PixelText(page.change, Modifier.testTag(tag), style = CuteTown.type.title)
+    PixelParagraph(page.does, Modifier.testTag("$tag-does"))
+    PixelParagraph(page.fixes, Modifier.testTag("$tag-fixes"), color = colors.textSecondary)
+    PixelText(page.now, Modifier.testTag("$tag-now"), color = colors.textSecondary)
     SendButton(page.send, onAction)
 }
 
@@ -297,3 +317,5 @@ const val CHIEF_DESK_TREASURER_TAG = "chief-desk-treasurer"
 const val CHIEF_DESK_SKIM_TAG = "chief-desk-skim"
 const val CHIEF_DESK_KEEP_TAG = "chief-desk-keep"
 const val CHIEF_DESK_PICK_TAG = "chief-desk-pick"
+const val CHIEF_DESK_FRANCHISE_TAG = "chief-desk-franchise"
+const val CHIEF_DESK_QUOTA_TAG = "chief-desk-quota"

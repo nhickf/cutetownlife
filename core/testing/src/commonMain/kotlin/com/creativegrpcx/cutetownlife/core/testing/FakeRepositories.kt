@@ -278,9 +278,16 @@ class FakeGameRepository(
     private fun start(slot: Int, setup: NewGame, tutorial: TutorialProgress) {
         val state = GameState.newSolo(seed = 1, role = setup.role, pet = setup.pet, petName = setup.petName)
         val drama = state.tunables.drama.copy(politics = setup.politics, incidents = setup.incidents)
+        val gov = state.tunables.government
         val named = state.copy(
             players = state.players.map { if (it.human) it.copy(name = setup.name) else it },
-            tunables = state.tunables.copy(drama = drama),
+            tunables = state.tunables.copy(
+                drama = drama,
+                government = gov.copy(
+                    town = gov.town.copy(pains = gov.town.pains.copy(enabled = setup.growingPains)),
+                ),
+            ),
+            growthPace = setup.growthPace,
         )
         val ready = neighborsToBed(named)
         running.value = RunningGame(

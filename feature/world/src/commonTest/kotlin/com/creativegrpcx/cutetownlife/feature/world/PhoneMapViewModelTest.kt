@@ -64,7 +64,7 @@ class PhoneMapViewModelTest {
         val world = world()
         world.openMap()
 
-        assertEquals(listOf("Market", "Cooperative", "Plaza", "Your farm"), world.map.places.map { it.name })
+        assertEquals(listOf("Market", "Cooperative", "Plaza", "River", "Your farm"), world.map.places.map { it.name })
         assertEquals(PlaceKind.Field, world.map.places.last().kind)
         assertEquals(320 to 96, world.map.width to world.map.height)
         assertEquals(PixelPoint(24, 40), world.map.you, "the middle of the start tile (1, 2)")
@@ -143,7 +143,13 @@ class PhoneMapViewModelTest {
         world.onAction(WorldAction.SelectMapPlace("Plaza"))
         // 05:00: buyers come from 06:00 (the first buyer wave).
         assertEquals(
-            PlaceCard("Plaza", "Plaza", walk = "2 min walk", stalls = "Stalls closed now · buyers from 6:00"),
+            PlaceCard(
+                "Plaza",
+                "Plaza",
+                walk = "2 min walk",
+                stalls = "Stalls closed now · buyers from 6:00",
+                rent = "Stall rent ₱100 a night",
+            ),
             world.map.card,
         )
 

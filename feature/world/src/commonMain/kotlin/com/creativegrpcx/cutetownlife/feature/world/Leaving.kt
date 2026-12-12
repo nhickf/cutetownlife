@@ -171,7 +171,7 @@ internal fun awayCard(nights: List<PlayerNight>, world: GameState): AwayCardUi? 
     val wages = nights.sumOf { it.helpers?.wages ?: 0L }
     val stoppedAt = nights.withIndex().firstOrNull { it.value.helpers?.stopped == HelpersStopped.NO_MONEY }
     val between = betweenPlayers(nights.flatMap { it.boardTrades }, world).map { it.label }
-    val news = world.newsLines() + world.projectNews()
+    val news = world.newsLines() + world.projectNews() + world.painNews()
     return AwayCardUi(
         missed = missed,
         nights = shown,

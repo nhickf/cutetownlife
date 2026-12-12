@@ -24,7 +24,13 @@ data class MapPlaceUi(val name: String, val rect: PixelRect, val kind: PlaceKind
  * place without hours), the [walk] from you ("12 min walk"; null when you are away from the village or it can't be
  * reached) and, for the plaza, the [stalls] line.
  */
-data class PlaceCard(val name: String, val title: String, val walk: String?, val stalls: String? = null)
+data class PlaceCard(
+    val name: String,
+    val title: String,
+    val walk: String?,
+    val stalls: String? = null,
+    val rent: String? = null,
+)
 
 /**
  * The Map app (CTL-820, D-202): the village drawn small ([width] x [height] map pixels, the [places] coloured by
@@ -181,6 +187,7 @@ internal fun GameState.phoneMap(
             title = placeTitle(selected, player.clock),
             walk = minutes?.let { m -> if (m == 0) "You're here" else "$m min walk" },
             stalls = if (selected == PLAZA) stallsLine(player.clock) else null,
+            rent = if (selected == PLAZA) stallRentLine() else null,
         )
     }
     return PhoneMap(

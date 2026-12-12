@@ -160,6 +160,7 @@ private fun PlaceCardView(card: PlaceCard) {
             PixelText(card.title)
             card.walk?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
             card.stalls?.let { PixelText(it, color = CuteTown.colors.textSecondary) }
+            card.rent?.let { PixelText(it, Modifier.testTag("phone:map:rent"), color = CuteTown.colors.textSecondary) }
         }
     }
 }

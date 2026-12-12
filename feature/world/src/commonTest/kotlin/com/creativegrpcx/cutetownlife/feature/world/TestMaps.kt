@@ -77,6 +77,8 @@ object TestMaps : WorldResources {
                 rect(60, 32, 0, 32, 16, "Market"),
                 rect(61, 144, 0, 16, 16, "Cooperative"),
                 rect(62, 112, 64, 32, 16, "Plaza"),
+                // CTL-1027: the river's place, on its tile (0, 5): the clean-up spot sits on the fishing spot.
+                rect(64, 0, 80, 16, 16, "River"),
                 rect(63, 192, 32, 96, 16, "Your farm"),
             ),
         ),

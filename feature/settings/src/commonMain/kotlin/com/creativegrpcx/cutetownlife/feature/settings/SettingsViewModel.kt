@@ -47,6 +47,8 @@ data class WorldSettingsUi(
     val incidents: IncidentLevel = IncidentLevel.NORMAL,
     /** CTL-996: how fast the village grows (GameState.growthPace); never locked. */
     val growthPace: GrowthPace = GrowthPace.NORMAL,
+    /** CTL-1027: growing pains at City level (tunables.government.town.pains.enabled); never locked. */
+    val growingPains: Boolean = true,
 ) {
     val choices: List<DangerChoice> get() = DANGER_CHOICES
 
@@ -139,6 +141,9 @@ sealed interface SettingsAction {
     /** World: this world's growth pace (CTL-996), through the engine's `SetGrowthPace`. */
     data class SetGrowthPace(val pace: GrowthPace) : SettingsAction
 
+    /** World: growing pains On / Off (CTL-1027), through the engine's `SetGrowingPains`. */
+    data class SetGrowingPains(val on: Boolean) : SettingsAction
+
     /** World: this world's Incidents level (CTL-960), through the engine's `SetWorldDrama`. */
     data class SetIncidents(val incidents: IncidentLevel) : SettingsAction
 }
@@ -216,6 +221,7 @@ class SettingsViewModel(
                 politics = s.tunables.drama.politics,
                 incidents = s.tunables.drama.incidents,
                 growthPace = s.growthPace,
+                growingPains = s.tunables.government.town.pains.enabled,
             )
         }
         val tabs = if (world != null) SettingsTab.entries else ui.tabs.filter { it != SettingsTab.World }
@@ -275,6 +281,8 @@ class SettingsViewModel(
             is SettingsAction.SetIncidents -> setDrama(Action.SetWorldDrama(incidents = action.incidents))
 
             is SettingsAction.SetGrowthPace -> setDrama(Action.SetGrowthPace(action.pace))
+
+            is SettingsAction.SetGrowingPains -> setDrama(Action.SetGrowingPains(action.on))
         }
     }
 

@@ -812,7 +812,8 @@ fun GameState.storeSheet(
         tone = if (open) Tone.Info else Tone.Danger,
         sell = sell,
         sellEmpty = if (tab == StoreTab.Sell && sell.isEmpty()) hardwareSellEmpty() else null,
-        note = FUEL_INDEX_LINE.takeIf { tab == StoreTab.Vehicles && eventsToday.any { it.raisesFuel } },
+        note = FUEL_INDEX_LINE.takeIf { tab == StoreTab.Vehicles && eventsToday.any { it.raisesFuel } }
+            ?: stallRentLine().takeIf { tab == StoreTab.Stall },
         endLease = player.lease?.takeIf { endingLease && tab == StoreTab.Vehicles }?.let { lease ->
             val pesos = lease.pesos ?: leasePrice(lease.kind)
             val owner = lease.owner?.let { id -> players.firstOrNull { it.id == id }?.name }
