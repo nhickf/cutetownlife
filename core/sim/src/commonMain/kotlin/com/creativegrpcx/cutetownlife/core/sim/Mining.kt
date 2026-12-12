@@ -213,7 +213,8 @@ data class CaveRock(val itemId: String, val units: Long, val ladder: Boolean)
  * come from it), the rocks broken per floor today ([rocksBroken]), floors shored up today ([shored]), a pending
  * cave-in [warning], [injured] until the next morning or a healer, the [trip]'s finds carried, the [storage] at the
  * quarry, a [backpack], the bars [smelting] tonight, and the kg a trip by vehicle carries ([tripCargoKg], CTL-1002;
- * null: on foot or by jeep).
+ * null: on foot or by jeep). [minedGramsToday] (CTL-1026): what every find today weighed, carried or stored; the night
+ * logs it for pollution ([GameState.minedKg]) and the quarry quota reads it.
  */
 @Serializable
 data class MiningGear(
@@ -232,6 +233,7 @@ data class MiningGear(
     val backpack: Boolean = false,
     val smelting: Map<String, Long> = emptyMap(),
     val tripCargoKg: Int? = null,
+    val minedGramsToday: Long = 0,
 )
 
 /** True while [MiningGear.warning] holds the player: only Step back, Shore up or Keep swinging go through. */
@@ -389,6 +391,7 @@ internal fun GameState.mineNode(actor: String): Outcome {
     miningRefusal(player)?.let { return reject(it) }
     if (player.mining.floor != null) return reject(Rejection.InCave)
     if (player.mining.nodesToday >= m.nodesPerDay) return reject(Rejection.NoNodesLeft(m.nodesPerDay))
+    quotaRefusal(player)?.let { return reject(it) }
     val random = SeededRandom(swingSeed(actor, player.mining.swingsToday))
     val find = pick(m.nodeFinds, random)
     val units = m.scaled(roll(find, random), random)
@@ -431,6 +434,7 @@ internal fun GameState.mineRock(actor: String): Outcome {
     val broken = player.mining.rocksBroken[floor] ?: 0
     val rocks = caveFloor(actor, floor)
     if (broken >= rocks.size) return reject(Rejection.NoRocksLeft)
+    quotaRefusal(player)?.let { return reject(it) }
     val random = SeededRandom(swingSeed(actor, player.mining.swingsToday))
     val caveIn = floor !in player.mining.shored && random.nextInt(0, 10_000) < caveInBasisPoints(player, floor)
     if (caveIn && player.inventory.count(ItemIds.LAMP) > 0) {
@@ -455,6 +459,7 @@ internal fun GameState.keepSwinging(actor: String): Outcome {
     val broken = player.mining.rocksBroken[floor] ?: 0
     val rocks = caveFloor(actor, floor)
     if (broken >= rocks.size) return reject(Rejection.NoRocksLeft)
+    quotaRefusal(player)?.let { return reject(it) }
     val m = tunables.mining
     val random = SeededRandom(swingSeed(actor, player.mining.swingsToday))
     val hurt = m.danger == MiningDanger.REAL && random.nextInt(0, 100) < m.keepSwingingInjuryPercent
@@ -719,6 +724,7 @@ internal fun Player.miningMorning(): Player {
             injured = false,
             trip = emptyMap(),
             tripCargoKg = null,
+            minedGramsToday = 0,
         ),
     )
 }
@@ -786,6 +792,7 @@ private fun Player.found(itemId: String, found: Long, state: GameState): Player 
             } else {
                 carried.mining.storage
             },
+            minedGramsToday = carried.mining.minedGramsToday + units * unitGrams(itemId),
         ),
     )
 }

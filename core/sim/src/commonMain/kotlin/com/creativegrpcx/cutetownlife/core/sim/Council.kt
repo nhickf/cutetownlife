@@ -62,6 +62,14 @@ sealed interface Change {
     @Serializable
     @SerialName("franchiseCap")
     data class CapFranchises(val on: Boolean) : Change
+
+    /**
+     * The quarry quota [on] or off the night it passes (CTL-1026, [GameState.quarryQuota]): with it on, each player mines
+     * at most [GrowingPainsTunables.quarryQuotaKg] kg a day and the new businesses no longer pollute the river.
+     */
+    @Serializable
+    @SerialName("quarryQuota")
+    data class QuarryQuota(val on: Boolean) : Change
 }
 
 /**
@@ -166,6 +174,10 @@ fun GameState.proposeRefusal(player: Player, change: Change): Rejection? {
 
         change is Change.CapFranchises && change.on == franchiseCap -> Rejection.CapUnchanged(change.on)
 
+        change is Change.QuarryQuota && !painsActive() -> Rejection.NoGrowingPains
+
+        change is Change.QuarryQuota && change.on == quarryQuota -> Rejection.QuotaUnchanged(change.on)
+
         else -> null
     }
 }
@@ -212,11 +224,13 @@ internal fun GameState.councilVote(actor: String, proposalId: Int, yes: Boolean)
  * raise yes while the Village Fund holds less than [GovernmentTunables.aiRaiseBelowFund], a cut yes while it holds at
  * least that; a fiesta budget raise yes while the fund holds at least [GovernmentTunables.aiRaiseBelowFund], a cut yes
  * while it holds less (CTL-947); a Treasurer always yes (the Chief's pick); the franchise cap yes while [traffic] runs,
- * lifting it yes while traffic wouldn't come back ([trafficWithoutCap] false) (CTL-1025). Yes at least no passes. A passed rate
+ * lifting it yes while traffic wouldn't come back ([trafficWithoutCap] false) (CTL-1025); the quarry quota yes while
+ * [polluted], lifting it yes while pollution wouldn't come back without it (CTL-1026). Yes at least no passes. A passed rate
  * becomes [GameState.pendingRates] and the proposing player's reputation moves [GovernmentTunables.rateReputationPerStep] a step (down for a raise, up for a cut, never below 0); a
  * passed project becomes [GameState.chosenProject], a rejected one is added to [GameState.skippedOnce]; a passed fiesta
  * budget becomes [GameState.fiestaBudget] and a passed Treasurer takes [Offices.treasurer] at once (CTL-947); a passed
- * cap sets [GameState.franchiseCap] at once, so tonight's growing pains see it (CTL-1025). Null
+ * cap sets [GameState.franchiseCap] and a passed quota [GameState.quarryQuota] at once, so tonight's growing pains see
+ * them (CTL-1025, CTL-1026). Null
  * result when nothing closes.
  */
 internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
@@ -250,6 +264,9 @@ internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
 
                 // CTL-1025: the cap yes while traffic runs; lifting it yes once it isn't needed.
                 is Change.CapFranchises -> if (change.on) traffic() else !trafficWithoutCap()
+
+                // CTL-1026: the quota yes while polluted; lifting it yes once pollution wouldn't come back without it.
+                is Change.QuarryQuota -> if (change.on) polluted() else !copy(quarryQuota = false).polluted()
             }
         }
         when (vote) {
@@ -283,6 +300,8 @@ internal fun GameState.councilVoteClosed(): Pair<GameState, CouncilResult?> {
         is Change.Treasurer -> if (passed) state = state.copy(offices = state.offices.copy(treasurer = change.holder))
 
         is Change.CapFranchises -> if (passed) state = state.copy(franchiseCap = change.on)
+
+        is Change.QuarryQuota -> if (passed) state = state.copy(quarryQuota = change.on)
     }
     return state to result
 }

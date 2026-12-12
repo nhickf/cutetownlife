@@ -477,6 +477,7 @@ private class Night(private val evening: GameState) {
                         is Change.FiestaBudget -> "fiesta"
                         is Change.Treasurer -> "treasurer"
                         is Change.CapFranchises -> "franchiseCap"
+                        is Change.QuarryQuota -> "quarryQuota"
                     }
                     val what = when (val change = vote.change) {
                         is Change.Rate -> change.rate.name
@@ -484,6 +485,7 @@ private class Night(private val evening: GameState) {
                         is Change.FiestaBudget -> change.pesos.toString()
                         is Change.Treasurer -> change.holder.id
                         is Change.CapFranchises -> if (change.on) "on" else "off"
+                        is Change.QuarryQuota -> if (change.on) "on" else "off"
                     }
                     val percent = (vote.change as? Change.Rate)?.percent?.toString().orEmpty()
                     state.players.filter { it.human }.forEach { player ->
@@ -905,8 +907,9 @@ private class Night(private val evening: GameState) {
                     }
                 }
                 // Growing pains (CTL-1024), after the town level (SEASON_END) and tonight's project: a City's rising
-                // costs end the night affordable housing is built.
-                val (pained, painsTonight) = state.painsOvernight()
+                // costs end the night affordable housing is built. Today's kg mined join the pollution's days first
+                // (CTL-1026).
+                val (pained, painsTonight) = state.withMinedKgLogged().painsOvernight()
                 // Traffic that has run a week: the AI Chief asks a council with a player for the cap (CTL-1025).
                 state = pained.aiChiefCapProposal()
                 pains = painsTonight

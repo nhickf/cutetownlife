@@ -160,9 +160,15 @@ private fun Inventory.stealableTotals(): Map<String, Long> = totals.filter { (id
  * when no meal was eaten today, 0 while sick. A kitchen fire (CTL-965): only with a placed kitchen counter, no
  * extinguisher and the kitchen not scorched already: [DramaTunables.fireChancePercent], plus
  * [DramaTunables.fireDryPercent] in the Dry season and [DramaTunables.fireCookedPercent] when the player cooked on
- * [day] ([Player.cookedOn]). [IncidentLevel.LOW] halves each (rounded down), OFF gives 0.
+ * [day] ([Player.cookedOn]). A [polluted] river (CTL-1026) adds [GrowingPainsTunables.pollutionSickPercent] to the
+ * cold's. [IncidentLevel.LOW] halves each (rounded down), OFF gives 0.
  */
-internal fun Tunables.incidentChances(player: Player, season: Season, day: Int = -1): IncidentChances {
+internal fun Tunables.incidentChances(
+    player: Player,
+    season: Season,
+    day: Int = -1,
+    polluted: Boolean = false,
+): IncidentChances {
     if (drama.incidents == IncidentLevel.OFF) return IncidentChances(0, 0, 0)
     val goods = player.storage.stealableTotals().isNotEmpty() || player.inventory.stealableTotals().isNotEmpty()
     var theft = if (goods && !player.doorLock) drama.theftChancePercent else 0
@@ -173,7 +179,8 @@ internal fun Tunables.incidentChances(player: Player, season: Season, day: Int =
         0
     } else {
         (if (stormy) drama.sickChancePercent else 0) +
-            (if (player.mealsToday == 0) drama.sickSkippedMealsPercent else 0)
+            (if (player.mealsToday == 0) drama.sickSkippedMealsPercent else 0) +
+            if (polluted) government.town.pains.pollutionSickPercent else 0
     }
     var fire = if (player.hasKitchen() && !player.extinguisher && player.scorched == null) {
         drama.fireChancePercent + (if (season == Season.DRY) drama.fireDryPercent else 0) +
@@ -202,8 +209,9 @@ internal data class IncidentsNight(
  * [Sickness.until] has come clears. Then, unless incidents are Off, for each human player past their first
  * [DramaTunables.incidentQuietDays] play days, one roll from [incidentSeed] (0..99): below the theft chance a theft,
  * below theft plus cold chance a cold, below those plus the fire chance a kitchen fire (CTL-965), else nothing, so at
- * most one incident a player. A Watch patrol worked today ([Post.WATCH], CTL-967) keeps every thief away tonight and a
- * health desk shift ([Post.HEALTH_WORKER]) every cold.
+ * most one incident a player; a polluted river ([polluted], CTL-1026) raises the cold's chance. A Watch patrol worked
+ * today ([Post.WATCH], CTL-967) keeps every thief away tonight and a health desk shift ([Post.HEALTH_WORKER]) every
+ * cold.
  */
 internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
     val thefts = mutableMapOf<String, Theft>()
@@ -211,12 +219,13 @@ internal fun GameState.incidentsNight(tonight: GameDate): IncidentsNight {
     val fires = mutableSetOf<String>()
     val watch = postWorked(Post.WATCH, tonight.day)
     val healthDesk = postWorked(Post.HEALTH_WORKER, tonight.day)
+    val polluted = polluted()
     val after = players.map { player ->
         var current = player
         if (current.sick != null && current.sick!!.until <= tonight.day) current = current.copy(sick = null)
         val quiet = current.playDay(tonight.day) <= tunables.drama.incidentQuietDays
         if (!current.human || quiet || tunables.drama.incidents == IncidentLevel.OFF) return@map current
-        val chances = tunables.incidentChances(current, tonight.season, tonight.day).let {
+        val chances = tunables.incidentChances(current, tonight.season, tonight.day, polluted).let {
             // The posts' guards (CTL-967): a Watch patrol today stops thefts, a health desk shift colds.
             it.copy(
                 theft = if (watch) 0 else it.theft,

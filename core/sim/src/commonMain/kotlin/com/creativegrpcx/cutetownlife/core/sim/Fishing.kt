@@ -271,7 +271,7 @@ internal fun GameState.cast(actor: String, spot: FishingSpot, timing: CastTiming
     if (bait && player.inventory.count(ItemIds.BAIT) < 1) return reject(Rejection.NotEnoughGoods(ItemIds.BAIT, 0))
     val perfect = score != null && score >= f.perfectScore
     val random = SeededRandom(castSeed(actor, player.fishing.castsToday))
-    val bite = random.nextDouble() * 100 < tunables.biteChancePercent(player, bait)
+    val bite = random.nextDouble() * 100 < biteChancePercent(player, spot, bait)
     val result = if (bite) {
         val entry = pickCatch(player, spot, random)
         val grams = f.scaled(entry.minGrams + random.nextInt(0, (entry.maxGrams - entry.minGrams).toInt() + 1))
@@ -295,7 +295,24 @@ internal fun GameState.cast(actor: String, spot: FishingSpot, timing: CastTiming
     }
 }
 
-/** The row a bite lands: by weight among the rows open to [player] at [spot] now, the fisher's perk on rare rows. */
+/**
+ * The chance a cast at [spot] bites now (CTL-1026): [Tunables.biteChancePercent], less
+ * [GrowingPainsTunables.pollutionBitePercent] points at the pond and the river while [polluted] (never below 0).
+ */
+fun GameState.biteChancePercent(player: Player, spot: FishingSpot, bait: Boolean): Int {
+    val chance = tunables.biteChancePercent(player, bait)
+    if (!pollutedWater(spot)) return chance
+    return (chance - tunables.government.town.pains.pollutionBitePercent).coerceAtLeast(0)
+}
+
+/** True when [spot]'s water is dirty (CTL-1026): the pond or the river while [polluted]. */
+fun GameState.pollutedWater(spot: FishingSpot): Boolean =
+    (spot == FishingSpot.POND || spot == FishingSpot.RIVER) && polluted()
+
+/**
+ * The row a bite lands: by weight among the rows open to [player] at [spot] now, the fisher's perk on rare rows. In
+ * polluted water ([pollutedWater], CTL-1026) a rare row weighs 0 (when every open row is rare, the first lands).
+ */
 internal fun GameState.pickCatch(player: Player, spot: FishingSpot, random: SeededRandom): CatchEntry {
     val level = player.level(Skill.FISHING)
     val open = tunables.fishing.spots.getValue(spot).catches.filter { entry ->
@@ -303,7 +320,9 @@ internal fun GameState.pickCatch(player: Player, spot: FishingSpot, random: Seed
     }
     val perk = if (player.role == Role.FISHER) tunables.fishing.rarePerkPercent else 0
     val set = if (player.setComplete(CollectionSet.FISH)) tunables.collection.fishRarePercent else 0
-    val weights = open.map { it.weightPercent + if (it.rare) perk + set else 0 }
+    val dirty = pollutedWater(spot)
+    val weights = open.map { if (it.rare && dirty) 0 else it.weightPercent + if (it.rare) perk + set else 0 }
+    if (weights.sum() <= 0) return open.first()
     var roll = random.nextDouble() * weights.sum()
     open.forEachIndexed { i, entry ->
         roll -= weights[i]
